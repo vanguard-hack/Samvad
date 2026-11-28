@@ -3,23 +3,76 @@
 Mounted at /api/samvad-agent. All routes need the doctor's Supabase token except the
 OAuth callback, which Wispr Flow's sign-in page redirects the browser to; the MCP SDK
 checks its `state` against the sign-in it started.
+
+  POST   /query            ask; the question and answer are saved to the chat's history
+  GET    /chats            the user's saved chats, most recently active first (paged)
+  GET    /chats/{id}       one chat with its messages
+  DELETE /chats/{id}       delete a chat
 """
 
-from fastapi import APIRouter, Depends, Request
+import datetime as dt
+import uuid
+
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import HTMLResponse
 
 from app.api.dependencies import current_session, current_user
-from app.schemas.samvad_agent import AgentQueryIn, AgentQueryOut
+from app.repositories.agent_chat_repository import AgentMessageRepository, AgentSessionRepository
+from app.schemas.samvad_agent import AgentChatOut, AgentChatsOut, AgentQueryIn, AgentQueryOut
+from app.services import agent_chat_service
 from app.services.samvad_agent_service import wispr_agent
 
 router = APIRouter()
 
 
+def chat_sessions(session: tuple[str, str] = Depends(current_session)) -> AgentSessionRepository:
+    return AgentSessionRepository(token=session[1])
+
+
+def chat_messages(session: tuple[str, str] = Depends(current_session)) -> AgentMessageRepository:
+    return AgentMessageRepository(token=session[1])
+
+
 @router.post("/query", response_model=AgentQueryOut)
-async def query(body: AgentQueryIn, session: tuple[str, str] = Depends(current_session)) -> AgentQueryOut:
+async def query(
+    body: AgentQueryIn,
+    session: tuple[str, str] = Depends(current_session),
+    sessions: AgentSessionRepository = Depends(chat_sessions),
+    messages: AgentMessageRepository = Depends(chat_messages),
+) -> AgentQueryOut:
     """The Samvad Assistant: answers from the doctor's schedule, patients and (when connected) meeting notes."""
     user_id, token = session
-    return await wispr_agent.query(user_id, token, body)
+    return await agent_chat_service.ask(
+        body, user_id=user_id, token=token, agent=wispr_agent, sessions=sessions, messages=messages
+    )
+
+
+@router.get("/chats", response_model=AgentChatsOut)
+async def list_chats(
+    limit: int = Query(default=30, ge=1, le=100),
+    before: dt.datetime | None = Query(default=None, description="next_before from the previous page"),
+    sessions: AgentSessionRepository = Depends(chat_sessions),
+) -> AgentChatsOut:
+    return await agent_chat_service.list_chats(sessions=sessions, limit=limit, before=before)
+
+
+@router.get("/chats/{chat_id}", response_model=AgentChatOut)
+async def get_chat(
+    chat_id: uuid.UUID,
+    sessions: AgentSessionRepository = Depends(chat_sessions),
+    messages: AgentMessageRepository = Depends(chat_messages),
+) -> AgentChatOut:
+    return await agent_chat_service.get_chat(chat_id, sessions=sessions, messages=messages)
+
+
+@router.delete("/chats/{chat_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_chat(
+    chat_id: uuid.UUID,
+    session: tuple[str, str] = Depends(current_session),
+    sessions: AgentSessionRepository = Depends(chat_sessions),
+) -> Response:
+    await agent_chat_service.delete_chat(chat_id, user_id=session[0], agent=wispr_agent, sessions=sessions)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/tools")

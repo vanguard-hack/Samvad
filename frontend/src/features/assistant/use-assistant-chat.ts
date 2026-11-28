@@ -110,5 +110,13 @@ export function useAssistantChat(engine: AssistantEngine) {
     setState(EMPTY_STATE)
   }, [])
 
-  return { messages: state.messages, pending, openedAt, send, retry, stop, reset }
+  /** Show a saved conversation and continue it (its context, e.g. the backend chat id, comes with it). */
+  const load = useCallback((messages: ChatMessage[], next: ConversationContext) => {
+    inFlight.current?.abort()
+    inFlight.current = null
+    context.current = next
+    setState({ messages, context: next })
+  }, [])
+
+  return { messages: state.messages, context: state.context, pending, openedAt, send, retry, stop, reset, load }
 }
