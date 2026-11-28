@@ -640,7 +640,26 @@
       "historyFor": "{{name}}'s past visits",
       "openCalendar": "Open {{name}}'s appointment"
     },
-    "voiceError": "The assistant isn’t available right now. Try again."
+    "voiceError": "The assistant isn’t available right now. Try again.",
+    "history": {
+      "title": "Chat history",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "refresh": "Refresh chat history",
+      "empty": "Your chats will appear here.",
+      "error": "Couldn't load chats: {{message}}",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages",
+      "more": "Show older chats",
+      "delete": "Delete chat “{{title}}”",
+      "opening": "Opening chat…",
+      "openError": "Couldn't open the chat: {{message}}",
+      "deleteTitle": "Delete this chat?",
+      "deleteBody": "“{{title}}” and all its messages will be permanently deleted. This can't be undone.",
+      "deleteError": "Couldn't delete the chat: {{message}}",
+      "cancel": "Cancel",
+      "deleteAction": "Delete"
+    }
   },
   "conversations": {
     "title": "Conversations",

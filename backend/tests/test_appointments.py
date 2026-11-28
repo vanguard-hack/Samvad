@@ -608,6 +608,7 @@ def test_clinic_repositories_read_patients_and_active_doctors():
         (409, "23505", 409, "already exist"),
         (400, "23514", 422, "Invalid appointments"),
         (404, "PGRST205", 503, "apply the Supabase migrations"),
+        (400, "42703", 503, "missing columns"),
         (500, "XX000", 502, "Database error"),
     ],
 )

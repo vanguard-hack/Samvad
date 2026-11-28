@@ -40,6 +40,7 @@ export async function listSessions(): Promise<AssistantSession[]> {
   const { data, error } = await db()
     .from("assistant_sessions")
     .select("id, kind, patient_id, title, started_at, ended_at, assistant_messages(count)")
+    .neq("kind", "agent") // Samvad Assistant chats have their own history on that page
     .order("started_at", { ascending: false })
     .limit(200)
   if (error) throw error

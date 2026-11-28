@@ -640,7 +640,26 @@
       "historyFor": "{{name}} की पिछली विज़िट",
       "openCalendar": "{{name}} का अपॉइंटमेंट खोलें"
     },
-    "voiceError": "सहायक अभी उपलब्ध नहीं है। फिर कोशिश करें।"
+    "voiceError": "सहायक अभी उपलब्ध नहीं है। फिर कोशिश करें।",
+    "history": {
+      "title": "चैट इतिहास",
+      "today": "आज",
+      "yesterday": "कल",
+      "refresh": "चैट इतिहास ताज़ा करें",
+      "empty": "आपकी चैट यहाँ दिखेंगी।",
+      "error": "चैट लोड नहीं हो सकीं: {{message}}",
+      "messages_one": "{{count}} संदेश",
+      "messages_other": "{{count}} संदेश",
+      "more": "पुरानी चैट दिखाएँ",
+      "delete": "चैट “{{title}}” हटाएँ",
+      "opening": "चैट खुल रही है…",
+      "openError": "चैट नहीं खुल सकी: {{message}}",
+      "deleteTitle": "यह चैट हटाएँ?",
+      "deleteBody": "“{{title}}” और इसके सभी संदेश हमेशा के लिए हटा दिए जाएँगे। इसे वापस नहीं लाया जा सकता।",
+      "deleteError": "चैट हटाई नहीं जा सकी: {{message}}",
+      "cancel": "रद्द करें",
+      "deleteAction": "हटाएँ"
+    }
   },
   "conversations": {
     "title": "बातचीत",
