@@ -27,6 +27,7 @@ const STATUS_FILL: Record<AppointmentStatus, string> = {
   needsReview: "bg-caution",
   followUp: "bg-primary",
   closed: "bg-border",
+  cancelled: "bg-danger/60",
 }
 
 /** Words the engine reads for "only <status>" follow-ups. */
@@ -36,6 +37,7 @@ const STATUS_QUERY: Record<AppointmentStatus, string> = {
   needsReview: "need review",
   followUp: "follow-up",
   closed: "closed",
+  cancelled: "cancelled",
 }
 
 function useEnter(index = 0) {

@@ -10,6 +10,7 @@ const APPOINTMENT_STATUS_BADGE: Record<AppointmentStatus, { variant: "secondary"
   needsReview: { variant: "outline", className: "border-caution/40 bg-caution-soft text-caution" },
   followUp: { variant: "outline", className: "border-primary/40 text-primary" },
   closed: { variant: "outline", className: "text-muted-foreground" },
+  cancelled: { variant: "outline", className: "border-danger/30 text-danger line-through" },
 }
 
 export function AppointmentStatusBadge({ status }: { status: AppointmentStatus }) {

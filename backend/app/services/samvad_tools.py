@@ -27,7 +27,7 @@ ANSWER_TOOL = "present_answer"
 MAX_LISTED = 60  # appointments returned to Claude per lookup
 PATIENT_COLUMNS = "patient_number,full_name,age,sex,language,status,visits,last_visit,clinic,reason,queue_status"
 
-STATUSES = ["scheduled", "active", "needsReview", "followUp", "closed"]
+STATUSES = ["scheduled", "active", "needsReview", "followUp", "closed", "cancelled"]
 DEPARTMENTS = ["generalMedicine", "cardiology", "endocrinology", "orthopaedics", "pulmonology"]
 
 TOOLS: list[dict[str, Any]] = [

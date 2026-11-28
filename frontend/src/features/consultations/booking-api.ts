@@ -45,6 +45,7 @@ export async function bookAppointment(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(booking),
+    timeoutMs: 60_000, // creates the Google Calendar event and Meet link
   })
   return (await res.json()) as SampleAppointment
 }

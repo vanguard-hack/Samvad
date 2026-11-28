@@ -228,9 +228,11 @@ async def _patient(patients: PatientRepository, patient_id: uuid.UUID) -> dict[s
 
 
 async def _booked_on(day: dt.date, calendar: GoogleCalendar) -> list[Appointment]:
-    """Every Samvad appointment on the clinic calendar that day (all doctors and users)."""
+    """Every Samvad appointment holding a slot on the clinic calendar that day (all doctors and
+    users). Cancelled appointments free their slot."""
     events = await calendar.list_events(*_day_bounds(day, day, calendar))
-    return [a for a in (appointment_event.from_event(e, calendar.timezone) for e in events) if a is not None]
+    parsed = (appointment_event.from_event(e, calendar.timezone) for e in events)
+    return [a for a in parsed if a is not None and a.status != "cancelled"]
 
 
 def _day_bounds(first: dt.date, last: dt.date, calendar: GoogleCalendar) -> tuple[dt.datetime, dt.datetime]:
