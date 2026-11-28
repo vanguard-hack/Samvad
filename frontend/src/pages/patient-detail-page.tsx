@@ -10,6 +10,7 @@ import { clockLabel, eventWhen, PRIORITY_STYLE, STATUS_STYLE } from "@/features/
 import { getPatient, intakeAudioUrls, maskPhone, patientCode, type PatientRow } from "@/features/patients/patients-api"
 import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
+import { PatientReports } from "@/features/reports/patient-reports"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 
@@ -159,6 +160,9 @@ export function PatientDetailPage() {
           <Row label={t("patients.col.visits")}>{patient.visits}</Row>
         </Section>
       </div>
+
+      {/* Saved patients only: an unsaved (declined consent) patient has no appointments or reports. */}
+      {!unsaved && <PatientReports patientId={patient.id} />}
 
       {patient.intake_log.length > 0 && (
         <section className="flex flex-col gap-3 rounded-lg border bg-background p-4">

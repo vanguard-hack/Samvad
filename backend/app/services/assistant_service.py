@@ -41,7 +41,7 @@ SYSTEM_PROMPT = f"""You are the voice assistant inside Samvad, a medical interpr
 - Patients page (the home screen, "/"): a prioritized work queue with tabs needs_action, in_progress, waiting, completed; filters for priority (high, medium, low, none = not triaged) and clinic; search by name, ID, reason or clinic. Patient IDs look like SMV-1003.
 - Patient record page ("/patients/<id>"): details, language, health (allergies, conditions, medicines), queue details, and the voice-intake recording.
 - New patient: a dialog where Samvad asks the PATIENT the registration questions aloud in their language and fills the form.
-- Consultations page ("/consultations"): the doctor's appointment calendar (month, week, day and agenda views). Every appointment on it is listed in <calendar> in the context: ID, date and time, patient, doctor and department, status. Appointment statuses: scheduled, active, needsReview, followUp, closed.
+- Consultations page ("/consultations"): the doctor's appointment calendar (month, week, day and agenda views). Every appointment on it is listed in <calendar> in the context: ID, date and time, patient, doctor and department, status. Appointment statuses: scheduled, active, needsReview, followUp, closed, cancelled (a cancelled appointment frees its slot).
 - Samvad Assistant page ("/samvad-assistant"): a chat for questions about appointments.
 - Interpreter page ("/interpreter"): live transcription and read-aloud.
 - Profile page ("/profile"): the doctor's name.

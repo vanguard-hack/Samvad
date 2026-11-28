@@ -37,6 +37,7 @@ export function createAgentEngine(language: () => string, onAnswered?: (sessionI
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query, session_id: sessionId, language: language().split("-")[0] }),
         signal,
+        timeoutMs: 180_000, // multi-step answers that read meeting transcripts
       })
       const out = (await res.json()) as AgentQueryOut
       onAnswered?.(sessionId)

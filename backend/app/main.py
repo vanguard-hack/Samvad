@@ -16,6 +16,8 @@ Endpoints (all under /api, all need a Supabase access token except health):
   POST /api/appointments         book a consultation: Google Meet event, invite emailed to the user
   PATCH /api/appointments/{id}   change an appointment's status
   POST /api/fetch-appointments   sync Google Calendar appointments in a date range
+  /api/appointments/{id}/report  consultation report: AI draft, edit, approve, freeze, PDF, files
+  GET  /api/patients/{id}/history the patient's appointments with their reports' state
   GET  /api/health       liveness (no auth)
 """
 
@@ -33,7 +35,7 @@ if settings.cors_origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
-        allow_methods=["GET", "POST", "PATCH"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
