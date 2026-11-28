@@ -129,7 +129,8 @@
       "active": "Active",
       "needsReview": "Needs review",
       "followUp": "Follow-up",
-      "closed": "Closed"
+      "closed": "Closed",
+      "cancelled": "Cancelled"
     },
     "department": {
       "generalMedicine": "General Medicine",
@@ -148,7 +149,7 @@
       "department": "Department",
       "setStatus": "Appointment status",
       "generateReport": "Generate report",
-      "reportUnavailable": "Reports arrive with the backend."
+      "cancelAppointment": "Cancel appointment"
     },
     "calendar": {
       "today": "Today",
@@ -213,6 +214,12 @@
       "enterTimes": "Enter a start and an end time.",
       "endBeforeStart": "The end time must be after the start time.",
       "tooLong": "A consultation can be at most {{count}} minutes."
+    },
+    "cancel": {
+      "title": "Cancel this appointment?",
+      "body": "{{id}} for {{name}} will be marked cancelled and its slot freed for booking. The calendar event stays, marked as cancelled.",
+      "keep": "Keep appointment",
+      "confirm": "Cancel appointment"
     }
   },
   "section": {
@@ -688,5 +695,104 @@
       "error": "Error"
     },
     "time": "Conversation time"
+  },
+  "report": {
+    "title": "Report",
+    "heading": "Consultation report",
+    "headingHint": "AI-assisted clinical report for the appointment picked in Patient records. Review and edit it before approving.",
+    "loading": "Loading report…",
+    "none": "No report yet",
+    "loadError": "Couldn’t load the report: {{message}}",
+    "generateError": "Couldn’t generate the report: {{message}}",
+    "pdfError": "Couldn’t download the PDF: {{message}}",
+    "noPatientPage": "The report is ready, but this patient isn’t registered, so it can’t open on a patient page. Download the PDF instead.",
+    "downloadPdf": "Download PDF",
+    "open": "Open report",
+    "regenerate": "Regenerate",
+    "cancelledHint": "This appointment was cancelled, so there is no consultation to report.",
+    "status": {
+      "draft": "Draft",
+      "approved": "Approved",
+      "frozen": "Frozen",
+      "notGenerated": "Not generated"
+    },
+    "sources": "Drafted from: {{sources}}",
+    "frozenNote": "Frozen {{when}}. This report is final and can no longer be edited.",
+    "emptyHint": "No report yet. Generate one from the consultation, or write it below and save.",
+    "patient": "Patient",
+    "ageSex": "Age / sex",
+    "consultationDate": "Consultation date",
+    "section": {
+      "chiefComplaint": "Chief complaints",
+      "presentIllness": "History of present illness",
+      "medicalHistory": "Medical history",
+      "allergies": "Allergies",
+      "currentMedications": "Current medications",
+      "examination": "Examination findings",
+      "assessment": "Clinical assessment",
+      "doctorNotes": "Doctor’s notes"
+    },
+    "sectionPlaceholder": "Not recorded",
+    "followUp": {
+      "title": "Follow-up",
+      "required": "Follow-up required",
+      "date": "Suggested date",
+      "instructions": "Instructions"
+    },
+    "related": {
+      "title": "Previous appointments referred to",
+      "none": "No earlier appointments to link."
+    },
+    "files": {
+      "title": "Test documents",
+      "none": "No documents attached.",
+      "add": "Upload document",
+      "hint": "Lab reports, scans or letters: PDF, PNG, JPEG, WebP or text, up to 10 MB.",
+      "remove": "Remove {{name}}",
+      "tooLarge": "Files can be at most 10 MB."
+    },
+    "saved": "Report saved.",
+    "saveFirst": "Save your changes first",
+    "save": "Save",
+    "approve": "Approve",
+    "freeze": "Freeze report",
+    "regenerateTitle": "Regenerate the report?",
+    "regenerateBody": "Samvad Assistant drafts the report again from the consultation and replaces the text below. Unsaved edits are lost, and an approved report returns to draft.",
+    "notes": "Notes for the assistant (optional)",
+    "notesPlaceholder": "Anything not in the recording, or a pasted transcript",
+    "cancel": "Cancel",
+    "freezeTitle": "Freeze this report permanently?",
+    "freezeBody": "A frozen report is final: nobody can edit it, change its documents or regenerate it again.",
+    "freezeAcknowledge": "I have reviewed this report and accept the disclaimer.",
+    "freezeConfirm": "Freeze permanently",
+    "translation": {
+      "bilingual": "Bilingual report: English and {{language}}, the patient’s registered language. You edit the English; Samvad Assistant translates it into {{language}} each time you save. Both appear in the record and the PDF.",
+      "missing": "This patient registered {{language}}, but the report has no {{language}} translation yet.",
+      "pending": "Save to update the {{language}} translation.",
+      "retry": "Translate into {{language}}",
+      "working": "Saving and translating into {{language}}…"
+    },
+    "loader": {
+      "title": "Samvad Assistant is writing the report",
+      "read": "Reading the consultation recording…",
+      "write": "Writing each section of the report…",
+      "check": "Checking every line against the record…",
+      "translate": "Translating into {{language}}…"
+    }
+  },
+  "patientHistory": {
+    "title": "Patient history",
+    "hint": "Every appointment of this patient with you, newest first. Click one to open its consultation report.",
+    "loading": "Loading appointments…",
+    "empty": "No appointments yet.",
+    "error": "Couldn’t load the appointments: {{message}}",
+    "followUp": "Follow-up {{date}}",
+    "search": "Search appointment ID",
+    "filterDate": "Filter by date",
+    "clearFilters": "Clear filters",
+    "noMatch": "No appointments match these filters.",
+    "range": "{{from}}–{{to}} of {{total}}",
+    "previous": "Previous page",
+    "next": "Next page"
   }
 }

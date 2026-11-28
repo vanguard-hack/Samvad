@@ -13,3 +13,7 @@ mcp==1.30.0
 google-auth[requests]==2.63.1
 # IANA time zones for zoneinfo on hosts without a system tz database (Windows, slim images).
 tzdata==2026.6
+# Consultation reports: PDF download, with text shaping for Hindi, Kannada and Tamil
+# (fonts in app/assets/fonts).
+fpdf2==2.8.4
+uharfbuzz==0.57.0

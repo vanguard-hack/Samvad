@@ -1,13 +1,18 @@
-import { Stethoscope } from "lucide-react"
-import { useState, type ReactNode } from "react"
+import { Ban, Download, FileText, Loader2, Stethoscope } from "lucide-react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { useNavigate } from "react-router"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { APPOINTMENT_STATUSES, type AppointmentStatus, type SampleAppointment } from "@/data/appointments"
 import { AppointmentStatusBadge } from "@/features/consultations/columns"
+import { ReportLoader } from "@/features/reports/report-loader"
+import { ReportStatusBadge } from "@/features/reports/report-status-badge"
+import { downloadReportPdf, errorText, generateReport, getReport, reportLink, type Report } from "@/features/reports/reports-api"
 import { formatShortDate, formatTimeSlot } from "@/lib/format"
 
 type Props = {
@@ -18,15 +23,72 @@ type Props = {
 
 export function AppointmentDialog({ appointment, onOpenChange, onStatusChange }: Props) {
   const { t, i18n } = useTranslation()
-  const [reportRequested, setReportRequested] = useState(false)
+  const navigate = useNavigate()
+  // undefined = still loading; null = no report yet.
+  const [report, setReport] = useState<Report | null | undefined>(undefined)
+  const [busy, setBusy] = useState<"generate" | "pdf" | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const appointmentId = appointment?.id
+
+  useEffect(() => {
+    setReport(undefined)
+    setError(null)
+    if (!appointmentId) return
+    const controller = new AbortController()
+    getReport(appointmentId, controller.signal)
+      .then((r) => !controller.signal.aborted && setReport(r))
+      .catch((err) => {
+        if (controller.signal.aborted) return
+        setReport(null)
+        setError(t("report.loadError", { message: errorText(err) }))
+      })
+    return () => controller.abort()
+  }, [appointmentId, t])
 
   const close = (open: boolean) => {
+    if (busy === "generate") return // keep the dialog open while the draft is written
     onOpenChange(open)
-    if (!open) setReportRequested(false)
+  }
+
+  const openReport = (r: Report) => {
+    const to = reportLink(r)
+    if (!to) return setError(t("report.noPatientPage"))
+    onOpenChange(false)
+    navigate(to)
+  }
+
+  const generate = async () => {
+    if (!appointment) return
+    setBusy("generate")
+    setError(null)
+    try {
+      const drafted = await generateReport(appointment.id)
+      setReport(drafted)
+      openReport(drafted)
+    } catch (err) {
+      setError(t("report.generateError", { message: errorText(err) }))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const pdf = async () => {
+    if (!appointment) return
+    setBusy("pdf")
+    setError(null)
+    try {
+      await downloadReportPdf(appointment.id)
+    } catch (err) {
+      setError(t("report.pdfError", { message: errorText(err) }))
+    } finally {
+      setBusy(null)
+    }
   }
 
   const patient = appointment?.patient
   const doctor = appointment?.doctor
+  const cancelled = appointment?.status === "cancelled"
 
   return (
     <Dialog open={appointment !== null} onOpenChange={close}>
@@ -60,6 +122,17 @@ export function AppointmentDialog({ appointment, onOpenChange, onStatusChange }:
               <Row label={t("consultations.col.timeSlot")}>
                 <span className="tabular-nums">{formatTimeSlot(appointment.start, appointment.end, i18n.language)}</span>
               </Row>
+              <Row label={t("report.title")}>
+                {report === undefined ? (
+                  <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label={t("report.loading")} />
+                ) : report ? (
+                  <ReportStatusBadge status={report.status} />
+                ) : (
+                  <Badge variant="outline" className="text-muted-foreground">
+                    {t("report.status.notGenerated")}
+                  </Badge>
+                )}
+              </Row>
             </dl>
 
             <Field className="gap-1.5">
@@ -67,7 +140,9 @@ export function AppointmentDialog({ appointment, onOpenChange, onStatusChange }:
               <Select
                 value={appointment.status}
                 onValueChange={(v) => {
-                  if (v) onStatusChange(appointment.id, v as AppointmentStatus)
+                  if (!v) return
+                  if (v === "cancelled") setConfirmCancel(true)
+                  else onStatusChange(appointment.id, v as AppointmentStatus)
                 }}
                 items={APPOINTMENT_STATUSES.map((s) => ({ value: s, label: t(`consultations.status.${s}`) }))}
               >
@@ -84,18 +159,76 @@ export function AppointmentDialog({ appointment, onOpenChange, onStatusChange }:
               </Select>
             </Field>
 
-            <DialogFooter className="items-center">
-              {reportRequested && (
-                <p role="status" className="me-auto text-xs text-muted-foreground">
-                  {t("consultations.dialog.reportUnavailable")}
-                </p>
+            {error && (
+              <p role="alert" className="rounded-sm border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-xs text-danger">
+                {error}
+              </p>
+            )}
+            {busy === "generate" && <ReportLoader compact />}
+
+            <DialogFooter className="flex-wrap items-center gap-2">
+              {!cancelled && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="me-auto text-danger"
+                  onClick={() => setConfirmCancel(true)}
+                  disabled={busy !== null}
+                >
+                  <Ban />
+                  {t("consultations.dialog.cancelAppointment")}
+                </Button>
               )}
-              {/* No backend yet: the report is generated in a later phase. */}
-              <Button variant="outline" size="sm" onClick={() => setReportRequested(true)}>
-                {t("consultations.dialog.generateReport")}
-                <Stethoscope data-icon="inline-end" />
-              </Button>
+              {report && (
+                <Button variant="outline" size="sm" onClick={pdf} disabled={busy !== null}>
+                  {busy === "pdf" ? <Loader2 className="animate-spin" /> : <Download />}
+                  {t("report.downloadPdf")}
+                </Button>
+              )}
+              {report && (
+                <Button variant="outline" size="sm" onClick={() => openReport(report)} disabled={busy !== null}>
+                  <FileText />
+                  {t("report.open")}
+                </Button>
+              )}
+              {report?.status !== "frozen" && (
+                <Button
+                  size="sm"
+                  onClick={generate}
+                  disabled={busy !== null || cancelled || report === undefined}
+                  title={cancelled ? t("report.cancelledHint") : undefined}
+                >
+                  {busy === "generate" ? <Loader2 className="animate-spin" /> : <Stethoscope />}
+                  {report ? t("report.regenerate") : t("consultations.dialog.generateReport")}
+                </Button>
+              )}
             </DialogFooter>
+
+            <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+              <DialogContent className="sm:max-w-sm">
+                <DialogHeader>
+                  <DialogTitle>{t("consultations.cancel.title")}</DialogTitle>
+                  <DialogDescription>
+                    {t("consultations.cancel.body", { id: appointment.id, name: patient?.name ?? appointment.patientId })}
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button variant="outline" size="sm" onClick={() => setConfirmCancel(false)}>
+                    {t("consultations.cancel.keep")}
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => {
+                      setConfirmCancel(false)
+                      onStatusChange(appointment.id, "cancelled")
+                    }}
+                  >
+                    {t("consultations.cancel.confirm")}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </>
         )}
       </DialogContent>

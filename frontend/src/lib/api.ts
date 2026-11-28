@@ -16,11 +16,28 @@ export class ApiError extends Error {
   }
 }
 
-/** Calls the Samvad backend (/api/*) with the doctor's token. */
-export async function api(path: string, init: RequestInit = {}): Promise<Response> {
-  const headers = new Headers(init.headers)
+/** How long a backend call may take before it fails (AI calls pass a longer `timeoutMs`). */
+export const DEFAULT_TIMEOUT_MS = 30_000
+
+/**
+ * Calls the Samvad backend (/api/*) with the doctor's token. A call that gets no answer within
+ * `timeoutMs` fails with ApiError 504, so the page can show an error instead of loading forever.
+ */
+export async function api(path: string, init: RequestInit & { timeoutMs?: number } = {}): Promise<Response> {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = init
+  const headers = new Headers(rest.headers)
   headers.set("Authorization", `Bearer ${await accessToken()}`)
-  const res = await fetch(`/api${path}`, { ...init, headers, cache: "no-store" })
+  const timeout = AbortSignal.timeout(timeoutMs)
+  const signal = rest.signal ? AbortSignal.any([rest.signal, timeout]) : timeout
+  let res: Response
+  try {
+    res = await fetch(`/api${path}`, { ...rest, headers, signal, cache: "no-store" })
+  } catch (err) {
+    if (timeout.aborted && !rest.signal?.aborted) {
+      throw new ApiError(504, "The server did not answer in time. Check that the backend is running, then try again.")
+    }
+    throw err
+  }
   if (!res.ok) {
     let detail = res.statusText
     try {

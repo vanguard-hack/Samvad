@@ -4,7 +4,8 @@ Claude answers from the doctor's schedule and patients (services/samvad_tools.py
 as the signed-in doctor) and from the read-only Wispr Flow MCP tools (meetings and
 notes). It finishes by calling a `present_answer` tool, so the page gets a
 structured reply: paragraphs, appointment cards and follow-up suggestions. The
-prompt is in services/samvad_agent_prompt.py.
+prompt templates are in services/prompts/ (chat for questions; report and translation
+for `draft`).
 
 Ported from wispr_agent/app.py. The LangChain + LiteLLM agent there is replaced by
 the same tool-use loop the voice assistant uses, on the shared Bedrock client, so
@@ -50,7 +51,8 @@ from app.core.wispr_auth import FileTokenStorage, OAuthBridge, StoredTokenAuth, 
 from app.schemas.appointments import Appointment
 from app.schemas.samvad_agent import AgentQueryIn, AgentQueryOut
 from app.services import samvad_tools
-from app.services.samvad_agent_prompt import SYSTEM_PROMPT, context_block
+from app.services.prompts import UseCase, system_prompt
+from app.services.prompts.chat import context_block
 from app.services.samvad_tools import ANSWER_TOOL, SamvadTools, humanize_tool_names, today_line
 
 log = logging.getLogger("samvad.agent")
@@ -287,7 +289,7 @@ class WisprAgent:
         tool_names = {t["name"] for t in tools}
         system = [
             # Tools + this block are identical on every call, so that prefix is cached.
-            {"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": system_prompt(UseCase.CHAT), "cache_control": {"type": "ephemeral"}},
             {"type": "text", "text": context_block(today_line(_now(s.google_calendar_timezone)), body.language, meetings)},
         ]
 
@@ -347,6 +349,77 @@ class WisprAgent:
         history += [{"role": "user", "content": body.query}, {"role": "assistant", "content": out.response}]
         del history[:-MAX_TURNS]
         return out
+
+
+    async def draft(self, use_case: UseCase, prompt: str, *, max_steps: int = 12) -> tuple[str, bool]:
+        """One stand-alone request to the agent (no chat history, no answer tool) with the system
+        prompt template of `use_case`: a report draft or a translation.
+
+        For a report, Claude may read the doctor's recorded meetings and notes (read-only Wispr
+        Flow tools) when they are connected; a translation needs no tools. Returns (Claude's final
+        text, whether meetings were available). Errors are HTTP errors with the same statuses as `query`.
+        """
+        if use_case == UseCase.CHAT:
+            raise ValueError("chat questions go through query()")
+        s = get_settings()
+        client = bedrock()  # 503 when Bedrock isn't configured
+        meetings = await self.meetings_ready() if use_case == UseCase.REPORT else False
+        tools = list(self.tools) if meetings else []
+        system = [{"type": "text", "text": system_prompt(use_case), "cache_control": {"type": "ephemeral"}}]
+        if use_case == UseCase.REPORT:
+            note = "connected" if meetings else "NOT connected"
+            system.append({"type": "text", "text": f"<context>\nMeetings and notes: {note}.\n</context>"})
+        messages: list[dict] = [{"role": "user", "content": prompt}]
+        text = ""
+        try:
+            for _ in range(max_steps):
+                kwargs: dict[str, Any] = {"tools": tools} if tools else {}
+                response = await client.messages.create(
+                    model=s.bedrock_model,
+                    max_tokens=16000,
+                    system=system,
+                    thinking={"type": "adaptive"},
+                    messages=messages,
+                    **kwargs,
+                )
+                if response.stop_reason == "refusal":
+                    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The assistant declined to draft this")
+                texts = [b.text.strip() for b in response.content if b.type == "text" and b.text.strip()]
+                if texts:
+                    text = "\n\n".join(texts)
+                calls = [b for b in response.content if b.type == "tool_use"]
+                if response.stop_reason != "tool_use" or not calls:
+                    if response.stop_reason == "max_tokens":
+                        log.warning("Agent draft hit max_tokens")
+                    break
+                messages.append({"role": "assistant", "content": [b.model_dump(exclude_none=True) for b in response.content]})
+                outcomes = await asyncio.gather(*(self._run_meeting_tool(c.name, c.input) for c in calls))
+                messages.append({
+                    "role": "user",
+                    "content": [
+                        {"type": "tool_result", "tool_use_id": c.id, "content": out, "is_error": is_error}
+                        for c, (out, is_error) in zip(calls, outcomes)
+                    ],
+                })
+            else:
+                log.warning("Agent draft used all %d steps", max_steps)
+        except RateLimitError:
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "The assistant is busy, try again in a moment") from None
+        except APIStatusError as exc:
+            log.warning("Bedrock error %s", exc.status_code)
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, "The assistant could not answer, try again") from None
+        except APIConnectionError:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach the assistant model") from None
+        return text, meetings
+
+    async def _run_meeting_tool(self, name: str, args: dict) -> tuple[str, bool]:
+        if name not in {t["name"] for t in self.tools}:
+            return f"Unknown tool {name}", True
+        try:
+            return await self.call_tool(name, args)
+        except HTTPException as exc:
+            detail = exc.detail.get("message") if isinstance(exc.detail, dict) else exc.detail
+            return f"Meetings and notes are unavailable: {detail}", True
 
 
 def _now(timezone: str) -> dt.datetime:
