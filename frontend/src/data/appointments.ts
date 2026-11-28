@@ -3,7 +3,7 @@
  * backend/app/schemas/appointments.py). The data itself lives in appointments-store.ts.
  */
 
-export const APPOINTMENT_STATUSES = ['scheduled', 'active', 'needsReview', 'followUp', 'closed'] as const
+export const APPOINTMENT_STATUSES = ['scheduled', 'active', 'needsReview', 'followUp', 'closed', 'cancelled'] as const
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number]
 
 export type Department = 'generalMedicine' | 'cardiology' | 'endocrinology' | 'orthopaedics' | 'pulmonology'

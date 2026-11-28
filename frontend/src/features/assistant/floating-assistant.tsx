@@ -247,6 +247,7 @@ export function FloatingAssistant() {
                 calendar: calendarDigest(),
               }),
               signal: request.signal,
+              timeoutMs: 90_000, // tool-using voice turns
             })
             out = (await res.json()) as Reply
           } catch (err) {

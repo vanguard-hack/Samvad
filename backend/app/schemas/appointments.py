@@ -14,7 +14,7 @@ from pydantic.alias_generators import to_camel
 from app.core import languages
 
 Department = Literal["generalMedicine", "cardiology", "endocrinology", "orthopaedics", "pulmonology"]
-AppointmentStatus = Literal["scheduled", "active", "needsReview", "followUp", "closed"]
+AppointmentStatus = Literal["scheduled", "active", "needsReview", "followUp", "closed", "cancelled"]
 Sex = Literal["F", "M", "O"]
 
 MAX_RANGE_DAYS = 92

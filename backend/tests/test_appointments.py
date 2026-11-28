@@ -257,6 +257,14 @@ def test_booking_a_taken_slot_is_409(fakes, booked, message):
     assert not fakes.calendar.inserted and not fakes.repo.rows
 
 
+def test_cancelling_marks_the_event_title_and_frees_the_slot(fakes):
+    fakes.calendar.events = [sample_event(sample_appointment(id="APT-2020", start="10:00", end="10:30", status="cancelled"))]
+    assert client.post("/api/appointments", json=BOOKING).status_code == 201
+    cancelled = Appointment.model_validate({**APPOINTMENT, "id": "APT-2020", "status": "cancelled"})
+    assert appointment_event.event_title(cancelled).startswith("Cancelled: APT-2020")
+    assert "Status: cancelled" in appointment_event.event_description(cancelled)
+
+
 def test_booking_back_to_back_is_allowed(fakes):
     fakes.calendar.events = [sample_event(sample_appointment(start="09:30", end="10:00"))]
     assert client.post("/api/appointments", json=BOOKING).status_code == 201
@@ -402,7 +410,7 @@ def test_status_update_patches_the_event_and_the_row(fakes):
     assert fakes.repo.rows["APT-2021"]["status"] == "followUp"
 
     assert client.patch("/api/appointments/APT-9999", json={"status": "closed"}).status_code == 404
-    assert client.patch("/api/appointments/APT-2021", json={"status": "cancelled"}).status_code == 422
+    assert client.patch("/api/appointments/APT-2021", json={"status": "postponed"}).status_code == 422
     assert client.patch("/api/appointments/nope", json={"status": "closed"}).status_code == 422
 
 

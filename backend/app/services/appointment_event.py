@@ -49,7 +49,8 @@ def owner_filter(user_id: str) -> str:
 
 
 def event_title(a: Appointment) -> str:
-    return f"{a.id} · {a.patient.name} ({a.patient.id}) · {a.doctor.name}"
+    title = f"{a.id} · {a.patient.name} ({a.patient.id}) · {a.doctor.name}"
+    return f"Cancelled: {title}" if a.status == "cancelled" else title
 
 
 def event_description(a: Appointment) -> str:
