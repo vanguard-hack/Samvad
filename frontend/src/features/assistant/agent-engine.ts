@@ -28,7 +28,7 @@ const STARTERS: Suggestion[] = [
  * meeting notes and answers in the interface language. The conversation's
  * history lives on the server under `sessionId`, kept in the chat context.
  */
-export function createAgentEngine(language: () => string): AssistantEngine {
+export function createAgentEngine(language: () => string, onAnswered?: (sessionId: string) => void): AssistantEngine {
   return {
     async respond({ query, context }, signal) {
       const sessionId = context.sessionId ?? crypto.randomUUID()
@@ -39,6 +39,7 @@ export function createAgentEngine(language: () => string): AssistantEngine {
         signal,
       })
       const out = (await res.json()) as AgentQueryOut
+      onAnswered?.(sessionId)
       // The cards look appointments up in the shared store, which the calendar uses too.
       mergeAppointments(out.appointments)
 

@@ -30,6 +30,7 @@ import json
 import logging
 import re
 import time
+import uuid
 from collections import OrderedDict
 from datetime import timedelta
 from typing import Any
@@ -251,6 +252,14 @@ class WisprAgent:
             self._sessions.popitem(last=False)
         return turns
 
+    def has_history(self, user_id: str, session_id: str) -> bool:
+        return bool(self._sessions.get((user_id, session_id), (0, []))[1])
+
+    def remember(self, user_id: str, session_id: str, turns: list[dict]) -> None:
+        """Seed a chat's memory (e.g. a saved chat reopened after a restart), keeping the last MAX_TURNS."""
+        history = self._history((user_id, session_id))
+        history[:] = turns[-MAX_TURNS:]
+
     # ---- agent ----
     async def meetings_ready(self) -> bool:
         """Whether the Wispr Flow tools can be used; the agent still answers schedule questions without them."""
@@ -282,7 +291,7 @@ class WisprAgent:
             {"type": "text", "text": context_block(today_line(_now(s.google_calendar_timezone)), body.language, meetings)},
         ]
 
-        history = self._history((user_id, body.session_id))
+        history = self._history((user_id, str(body.session_id)))
         messages: list[dict] = [*history, {"role": "user", "content": body.query}]
         answer: dict[str, Any] | None = None
         fallback = ""
@@ -367,7 +376,7 @@ def _clean(text: Any, tool_names: set[str]) -> str:
 
 
 def build_reply(
-    session_id: str,
+    session_id: uuid.UUID,
     answer: dict[str, Any] | None,
     fallback: str,
     found: dict[str, Appointment],

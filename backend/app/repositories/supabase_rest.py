@@ -59,4 +59,8 @@ def _db_error(r: httpx.Response, label: str) -> HTTPException:
         return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Invalid {label}: {message}")
     if code in ("PGRST205", "42P01"):
         return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"The {label} table is missing, apply the Supabase migrations")
+    if code in ("42703", "PGRST204", "PGRST200"):  # unknown column or relationship: an older database schema
+        return HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, f"The database is missing columns for {label}, apply the Supabase migrations"
+        )
     return HTTPException(status.HTTP_502_BAD_GATEWAY, f"Database error while reading or saving {label}")
