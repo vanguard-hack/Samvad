@@ -18,6 +18,22 @@ from app.main import app
 from app.schemas.appointments import Appointment
 from app.services import samvad_agent_service, samvad_tools
 from app.services.samvad_agent_service import wispr_agent
+from app.api.endpoints.samvad_agent import chat_messages, chat_sessions
+
+S1 = "11111111-1111-4111-8111-111111111111"
+
+
+class NoHistory:
+    """Chat history stand-in: nothing saved yet, saving succeeds."""
+
+    async def ensure(self, session_id, title):
+        pass
+
+    async def add_turn(self, *args):
+        pass
+
+    async def list(self, *args, **kwargs):
+        return []
 
 client = TestClient(app)
 
@@ -26,6 +42,8 @@ client = TestClient(app)
 def signed_in():
     app.dependency_overrides[current_user] = lambda: "doctor-1"
     app.dependency_overrides[current_session] = lambda: ("doctor-1", "doctor-token")
+    app.dependency_overrides[chat_sessions] = NoHistory
+    app.dependency_overrides[chat_messages] = NoHistory
     yield
     app.dependency_overrides.clear()
 
@@ -33,7 +51,7 @@ def signed_in():
 # ---- routes ----
 
 def test_samvad_agent_needs_sign_in():
-    assert client.post("/api/samvad-agent/query", json={"query": "hi"}).status_code == 401
+    assert client.post("/api/samvad-agent/query", json={"query": "hi", "session_id": S1}).status_code == 401
     assert client.get("/api/samvad-agent/tools").status_code == 401
     assert client.get("/api/samvad-agent/auth/status").status_code == 401
     assert client.post("/api/samvad-agent/auth/retry").status_code == 401
@@ -63,7 +81,7 @@ def test_query_still_answers_without_meeting_notes(monkeypatch, signed_in):
     monkeypatch.setattr(wispr_agent, "tools", [{"name": "search_meetings", "description": "", "input_schema": {"type": "object"}}])
     monkeypatch.setattr(wispr_agent.bridge, "pending_auth_url", "https://wispr.example/authorize?x=1")
 
-    r = client.post("/api/samvad-agent/query", json={"query": "Recap my last meeting", "language": "hi"})
+    r = client.post("/api/samvad-agent/query", json={"query": "Recap my last meeting", "language": "hi", "session_id": S1})
 
     assert r.status_code == 200, r.text
     assert r.json()["paragraphs"] == ["Meeting notes aren't connected right now."]
@@ -73,8 +91,9 @@ def test_query_still_answers_without_meeting_notes(monkeypatch, signed_in):
 
 
 def test_query_validates_its_body(signed_in):
-    assert client.post("/api/samvad-agent/query", json={"query": ""}).status_code == 422
-    assert client.post("/api/samvad-agent/query", json={"query": "hi", "language": "Hindi!"}).status_code == 422
+    assert client.post("/api/samvad-agent/query", json={"query": "", "session_id": S1}).status_code == 422
+    assert client.post("/api/samvad-agent/query", json={"query": "hi", "language": "Hindi!", "session_id": S1}).status_code == 422
+    assert client.post("/api/samvad-agent/query", json={"query": "hi", "session_id": "not-a-uuid"}).status_code == 422
 
 
 # ---- agent loop with a fake Bedrock client ----
@@ -142,7 +161,7 @@ def test_query_runs_parallel_and_multi_step_tools_and_keeps_history_per_doctor(m
 
     monkeypatch.setattr(samvad_tools.SamvadTools, "call", fake_native)
 
-    r = client.post("/api/samvad-agent/query", json={"query": "Any standups?", "session_id": "s1"})
+    r = client.post("/api/samvad-agent/query", json={"query": "Any standups?", "session_id": S1})
 
     assert r.status_code == 200, r.text
     data = r.json()
@@ -157,19 +176,19 @@ def test_query_runs_parallel_and_multi_step_tools_and_keeps_history_per_doctor(m
     assert sent[4]["content"][0]["tool_use_id"] == "t3" and sent[4]["content"][0]["is_error"] is True
     assert sent[4]["content"][1]["tool_use_id"] == "t4" and sent[4]["content"][1]["is_error"] is False
     # History is remembered for this doctor's session only.
-    assert wispr_agent._history(("doctor-1", "s1"))[-1] == {"role": "assistant", "content": data["response"]}
-    assert wispr_agent._history(("doctor-2", "s1")) == []
+    assert wispr_agent._history(("doctor-1", S1))[-1] == {"role": "assistant", "content": data["response"]}
+    assert wispr_agent._history(("doctor-2", S1)) == []
 
 
 def test_reply_falls_back_to_plain_text_when_the_answer_tool_is_skipped():
-    out = samvad_agent_service.build_reply("s", None, "## Today\n\nNo consultations booked.", {}, set())
+    out = samvad_agent_service.build_reply(S1, None, "## Today\n\nNo consultations booked.", {}, set())
     assert out.paragraphs == ["Today", "No consultations booked."] and out.appointment_ids == [] and out.suggestions == []
 
 
 def test_reply_accepts_list_fields_sent_as_strings():
-    out = samvad_agent_service.build_reply("s", {"paragraphs": '["One.", "Two."]', "suggestions": "And tomorrow?"}, "", {}, set())
+    out = samvad_agent_service.build_reply(S1, {"paragraphs": '["One.", "Two."]', "suggestions": "And tomorrow?"}, "", {}, set())
     assert out.paragraphs == ["One.", "Two."] and out.suggestions == ["And tomorrow?"]
-    empty = samvad_agent_service.build_reply("s", {}, "", {}, set())
+    empty = samvad_agent_service.build_reply(S1, {}, "", {}, set())
     assert empty.paragraphs == [samvad_agent_service.NO_ANSWER]
 
 

@@ -1,21 +1,25 @@
 import { useReducedMotion } from "motion/react"
-import { SquarePen } from "lucide-react"
+import { History, SquarePen } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import type { SampleDoctor } from "@/data/appointments"
-import { setAppointmentStatus, useAppointments } from "@/data/appointments-store"
+import { mergeAppointments, setAppointmentStatus, useAppointments } from "@/data/appointments-store"
 import { createAgentEngine } from "@/features/assistant/agent-engine"
+import { getChat, toChatMessages, type AgentChatSummary } from "@/features/assistant/agent-history-api"
+import { ChatHistorySidebar } from "@/features/assistant/chat-history-sidebar"
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { claimShortcut } from "@/features/assistant/assistant-bus"
 import { AssistantContext, type AssistantContextValue } from "@/features/assistant/assistant-context"
 import { ChatComposer, type ComposerHandle } from "@/features/assistant/chat-composer"
 import { AssistantMessage, ErrorMessage, ThinkingMessage, UserMessage } from "@/features/assistant/chat-message"
 import { EmptyState } from "@/features/assistant/empty-state"
-import type { ScheduleData, Suggestion } from "@/features/assistant/types"
+import { EMPTY_CONTEXT, type ScheduleData, type Suggestion } from "@/features/assistant/types"
 import { useAssistantChat } from "@/features/assistant/use-assistant-chat"
 import { useMessageText } from "@/features/assistant/use-message-text"
+import { cn } from "@/lib/utils"
 import { AppointmentDialog } from "@/features/consultations/appointment-dialog"
 import { openCalendar } from "@/features/consultations/calendar-focus"
 
@@ -35,16 +39,49 @@ export function SamvadAssistantPage() {
     for (const a of appointments) if (a.doctor) doctors.set(a.doctor.id, a.doctor)
     return { appointments, patients: [], doctors: [...doctors.values()] }
   }, [appointments])
-  // Answers come from the Samvad agent on the backend, in the interface language.
-  const language = useRef(i18n.language)
-  language.current = i18n.language
-  const engine = useMemo(() => createAgentEngine(() => language.current), [])
+  // Answers come from the Samvad agent on the backend, in the interface language
+  // (read when each question is sent); each saved answer refreshes the history sidebar.
+  const [historyVersion, setHistoryVersion] = useState(0)
+  const engine = useMemo(() => createAgentEngine(() => i18n.language, () => setHistoryVersion((v) => v + 1)), [i18n])
   const chat = useAssistantChat(engine)
   // Four starters keep the welcome screen on one page without scrolling.
   const starters = useMemo(() => engine.starters().slice(0, 4), [engine])
 
   const [openId, setOpenId] = useState<string | null>(null)
   const open = appointments.find((a) => a.id === openId) ?? null
+
+  // History: open a saved chat (its messages, cards and context) or start over.
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyError, setHistoryError] = useState<string | null>(null)
+  const [opening, setOpening] = useState<string | null>(null)
+  const activeChat = chat.context.sessionId ?? null
+  const openChat = async (summary: AgentChatSummary) => {
+    setHistoryOpen(false)
+    if (summary.id === activeChat) return
+    setOpening(summary.id)
+    setHistoryError(null)
+    try {
+      const saved = await getChat(summary.id)
+      const { messages, appointments: cards } = toChatMessages(saved)
+      mergeAppointments(cards)
+      chat.load(messages, { ...EMPTY_CONTEXT, sessionId: saved.id })
+    } catch (err) {
+      setHistoryError((err as Error).message)
+    } finally {
+      setOpening(null)
+    }
+  }
+  const history = (
+    <ChatHistorySidebar
+      activeId={activeChat}
+      version={historyVersion}
+      onOpen={(c) => void openChat(c)}
+      onDeleted={(id) => {
+        if (id === activeChat) chat.reset()
+      }}
+      className="h-full"
+    />
+  )
 
   const composer = useRef<ComposerHandle>(null)
   const { send } = chat
@@ -90,25 +127,45 @@ export function SamvadAssistantPage() {
 
   return (
     <AssistantContext.Provider value={value}>
-      <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-full min-h-0">
+      {/* Chat history: a side panel on wide screens, a sheet on narrow ones. */}
+      <div className="hidden w-64 shrink-0 border-e lg:flex lg:flex-col">{history}</div>
+      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+        <SheetContent side="left" className="w-72 p-0">
+          <SheetTitle className="sr-only">{t("assistant.history.title")}</SheetTitle>
+          {history}
+        </SheetContent>
+      </Sheet>
+      <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 pb-2">
           <div className="flex flex-col gap-0.5">
             <h1 className="text-base font-semibold">{t("assistant.title")}</h1>
             <p className="text-xs text-muted-foreground">{t("assistant.subtitle")}</p>
           </div>
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={count === 0}
-            onClick={() => {
-              chat.reset()
-              composer.current?.focus()
-            }}
-          >
-            <SquarePen />
-            {t("assistant.newChat")}
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <Button variant="outline" size="xs" className="lg:hidden" onClick={() => setHistoryOpen(true)}>
+              <History />
+              {t("assistant.history.title")}
+            </Button>
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={count === 0}
+              onClick={() => {
+                chat.reset()
+                composer.current?.focus()
+              }}
+            >
+              <SquarePen />
+              {t("assistant.newChat")}
+            </Button>
+          </div>
         </div>
+        {(historyError || opening) && (
+          <p role={historyError ? "alert" : "status"} className={cn("px-4 pb-1 text-xs", historyError ? "text-danger" : "text-muted-foreground")}>
+            {historyError ? t("assistant.history.openError", { message: historyError }) : t("assistant.history.opening")}
+          </p>
+        )}
 
         <div
           role="log"
@@ -152,6 +209,7 @@ export function SamvadAssistantPage() {
             />
           </div>
         </div>
+      </div>
       </div>
 
       <AppointmentDialog appointment={open} onOpenChange={(next) => !next && setOpenId(null)} onStatusChange={setAppointmentStatus} />

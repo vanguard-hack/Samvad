@@ -1,3 +1,7 @@
+import datetime as dt
+import uuid
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from app.schemas.appointments import Appointment
@@ -5,8 +9,8 @@ from app.schemas.appointments import Appointment
 
 class AgentQueryIn(BaseModel):
     query: str = Field(min_length=1, max_length=4000)
-    # Conversation id chosen by the browser. History is kept per doctor, so ids never collide across doctors.
-    session_id: str = Field(default="default", min_length=1, max_length=100)
+    # The chat's id, chosen by the browser (a UUID). It is also the saved chat's id in the history.
+    session_id: uuid.UUID
     # The doctor's interface language (a LANGUAGES code); the agent answers in it.
     language: str = Field(default="en", pattern=r"^[a-z]{2,3}$")
 
@@ -14,9 +18,47 @@ class AgentQueryIn(BaseModel):
 class AgentQueryOut(BaseModel):
     """What the Samvad Assistant page renders. Internal tool names are never included."""
 
-    session_id: str
+    session_id: uuid.UUID
     response: str = Field(description="The whole answer as plain text (paragraphs joined by blank lines)")
     paragraphs: list[str] = Field(description="The answer, one plain-text paragraph per item")
     appointment_ids: list[str] = Field(description="Appointments to show as cards, in order")
     appointments: list[Appointment] = Field(description="Those appointments' details (camelCase, as /api/fetch-appointments)")
     suggestions: list[str] = Field(description="Up to 3 follow-up questions, in the doctor's language")
+    history_saved: bool = Field(default=True, description="False if the answer could not be saved to the chat history")
+
+
+class AgentChatSummary(BaseModel):
+    """One chat in the history sidebar."""
+
+    id: uuid.UUID
+    title: str
+    started_at: dt.datetime
+    last_message_at: dt.datetime
+    message_count: int
+
+
+class AgentChatsOut(BaseModel):
+    chats: list[AgentChatSummary]
+    # Pass as `before` to get the next (older) page; null on the last page.
+    next_before: dt.datetime | None = None
+
+
+class AgentChatMessage(BaseModel):
+    """A saved question or answer; answers keep their cards and suggestions."""
+
+    id: int
+    role: Literal["user", "assistant"]
+    text: str
+    created_at: dt.datetime
+    paragraphs: list[str] = Field(default_factory=list)
+    appointment_ids: list[str] = Field(default_factory=list)
+    appointments: list[Appointment] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list)
+
+
+class AgentChatOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    started_at: dt.datetime
+    last_message_at: dt.datetime
+    messages: list[AgentChatMessage]
