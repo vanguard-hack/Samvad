@@ -176,6 +176,26 @@
   }
 }
 
+/* LoadingState (components/loading-state.tsx): a grid cell lighting up as the wavefront passes,
+   and the label's moving shine. */
+@keyframes pixel-on {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes shimmer-text {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
 :root {
   --radius: 11px;
 
@@ -393,7 +413,7 @@
      The prompt bar's Border Beam and the orb-ui voice orb are exempt, so they move
      exactly as their libraries designed them (both keep running under reduced motion). */
   @media (prefers-reduced-motion: reduce) {
-    *:not([data-beam], [data-beam-bloom], .orb-ui, .orb-ui *),
+    *:not([data-beam], [data-beam-bloom], .orb-ui, .orb-ui *, [data-loader], [data-loader] *),
     *:not([data-beam])::before,
     *:not([data-beam])::after {
       animation-duration: 0.01ms !important;
@@ -404,6 +424,34 @@
 }
 
 @layer components {
+  /* Assistant sidebar (features/assistant/chat-history-sidebar.tsx): collapsing to the 52px rail
+     fades and slides the text out, shrinks rows to their icon and swaps collapse for expand. */
+  .sidebar-copy {
+    transition:
+      opacity var(--sidebar-copy-duration, 180ms) var(--sidebar-easing, ease-out),
+      transform var(--sidebar-copy-duration, 180ms) var(--sidebar-easing, ease-out);
+  }
+  [data-sidebar-collapsed="true"] .sidebar-copy {
+    opacity: 0;
+    transform: translateX(calc(var(--sidebar-copy-offset, 8px) * -1));
+    pointer-events: none;
+  }
+  [data-sidebar-collapsed="true"] .sidebar-row {
+    width: 36px;
+  }
+  [data-sidebar-collapsed="true"] .sidebar-list {
+    visibility: hidden;
+    transition: visibility 0s linear var(--sidebar-copy-duration, 180ms);
+  }
+  .sidebar-logo {
+    transition: opacity 150ms ease-out;
+  }
+  [data-sidebar-collapsed="true"] .sidebar-logo,
+  [data-sidebar-collapsed="true"] .sidebar-collapse-control,
+  [data-sidebar-collapsed="false"] .sidebar-expand-control {
+    opacity: 0;
+    pointer-events: none;
+  }
   /* Frosted sticky bar — the one place the design uses backdrop blur. */
   .frosted {
     background-color: color-mix(in srgb, var(--background) 80%, transparent);

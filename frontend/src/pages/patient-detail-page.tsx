@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, UserRound } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, History, UserRound } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useParams } from "react-router"
@@ -15,6 +15,7 @@ import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { SkeletonDetails } from "@/components/loading-skeletons"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/underline-tabs"
 
 /** Everything recorded for one patient in the New patient form. */
 export function PatientDetailPage() {
@@ -106,6 +107,18 @@ export function PatientDetailPage() {
       </div>
       {unsaved && <p className="text-xs text-caution">{t("newPatient.unsavedNote")}</p>}
 
+      {/* BoardUI-style underline tabs: everything about the patient, and their consultation history. */}
+      <Tabs defaultValue="details">
+        <TabList aria-label={patient.full_name}>
+          <Tab value="details" icon={UserRound}>
+            {t("patientDetail.tabs.details")}
+          </Tab>
+          <Tab value="history" icon={History}>
+            {t("patientDetail.tabs.history")}
+          </Tab>
+        </TabList>
+
+        <TabPanel value="details" className="flex flex-col gap-4">
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("newPatient.step.details")}>
           <Row label={t("auth.fullName")}>{patient.full_name}</Row>
@@ -166,9 +179,6 @@ export function PatientDetailPage() {
         </Section>
       </div>
 
-      {/* Saved patients only: an unsaved (declined consent) patient has no appointments or reports. */}
-      {!unsaved && <PatientReports patientId={patient.id} />}
-
       {patient.intake_log.length > 0 && (
         <section className="flex flex-col gap-3 rounded-lg border bg-background p-4">
           <div>
@@ -224,6 +234,13 @@ export function PatientDetailPage() {
           ))}
         </Section>
       )}
+        </TabPanel>
+
+        <TabPanel value="history">
+          {/* Saved patients only: an unsaved (declined consent) patient has no appointments or reports. */}
+          {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noHistoryUnsaved")}</p> : <PatientReports patientId={patient.id} />}
+        </TabPanel>
+      </Tabs>
     </div>
   )
 }

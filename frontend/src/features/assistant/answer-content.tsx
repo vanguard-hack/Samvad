@@ -194,7 +194,7 @@ const NOTE: Record<"info" | "success" | "warning", { icon: LucideIcon; className
 function Note({ block }: { block: AnswerBlock }) {
   const { icon: Icon, className } = NOTE[block.tone ?? "info"] ?? NOTE.info
   return (
-    <div role="note" className={cn("flex gap-2.5 rounded-xl border px-3 py-2.5", className)}>
+    <div role="note" className={cn("flex gap-2.5 rounded-[6px] border px-3 py-2.5", className)}>
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <div className="min-w-0 break-words whitespace-pre-wrap">
         {block.title && <p className="font-medium">{block.title}</p>}

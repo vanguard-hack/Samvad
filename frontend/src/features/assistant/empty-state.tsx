@@ -64,7 +64,7 @@ export function EmptyState({ starters, onPick }: { starters: Suggestion[]; onPic
         <p className="mx-auto max-w-md text-xs text-balance text-muted-foreground">{t("assistant.empty.body")}</p>
       </motion.div>
 
-      <div className="grid w-full gap-2 sm:grid-cols-2">
+      <div className="mx-auto grid w-full max-w-lg gap-2 sm:grid-cols-2">
         {starters.map((s, i) => {
           const Icon = ("key" in s.label ? STARTER_ICONS[s.label.key] : undefined) ?? CalendarClock
           return (
@@ -73,9 +73,9 @@ export function EmptyState({ starters, onPick }: { starters: Suggestion[]; onPic
               type="button"
               onClick={() => onPick(s)}
               {...rise(0.2 + i * 0.06)}
-              className="group flex items-center gap-2.5 rounded-lg border bg-card px-3 py-2 text-start shadow-xs transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-primary/30 hover:shadow-md"
+              className="group flex items-center gap-2.5 rounded-[6px] border bg-card px-3 py-2 text-start shadow-xs transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-primary/30 hover:shadow-md"
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+              <span className="grid size-7 shrink-0 place-items-center rounded-[5px] bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
                 <Icon className="size-3.5" />
               </span>
               <span className="min-w-0 flex-1 truncate text-xs font-medium">{text(s.label)}</span>

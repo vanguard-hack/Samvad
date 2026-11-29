@@ -35,6 +35,9 @@ export const FOLLOW_UP_MAX = 1000
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 export const FILE_ACCEPT = "application/pdf,image/png,image/jpeg,image/webp,text/plain"
 
+export const SEVERITIES = ["mild", "moderate", "severe", "critical"] as const
+export type Severity = (typeof SEVERITIES)[number]
+
 export interface PatientAppointment {
   id: string
   date: string
@@ -44,6 +47,8 @@ export interface PatientAppointment {
   language: string
   visit: number
   status: AppointmentStatus
+  /** How severe the case was, chosen by the doctor; null = not set. */
+  severity: Severity | null
   reportStatus: ReportStatus | null
   prescriptionStatus: "draft" | "approved" | null
   reportSummary: string | null
@@ -194,4 +199,14 @@ export function errorText(err: unknown): string {
 /** Where the patient page opens a report: /patients/<patient uuid>?report=APT-####&tab=report. */
 export function reportLink(report: Report): string | null {
   return report.patient.id ? `/patients/${report.patient.id}?report=${encodeURIComponent(report.appointment.id)}&tab=report` : null
+}
+
+/** Sets (or clears, with null) how severe the case was at an appointment. */
+export async function setAppointmentSeverity(appointmentId: string, severity: Severity | null): Promise<Severity | null> {
+  const res = await api(`/appointments/${encodeURIComponent(appointmentId)}/severity`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ severity }),
+  })
+  return ((await res.json()) as { severity: Severity | null }).severity
 }

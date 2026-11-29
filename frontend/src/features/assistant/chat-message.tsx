@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from "motion/react"
-import { CornerDownRight, Sparkles, UserRound } from "lucide-react"
+import { CornerDownRight, UserRound } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { useAuth } from "@/auth/auth-provider"
@@ -14,6 +14,7 @@ import type { AssistantReply, Suggestion } from "@/features/assistant/types"
 import { useMessageText } from "@/features/assistant/use-message-text"
 import { EASE_OUT } from "@/lib/ease"
 import { formatClock } from "@/lib/format"
+import { LoadingState } from "@/components/loading-state"
 
 function useEnter(animate: boolean, from: "start" | "end" = "start") {
   const reduced = useReducedMotion()
@@ -35,6 +36,10 @@ function Time({ at }: { at: number }) {
     </time>
   )
 }
+
+/** Avatars line up with the first line of the message, not its end (shadcn's default is the end,
+ *  shifted up past a footer). */
+const AVATAR_TOP = "self-start group-has-data-[slot=message-footer]/message:translate-y-0"
 
 /** Message icons (shadcn Message + Avatar): the Assistant's doctor icon, and the signed-in doctor's initials. */
 function AssistantAvatar() {
@@ -68,7 +73,7 @@ export function UserMessage({ text, at, animate }: { text: string; at: number; a
   return (
     <motion.div {...enter}>
       <Message align="end" className="ps-10">
-        <MessageAvatar>
+        <MessageAvatar className={AVATAR_TOP}>
           <UserAvatar />
         </MessageAvatar>
         <MessageContent className="items-end gap-1">
@@ -85,26 +90,46 @@ export function UserMessage({ text, at, animate }: { text: string; at: number; a
   )
 }
 
+/** Follow-up questions, after the user's "Streaming text" design: a "Follow-ups" heading over
+ *  divided rows, each with a reply arrow, fading up one after another once the answer is shown. */
 function Suggestions({ items, onPick, disabled }: { items: Suggestion[]; onPick: (s: Suggestion) => void; disabled: boolean }) {
+  const { t } = useTranslation()
   const { text } = useMessageText()
   const reduced = useReducedMotion()
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {items.map((s, i) => (
-        <motion.button
-          key={s.query}
-          type="button"
-          disabled={disabled}
-          onClick={() => onPick(s)}
-          initial={reduced ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: EASE_OUT, delay: reduced ? 0 : 0.45 + i * 0.06 }}
-          className="group inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1 text-xs text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary disabled:pointer-events-none disabled:opacity-50"
-        >
-          <Sparkles className="size-3 text-muted-foreground transition-colors group-hover:text-primary" />
-          {text(s.label)}
-        </motion.button>
-      ))}
+    <div className="mt-0.5">
+      <p className="text-[12px] font-medium text-foreground/80">{t("assistant.followUps")}</p>
+      <div className="mt-0.5 flex flex-col">
+        {items.map((s, i) => (
+          <motion.button
+            key={s.query}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(s)}
+            initial={reduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1], delay: reduced ? 0 : 0.45 + i * 0.09 }}
+            className="-mx-1.5 flex items-center gap-2 rounded-[7px] border-b px-1.5 py-1.5 text-start text-[12.5px] text-foreground transition-colors duration-100 hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+          >
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="var(--muted-foreground)"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="shrink-0 rtl:-scale-x-100"
+              aria-hidden="true"
+            >
+              <path d="M9 10l-5 5 5 5" />
+              <path d="M20 4v7a4 4 0 0 1-4 4H4" />
+            </svg>
+            {text(s.label)}
+          </motion.button>
+        ))}
+      </div>
     </div>
   )
 }
@@ -127,7 +152,7 @@ export function AssistantMessage({ reply, at, animate, latest, pending, onPick }
   return (
     <motion.article {...enter}>
       <Message className="pe-2">
-        <MessageAvatar>
+        <MessageAvatar className={AVATAR_TOP}>
           <AssistantAvatar />
         </MessageAvatar>
         <MessageContent>
@@ -169,32 +194,13 @@ export function ThinkingMessage() {
   const { t } = useTranslation()
   const reduced = useReducedMotion()
   return (
-    <motion.div
-      initial={reduced ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: EASE_OUT }}
-      role="status"
-    >
+    <motion.div initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
       <Message>
-        <MessageAvatar>
+        <MessageAvatar className={AVATAR_TOP}>
           <AssistantAvatar />
         </MessageAvatar>
-        <MessageContent className="items-start">
-          <div className="flex items-center gap-2 rounded-2xl rounded-es-md border bg-card px-3 py-2 shadow-xs">
-            <span className="flex gap-1" aria-hidden="true">
-              {[0, 1, 2].map((i) => (
-                <motion.span
-                  key={i}
-                  className="size-1.5 rounded-full bg-muted-foreground"
-                  animate={reduced ? undefined : { opacity: [0.3, 1, 0.3], y: [0, -2, 0] }}
-                  transition={{ duration: 1, repeat: Infinity, delay: i * 0.15, ease: "easeInOut" }}
-                />
-              ))}
-            </span>
-            <span className="animate-shimmer bg-linear-to-r from-muted-foreground via-foreground to-muted-foreground bg-size-[200%_100%] bg-clip-text text-xs text-transparent">
-              {t("assistant.thinking")}
-            </span>
-          </div>
+        <MessageContent className="justify-center">
+          <LoadingState label={t("assistant.thinking")} className="min-h-8" />
         </MessageContent>
       </Message>
     </motion.div>

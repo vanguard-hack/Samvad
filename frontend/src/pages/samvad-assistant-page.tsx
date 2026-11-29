@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react"
-import { History, PanelLeftOpen, SquarePen } from "lucide-react"
+import { History, SquarePen } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -19,7 +19,6 @@ import { EmptyState } from "@/features/assistant/empty-state"
 import { EMPTY_CONTEXT, type ScheduleData, type Suggestion } from "@/features/assistant/types"
 import { useAssistantChat } from "@/features/assistant/use-assistant-chat"
 import { useMessageText } from "@/features/assistant/use-message-text"
-import { cn } from "@/lib/utils"
 import { AppointmentDialog } from "@/features/consultations/appointment-dialog"
 import { openCalendar } from "@/features/consultations/calendar-focus"
 import { toast } from "@/lib/toast"
@@ -65,8 +64,7 @@ export function SamvadAssistantPage() {
   // History: open a saved chat (its messages, cards and context) or start over.
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyHidden, setHistoryHidden] = useState(readHistoryHidden)
-  const toggleHistory = () => {
-    const hidden = !historyHidden
+  const setHistoryCollapsed = (hidden: boolean) => {
     setHistoryHidden(hidden)
     try {
       localStorage.setItem(HISTORY_HIDDEN_KEY, hidden ? "1" : "0")
@@ -91,18 +89,23 @@ export function SamvadAssistantPage() {
     }
   }
   // The same list in the side panel (collapses it) and in the phone sheet (closes it).
-  const history = (onHide: () => void) => (
-    <ChatHistorySidebar
-      activeId={activeChat}
-      version={historyVersion}
-      onOpen={(c) => void openChat(c)}
-      onDeleted={(id) => {
-        if (id === activeChat) chat.reset()
-      }}
-      onHide={onHide}
-      className="h-full"
-    />
-  )
+  const newChat = () => {
+    chat.reset()
+    composer.current?.focus()
+  }
+  // The same sidebar on wide screens (collapses to an icon rail) and in the phone sheet (closes).
+  const historyProps = {
+    activeId: activeChat,
+    version: historyVersion,
+    onOpen: (c: AgentChatSummary) => void openChat(c),
+    onDeleted: (id: string) => {
+      if (id === activeChat) chat.reset()
+    },
+    onNewChat: () => {
+      newChat()
+      setHistoryOpen(false)
+    },
+  }
 
   const composer = useRef<ComposerHandle>(null)
   const { send } = chat
@@ -161,42 +164,17 @@ export function SamvadAssistantPage() {
   return (
     <AssistantContext.Provider value={value}>
       <div className="flex h-full min-h-0">
-      {/* Chat history: a retractable side panel on wide screens, a sheet on narrow ones. */}
-      <div
-        id="assistant-history"
-        inert={historyHidden}
-        className={cn(
-          "hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-out motion-reduce:transition-none lg:block",
-          historyHidden ? "w-0" : "w-64 border-e",
-        )}
-      >
-        {/* Fixed width, so the list slides away instead of reflowing. */}
-        <div className="flex h-full w-64 flex-col">{history(toggleHistory)}</div>
-      </div>
+      {/* Chat sidebar: collapses to an icon rail on wide screens; a sheet on narrow ones. */}
+      <ChatHistorySidebar {...historyProps} collapsed={historyHidden} onCollapsedChange={setHistoryCollapsed} className="hidden border-e lg:flex" />
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-        <SheetContent side="left" className="w-72 p-0">
+        <SheetContent side="left" className="w-[224px] p-0">
           <SheetTitle className="sr-only">{t("assistant.history.title")}</SheetTitle>
-          {history(() => setHistoryOpen(false))}
+          <ChatHistorySidebar {...historyProps} onClose={() => setHistoryOpen(false)} />
         </SheetContent>
       </Sheet>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 pb-2">
           <div className="flex items-center gap-2">
-          {/* Expands the collapsed history panel; the panel's own button collapses it. */}
-          {historyHidden && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="hidden lg:inline-flex"
-              onClick={toggleHistory}
-              aria-expanded={false}
-              aria-controls="assistant-history"
-              aria-label={t("assistant.history.show")}
-              title={t("assistant.history.show")}
-            >
-              <PanelLeftOpen className="rtl:-scale-x-100" />
-            </Button>
-          )}
           <h1 className="text-base font-semibold">{t("assistant.title")}</h1>
           </div>
           <div className="flex items-center gap-1.5">
@@ -207,11 +185,9 @@ export function SamvadAssistantPage() {
             <Button
               variant="outline"
               size="xs"
+              className={historyHidden ? undefined : "lg:hidden"}
               disabled={count === 0}
-              onClick={() => {
-                chat.reset()
-                composer.current?.focus()
-              }}
+              onClick={newChat}
             >
               <SquarePen />
               {t("assistant.newChat")}

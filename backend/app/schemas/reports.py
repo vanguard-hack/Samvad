@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.schemas.appointments import AppointmentStatus, CamelModel, DoctorDetails, Sex
+from app.schemas.appointments import AppointmentStatus, CamelModel, DoctorDetails, Severity, Sex
 
 ReportStatus = Literal["draft", "approved", "frozen"]
 
@@ -142,6 +142,7 @@ class PatientAppointment(CamelModel):
     language: str
     visit: int
     status: AppointmentStatus
+    severity: Severity | None = None
     report_status: ReportStatus | None = None
     prescription_status: Literal["draft", "approved"] | None = None
     report_summary: str | None = Field(default=None, description="The report's chief complaints, shortened")

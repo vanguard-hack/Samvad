@@ -500,7 +500,12 @@
     "recordingHint": "Every question Samvad asked and the patient’s spoken answers, in order.",
     "patient": "Patient",
     "play": "Play recording",
-    "noAudio": "No audio"
+    "noAudio": "No audio",
+    "tabs": {
+      "details": "Patient details",
+      "history": "Patient history"
+    },
+    "noHistoryUnsaved": "This patient wasn't saved (consent declined), so there is no history."
   },
   "queue": {
     "title": "Prioritized patient work queue",
@@ -513,23 +518,26 @@
     "clear": "Clear",
     "updateError": "Couldn’t save that change. Try again.",
     "noClinic": "No clinic set",
-    "noReason": "No reason recorded",
+    "noReason": "Not recorded",
     "noDue": "—",
     "overdue": "{{duration}} overdue",
     "dueIn": "Due in {{duration}}",
     "actions": "Actions for {{name}}",
     "editDetails": "Edit queue details",
     "editTitle": "Queue details: {{name}}",
-    "editHint": "Reason, priority and due time are set by you, the doctor.",
+    "editHint": "Symptoms, severity and due time are set by you, the doctor.",
     "reasonPlaceholder": "e.g. Follow-up after discharge",
     "priorityHint": "Your clinical judgement. Samvad never sets priority automatically.",
     "save": "Save",
     "col": {
-      "patient": "Patient / clinic",
-      "reason": "Reason / risk signal",
+      "patient": "Patient",
+      "reason": "Symptoms",
       "lastEvent": "Last event",
       "due": "Due",
-      "status": "Status"
+      "status": "Status",
+      "severity": "Severity",
+      "age": "Age",
+      "id": "Patient ID"
     },
     "status": {
       "needs_action": "Needs action",
@@ -556,7 +564,9 @@
       "due": "Due time",
       "lastEvent": "Last event",
       "name": "Name"
-    }
+    },
+    "severityFor": "Severity of {{name}}",
+    "statusFor": "Status of {{name}}"
   },
   "assistant": {
     "error": "Something went wrong while answering.",
@@ -702,12 +712,8 @@
     "voiceError": "The assistant isn’t available right now. Try again.",
     "history": {
       "title": "Chat history",
-      "today": "Today",
-      "yesterday": "Yesterday",
       "empty": "Your chats will appear here.",
       "error": "Couldn't load chats: {{message}}",
-      "messages_one": "{{count}} message",
-      "messages_other": "{{count}} messages",
       "more": "Show older chats",
       "delete": "Delete chat “{{title}}”",
       "opening": "Opening chat…",
@@ -719,11 +725,16 @@
       "deleteAction": "Delete",
       "show": "Show chat history",
       "hide": "Hide chat history",
-      "deleted": "Chat deleted"
+      "deleted": "Chat deleted",
+      "chats": "Chats",
+      "search": "Search chats",
+      "closeSearch": "Close chat search",
+      "noMatches": "No chats found"
     },
     "copy": "Copy answer",
     "copied": "Copied",
-    "table": "Table"
+    "table": "Table",
+    "followUps": "Follow-ups"
   },
   "conversations": {
     "title": "Conversations",
@@ -849,7 +860,20 @@
     "noMatch": "No appointments match these filters.",
     "range": "{{from}}–{{to}} of {{total}}",
     "previous": "Previous page",
-    "next": "Next page"
+    "next": "Next page",
+    "visitColumn": "Visit",
+    "statusColumn": "Status",
+    "statusFor": "Status of {{id}}",
+    "severityFor": "Severity of {{id}}",
+    "severityError": "Couldn't save the severity: {{message}}",
+    "severity": {
+      "label": "Severity",
+      "none": "Not set",
+      "mild": "Mild",
+      "moderate": "Moderate",
+      "severe": "Severe",
+      "critical": "Critical"
+    }
   },
   "prescription": {
     "title": "Prescription",
@@ -1048,7 +1072,7 @@
       "elegantRefined": "Elegant & refined",
       "dramatic": "Dramatic, for suspense"
     },
-    "defaultVoice": "default voice"
+    "defaultTag": "(Default)"
   },
   "audioInput": {
     "title": "Microphone",

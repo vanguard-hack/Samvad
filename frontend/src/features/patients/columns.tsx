@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import type { DataTableColumn } from "@/components/data-table/data-table"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -20,8 +19,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
+import { DotSelect } from "@/features/reports/history-selects"
 import { patientCode, QUEUE_STATUSES, type PatientRow, type QueuePatch } from "./patients-api"
-import { clockLabel, eventWhen, PRIORITY_OPTIONS, PRIORITY_STYLE, shortDuration, STATUS_STYLE } from "./queue-meta"
+import { clockLabel, PRIORITY_OPTIONS, shortDuration } from "./queue-meta"
+
+// Dot colours for the in-place dropdowns: severity (risk triage) and queue status.
+const PRIORITY_DOT: Record<(typeof PRIORITY_OPTIONS)[number], string> = {
+  high: "bg-red-500",
+  medium: "bg-amber-500",
+  low: "bg-emerald-500",
+  none: "border border-dashed border-muted-foreground/60 bg-transparent",
+}
+const SEVERITY_RANK: Record<NonNullable<PatientRow["priority"]>, number> = { high: 0, medium: 1, low: 2 }
+const QUEUE_STATUS_DOT: Record<(typeof QUEUE_STATUSES)[number], string> = {
+  needs_action: "bg-red-500",
+  in_progress: "bg-sky-500",
+  waiting: "bg-amber-500",
+  completed: "bg-emerald-500",
+}
 
 type Actions = {
   onUpdate: (row: PatientRow, patch: QueuePatch) => void
@@ -35,46 +50,61 @@ export function useQueueColumns({ onUpdate, onEdit }: Actions) {
 
   const columns = useMemo<DataTableColumn<PatientRow>[]>(
     () => [
+      // One piece of information per column (no "A / B" headers, nothing stacked).
       {
         id: "full_name",
         header: t("queue.col.patient"),
         value: (p) => p.full_name,
         sortable: true,
         cell: (p) => (
-          <div className="flex flex-col leading-tight">
-            <Link to={`/patients/${p.id}`} className="text-sm font-semibold hover:underline">
-              {p.full_name}
-            </Link>
-            <span className="text-[11px] text-muted-foreground">
-              {p.age} · {p.consent === "declined" ? t("patients.notSaved") : patientCode(p.patient_number)}
-            </span>
-            <span className="text-[11px] text-muted-foreground">{p.clinic ?? t("queue.noClinic")}</span>
-          </div>
+          <Link to={`/patients/${p.id}`} className="text-sm font-semibold hover:underline">
+            {p.full_name}
+          </Link>
         ),
+      },
+      {
+        id: "age",
+        header: t("queue.col.age"),
+        value: (p) => p.age,
+        sortable: true,
+        numeric: true,
+        hideBelow: "md",
+        cell: (p) => <span className="text-sm tabular-nums">{p.age}</span>,
+      },
+      {
+        id: "patient_number",
+        header: t("queue.col.id"),
+        value: (p) => (p.consent === "declined" ? "" : patientCode(p.patient_number)),
+        sortable: true,
+        hideBelow: "md",
+        cell: (p) =>
+          p.consent === "declined" ? (
+            <span className="text-xs text-caution">{t("patients.notSaved")}</span>
+          ) : (
+            <span className="font-mono text-xs">{patientCode(p.patient_number)}</span>
+          ),
       },
       {
         id: "reason",
         header: t("queue.col.reason"),
         value: (p) => p.reason,
-        cell: (p) => (
-          <div className="flex flex-col items-start gap-1">
-            <span className={cn("text-xs", !p.reason && "text-muted-foreground")}>{p.reason ?? t("queue.noReason")}</span>
-            <Badge variant="outline" className={PRIORITY_STYLE[p.priority ?? "none"]}>
-              {t(`queue.priority.${p.priority ?? "none"}`)}
-            </Badge>
-          </div>
-        ),
+        cell: (p) => <span className={cn("text-sm", !p.reason && "text-muted-foreground")}>{p.reason ?? t("queue.noReason")}</span>,
       },
       {
-        id: "last_event_at",
-        header: t("queue.col.lastEvent"),
-        value: (p) => new Date(p.last_event_at),
+        id: "priority",
+        header: t("queue.col.severity"),
+        // Sorts by how serious it is: high, medium, low, then untriaged.
+        value: (p) => (p.priority ? SEVERITY_RANK[p.priority] : 3),
         sortable: true,
-        hideBelow: "md",
         cell: (p) => (
-          <span className="text-xs text-muted-foreground">
-            {t(`queue.event.${p.last_event}`)} · {eventWhen(p.last_event_at, lang)}
-          </span>
+          // The doctor's risk triage, changed in place.
+          <DotSelect
+            label={t("queue.severityFor", { name: p.full_name })}
+            value={p.priority ?? "none"}
+            options={PRIORITY_OPTIONS.map((o) => ({ value: o, label: t(`queue.priority.${o}`) }))}
+            dot={(o) => PRIORITY_DOT[o]}
+            onChange={(o) => onUpdate(p, { priority: o === "none" ? null : o })}
+          />
         ),
       },
       {
@@ -108,13 +138,17 @@ export function useQueueColumns({ onUpdate, onEdit }: Actions) {
         header: t("queue.col.status"),
         value: (p) => t(`queue.status.${p.queue_status}`),
         cell: (p) => (
-          <Badge variant="outline" className={STATUS_STYLE[p.queue_status]}>
-            {t(`queue.status.${p.queue_status}`)}
-          </Badge>
+          <DotSelect
+            label={t("queue.statusFor", { name: p.full_name })}
+            value={p.queue_status}
+            options={QUEUE_STATUSES.map((s) => ({ value: s, label: t(`queue.status.${s}`) }))}
+            dot={(s) => QUEUE_STATUS_DOT[s]}
+            onChange={(s) => onUpdate(p, { queue_status: s })}
+          />
         ),
       },
     ],
-    [t, lang],
+    [t, lang, onUpdate],
   )
 
   const rowActions = (p: PatientRow) => (

@@ -14,10 +14,14 @@ import { PrescriptionEditor } from "@/features/prescriptions/prescription-editor
 import { PrescriptionStatusBadge } from "@/features/prescriptions/prescription-status-badge"
 import { ReportEditor } from "@/features/reports/report-editor"
 import { ReportStatusBadge } from "@/features/reports/report-status-badge"
-import { errorText, getPatientHistory, getReport, type PatientAppointment, type Report } from "@/features/reports/reports-api"
+import { errorText, getPatientHistory, getReport, setAppointmentSeverity, type PatientAppointment, type Report, type Severity } from "@/features/reports/reports-api"
+import { toast } from "@/lib/toast"
 import { formatShortDate, formatTimeSlot } from "@/lib/format"
 import { SkeletonList, SkeletonText } from "@/components/loading-skeletons"
 import { FloatingLabelInput } from "@/components/ui/floating-label-input"
+import { changeAppointmentStatus } from "@/data/appointments-store"
+import type { AppointmentStatus } from "@/data/appointments"
+import { SeveritySelect, StatusSelect } from "@/features/reports/history-selects"
 
 const PAGE_SIZE = 10
 
@@ -77,6 +81,27 @@ export function PatientReports({ patientId }: { patientId: string }) {
   const [confirmClose, setConfirmClose] = useState(false)
   const update = (id: string, change: Partial<PatientAppointment>) =>
     setHistory((rows) => rows?.map((a) => (a.id === id ? { ...a, ...change } : a)) ?? rows)
+
+  // Status and severity change in place: shown at once, saved in the background, put back if saving fails.
+  const changeStatus = async (a: PatientAppointment, status: AppointmentStatus) => {
+    update(a.id, { status })
+    try {
+      const next = await changeAppointmentStatus(a.id, status)
+      update(a.id, { status: next.status })
+    } catch (err) {
+      update(a.id, { status: a.status })
+      toast.error(t("consultations.calendar.statusError", { message: (err as Error).message }))
+    }
+  }
+  const changeSeverity = async (a: PatientAppointment, severity: Severity | null) => {
+    update(a.id, { severity })
+    try {
+      await setAppointmentSeverity(a.id, severity)
+    } catch (err) {
+      update(a.id, { severity: a.severity })
+      toast.error(t("patientHistory.severityError", { message: (err as Error).message }))
+    }
+  }
 
   // Keep a row's report state in step after the report is generated, saved or approved.
   const changed = (next: Report) =>
@@ -157,40 +182,49 @@ export function PatientReports({ patientId }: { patientId: string }) {
         <p className="text-sm text-muted-foreground">{t("patientHistory.noMatch")}</p>
       ) : (
         <>
-          <ol className="flex flex-col divide-y rounded-sm border">
-            {shown.map((a) => (
-              <li key={a.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpen(a.id)}
-                  className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-start text-sm outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="w-24 shrink-0 tabular-nums">{formatShortDate(a.date, lng)}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatTimeSlot(a.start, a.end, lng)}</span>
-                  <span className="font-mono text-xs">{a.id}</span>
-                  <span className="min-w-0 flex-1 truncate">
-                    {a.doctor.name} · {t(`consultations.department.${a.doctor.department}`)}
-                    {a.reportSummary && <span className="block truncate text-xs text-muted-foreground">{a.reportSummary}</span>}
-                  </span>
-                  <AppointmentStatusBadge status={a.status} />
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    {t("report.title")}:
-                    <ReportState status={a.reportStatus} />
-                  </span>
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    {t("prescription.title")}:
-                    <PrescriptionStatusBadge status={a.prescriptionStatus} />
-                  </span>
-                  {a.followUpDate && (
-                    <span className="text-xs text-muted-foreground">
-                      {t("patientHistory.followUp", { date: formatShortDate(a.followUpDate, lng) })}
+          <div className="rounded-sm border">
+            {/* Columns: the visit (opens it), then its severity and status, each changed in place. */}
+            <div className="hidden items-center gap-2 border-b px-3 py-1.5 text-xs font-medium text-muted-foreground sm:flex">
+              <span className="flex-1">{t("patientHistory.visitColumn")}</span>
+              <span className="w-[148px]">{t("patientHistory.severity.label")}</span>
+              <span className="w-[148px]">{t("patientHistory.statusColumn")}</span>
+            </div>
+            <ol className="flex flex-col divide-y">
+              {shown.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center gap-2 pe-3 hover:bg-muted/50">
+                  <button
+                    type="button"
+                    onClick={() => setOpen(a.id)}
+                    className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-2 ps-3 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span className="w-24 shrink-0 tabular-nums">{formatShortDate(a.date, lng)}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatTimeSlot(a.start, a.end, lng)}</span>
+                    <span className="font-mono text-xs">{a.id}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {a.doctor.name} · {t(`consultations.department.${a.doctor.department}`)}
+                      {a.reportSummary && <span className="block truncate text-xs text-muted-foreground">{a.reportSummary}</span>}
                     </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ol>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      {t("report.title")}:
+                      <ReportState status={a.reportStatus} />
+                    </span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      {t("prescription.title")}:
+                      <PrescriptionStatusBadge status={a.prescriptionStatus} />
+                    </span>
+                    {a.followUpDate && (
+                      <span className="text-xs text-muted-foreground">
+                        {t("patientHistory.followUp", { date: formatShortDate(a.followUpDate, lng) })}
+                      </span>
+                    )}
+                  </button>
+                  <SeveritySelect id={a.id} value={a.severity ?? null} onChange={(s) => void changeSeverity(a, s)} />
+                  <StatusSelect id={a.id} value={a.status} onChange={(s) => void changeStatus(a, s)} />
+                </li>
+              ))}
+            </ol>
+          </div>
           {filtered.length > PAGE_SIZE && (
             <div className="flex items-center justify-end gap-2 text-xs text-muted-foreground">
               <span className="tabular-nums">

@@ -4,6 +4,7 @@
   POST  /api/appointments            book a slot for a patient with a doctor (Meet link emailed to you)
   GET   /api/appointments/{id}       one appointment, with its Meet link and guests
   PATCH /api/appointments/{id}       change an appointment's status
+  PATCH /api/appointments/{id}/severity  set or clear how severe the case was
   POST  /api/fetch-appointments      sync and list appointments in a date range
 """
 
@@ -20,6 +21,8 @@ from app.repositories.appointment_repository import AppointmentRepository
 from app.repositories.clinic_repository import DoctorRepository, PatientRepository
 from app.schemas.appointments import (
     Appointment,
+    AppointmentSeverityIn,
+    AppointmentSeverityOut,
     AppointmentStatusIn,
     BookingIn,
     DoctorsOut,
@@ -115,6 +118,19 @@ async def update_appointment_status(
 ) -> Appointment:
     """Change an appointment's status, in its calendar event and in the database."""
     return await appointment_service.update_status(appointment_id, body.status, calendar=calendar, repo=repo)
+
+
+@router.patch("/appointments/{appointment_id}/severity", response_model=AppointmentSeverityOut)
+async def update_appointment_severity(
+    body: AppointmentSeverityIn,
+    appointment_id: str = Path(pattern=r"^APT-\d{4,}$"),
+    repo: AppointmentRepository = Depends(appointment_repository),
+) -> AppointmentSeverityOut:
+    """Set (or clear) how severe the case was. Stored in Supabase only; the calendar event is unchanged."""
+    if await repo.get(appointment_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Appointment not found")
+    await repo.update(appointment_id, {"severity": body.severity})
+    return AppointmentSeverityOut(id=appointment_id, severity=body.severity)
 
 
 @router.post("/fetch-appointments", response_model=FetchAppointmentsOut)

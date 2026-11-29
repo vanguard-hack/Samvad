@@ -1,16 +1,67 @@
-import { MessageSquare, PanelLeftClose, Trash2 } from "lucide-react"
-import { useCallback, useEffect, useMemo, useState } from "react"
+// The Assistant's chat sidebar, after the user's "Sidebar nav" design: a top row (the Assistant,
+// and a collapse control), a "New chat" row, a "Chats" heading whose search field grows out from
+// the search button, the saved chats, and a footer button. It collapses to a 52px rail that keeps
+// the icons in place. Samvad changes: no workspace switcher, Home or Invite users rows; Lucide
+// icons; the footer button loads older chats; each chat can be deleted (trash on hover).
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, Search, SquarePen, Trash2, X } from "lucide-react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
+import { SkeletonList } from "@/components/loading-skeletons"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { daysAgo } from "@/data/sample"
-import { deleteChat, listChats, type AgentChatSummary } from "@/features/assistant/agent-history-api"
-import { formatClock, formatWeekdayDate } from "@/lib/format"
-import { cn } from "@/lib/utils"
-import { SkeletonList } from "@/components/loading-skeletons"
 import { Spinner } from "@/components/ui/spinner"
+import { deleteChat, listChats, type AgentChatSummary } from "@/features/assistant/agent-history-api"
+import { DoctorIcon } from "@/features/assistant/doctor-icon"
 import { toast } from "@/lib/toast"
+import { cn } from "@/lib/utils"
+
+const SIDEBAR_MOTION = { expandedWidth: 224, collapsedWidth: 52, duration: 280, copyDuration: 180, copyOffset: 8, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+// Chat search: the field grows right → left from the search button in 180ms, then takes focus.
+const CHAT_SEARCH_MOTION = { duration: 180, closedWidth: 28, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+
+/** One highlight that glides to whichever row the pointer is over (stands in for the design's GlideMenu). */
+function GlideGroup({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [spot, setSpot] = useState<{ top: number; height: number } | null>(null)
+  return (
+    <div
+      ref={box}
+      className="group/glide relative flex flex-col gap-px"
+      onPointerMove={(e) => {
+        const row = (e.target as Element).closest<HTMLElement>("[data-row]")
+        if (!row || !box.current?.contains(row)) return
+        setSpot({ top: row.offsetTop, height: row.offsetHeight })
+      }}
+      onPointerLeave={() => setSpot(null)}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-2 rounded-[7px] bg-accent transition-[top,height,opacity] duration-150 ease-out"
+        style={{ top: spot?.top ?? 0, height: spot?.height ?? 0, opacity: spot ? 1 : 0 }}
+      />
+      {children}
+    </div>
+  )
+}
+
+function RailButton({ icon, label, active = false, onClick }: { icon: ReactNode; label: string; active?: boolean; onClick?: () => void }) {
+  return (
+    <button
+      data-row
+      type="button"
+      onClick={onClick}
+      title={label}
+      className={cn(
+        "sidebar-row relative z-10 mx-2 flex h-8 items-center rounded-[8px] px-2 text-start transition-[width,background-color,color,transform] duration-150 active:scale-[0.98]",
+        active && "bg-accent group-hover/glide:bg-transparent",
+      )}
+    >
+      <span className={cn("flex size-5 shrink-0 items-center justify-center", active ? "text-foreground" : "text-foreground/80")}>{icon}</span>
+      <span className={cn("sidebar-copy ms-1.5 min-w-0 flex-1 truncate text-[14px] font-medium", active ? "text-foreground" : "text-foreground/80")}>{label}</span>
+    </button>
+  )
+}
 
 type Props = {
   /** The chat on screen, highlighted in the list. */
@@ -20,46 +71,41 @@ type Props = {
   onOpen: (chat: AgentChatSummary) => void
   /** A chat was deleted (the page starts a new chat if it was the open one). */
   onDeleted: (id: string) => void
-  /** Collapses the panel (a button beside the title); the page shows a button to expand it again. */
-  onHide?: () => void
+  onNewChat: () => void
+  /** Collapsed to the icon rail (wide screens); omit `onCollapsedChange` for a panel that never collapses. */
+  collapsed?: boolean
+  onCollapsedChange?: (collapsed: boolean) => void
+  /** Closes the panel instead (the phone sheet). */
+  onClose?: () => void
   className?: string
 }
 
-const pad = (n: number) => String(n).padStart(2, "0")
-const localDate = (iso: string) => {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-const localTime = (iso: string) => {
-  const d = new Date(iso)
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
-/** The Samvad Assistant's saved chats, grouped by day (most recent first), scrollable and paged. */
-export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onHide, className }: Props) {
-  const { t, i18n } = useTranslation()
-  const lang = i18n.language
+export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNewChat, collapsed = false, onCollapsedChange, onClose, className }: Props) {
+  const { t } = useTranslation()
   const [chats, setChats] = useState<AgentChatSummary[]>([])
   const [nextBefore, setNextBefore] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // The chat waiting for the doctor to confirm its deletion, and that request's state.
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const searchRef = useRef<HTMLInputElement>(null)
+  // The chat waiting for the doctor to confirm its deletion.
   const [toDelete, setToDelete] = useState<AgentChatSummary | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  const load = useCallback(async (before: string | null, signal?: AbortSignal) => {
+  const loadOlder = async () => {
+    if (!nextBefore) return
     setLoading(true)
-    setError(null)
     try {
-      const page = await listChats(before, signal)
-      setChats((list) => (before ? [...list, ...page.chats] : page.chats))
+      const page = await listChats(nextBefore)
+      setChats((list) => [...list, ...page.chats])
       setNextBefore(page.next_before)
     } catch (err) {
-      if (!signal?.aborted) setError((err as Error).message)
+      setError((err as Error).message)
     } finally {
-      if (!signal?.aborted) setLoading(false)
+      setLoading(false)
     }
-  }, [])
+  }
 
   // The first page, again whenever the page signals a change.
   useEffect(() => {
@@ -79,23 +125,20 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onHid
     return () => controller.abort()
   }, [version])
 
-  // Day groups, in the order the chats come (most recently active first).
-  const groups = useMemo(() => {
-    const today = daysAgo(0)
-    const yesterday = daysAgo(1)
-    const byDay = new Map<string, AgentChatSummary[]>()
-    for (const chat of chats) {
-      const day = localDate(chat.last_message_at)
-      byDay.set(day, [...(byDay.get(day) ?? []), chat])
-    }
-    return [...byDay.entries()].map(([day, items]) => ({
-      day,
-      label: day === today ? t("assistant.history.today") : day === yesterday ? t("assistant.history.yesterday") : formatWeekdayDate(day, lang),
-      items,
-    }))
-  }, [chats, lang, t])
+  useEffect(() => {
+    if (searchOpen) searchRef.current?.focus()
+  }, [searchOpen])
 
-  const askDelete = (chat: AgentChatSummary) => setToDelete(chat)
+  const closeSearch = () => {
+    setSearchOpen(false)
+    setQuery("")
+  }
+  const collapse = () => {
+    closeSearch()
+    onCollapsedChange?.(true)
+  }
+
+  const visible = chats.filter((c) => c.title.toLowerCase().includes(query.trim().toLowerCase()))
 
   const confirmDelete = async () => {
     if (!toDelete) return
@@ -115,77 +158,198 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onHid
   }
 
   return (
-    <aside aria-label={t("assistant.history.title")} className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex h-12 items-center justify-between gap-1.5 ps-4 pe-2 text-xs font-medium text-muted-foreground">
-        {t("assistant.history.title")}
-        {onHide && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onHide}
-            aria-label={t("assistant.history.hide")}
-            title={t("assistant.history.hide")}
-          >
-            <PanelLeftClose className="rtl:-scale-x-100" />
-          </Button>
-        )}
-      </div>
+    <aside
+      data-sidebar-collapsed={collapsed}
+      aria-label={t("assistant.history.title")}
+      className={cn("relative flex h-full shrink-0 overflow-hidden py-2 transition-[width]", className)}
+      style={
+        {
+          width: collapsed ? SIDEBAR_MOTION.collapsedWidth : SIDEBAR_MOTION.expandedWidth,
+          transitionDuration: `${SIDEBAR_MOTION.duration}ms`,
+          transitionTimingFunction: SIDEBAR_MOTION.easing,
+          "--sidebar-copy-duration": `${SIDEBAR_MOTION.copyDuration}ms`,
+          "--sidebar-copy-offset": `${SIDEBAR_MOTION.copyOffset}px`,
+          "--sidebar-easing": SIDEBAR_MOTION.easing,
+        } as CSSProperties
+      }
+    >
+      <div className="flex min-h-0 w-[224px] shrink-0 flex-col">
+        {/* Top row: the Assistant, and collapse (or close, in the phone sheet). */}
+        <div className="relative mb-2.5 h-10 shrink-0">
+          <div className="sidebar-workspace-control absolute start-2 top-1 flex h-8 w-[164px] items-center rounded-[8px] px-2" aria-hidden={collapsed}>
+            <span className="sidebar-logo flex size-5 shrink-0 items-center justify-center text-foreground">
+              <DoctorIcon className="size-[18px]" />
+            </span>
+            <span className="sidebar-copy ms-1.5 min-w-0 flex-1 truncate text-[14px] font-medium text-foreground/80">{t("assistant.title")}</span>
+          </div>
+          {onClose ? (
+            <button
+              type="button"
+              aria-label={t("assistant.history.hide")}
+              onClick={onClose}
+              className="absolute end-2 top-1 flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            >
+              <X className="size-[18px]" />
+            </button>
+          ) : (
+            onCollapsedChange && (
+              <>
+                <button
+                  type="button"
+                  aria-label={t("assistant.history.hide")}
+                  title={t("assistant.history.hide")}
+                  aria-hidden={collapsed}
+                  tabIndex={collapsed ? -1 : 0}
+                  onClick={collapse}
+                  className="sidebar-collapse-control absolute end-2 top-1 flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-[opacity,background-color,color] duration-150 hover:bg-accent hover:text-foreground"
+                >
+                  <PanelLeftClose className="size-[18px] rtl:-scale-x-100" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={t("assistant.history.show")}
+                  title={t("assistant.history.show")}
+                  aria-hidden={!collapsed}
+                  tabIndex={collapsed ? 0 : -1}
+                  onClick={() => onCollapsedChange(false)}
+                  className="sidebar-expand-control absolute start-2 top-0.5 flex size-9 items-center justify-center rounded-[8px] text-muted-foreground transition-[opacity,background-color,color] duration-150 hover:bg-accent hover:text-foreground"
+                >
+                  <PanelLeftOpen className="size-[18px] rtl:-scale-x-100" />
+                </button>
+              </>
+            )
+          )}
+        </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {error && (
-          <p role="alert" className="mx-1 mb-2 rounded-sm bg-danger-soft px-2 py-1.5 text-xs text-danger">
-            {t("assistant.history.error", { message: error })}
-          </p>
-        )}
-        {loading && chats.length === 0 && <SkeletonList rows={6} className="px-2 py-2" />}
-        {!loading && !error && chats.length === 0 && (
-          <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("assistant.history.empty")}</p>
-        )}
+        {/* Collapsed, the rail keeps only the expand button (the page header has New chat then). */}
+        <div className="sidebar-copy">
+          <GlideGroup>
+            <RailButton icon={<SquarePen className="size-[18px]" />} label={t("assistant.newChat")} onClick={onNewChat} />
+          </GlideGroup>
+        </div>
 
-        {groups.map((group) => (
-          <section key={group.day} className="mb-2">
-            <h3 className="sticky top-0 z-[1] bg-background px-2 py-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-              {group.label}
-            </h3>
-            <ul className="flex flex-col gap-0.5">
-              {group.items.map((chat) => (
-                <li key={chat.id} className="group relative">
+        <div className="sidebar-list mt-3 min-h-0 flex-1 overflow-y-auto">
+          {/* "Chats", with a search field that grows out from the search button. */}
+          <div className="sidebar-copy relative mx-2 mb-1 h-8">
+            <div
+              aria-hidden={searchOpen}
+              className={cn(
+                "absolute inset-0 flex items-center gap-1.5 px-2 text-[12.5px] font-medium text-muted-foreground transition-[opacity,transform]",
+                searchOpen ? "pointer-events-none -translate-x-1 opacity-0" : "translate-x-0 opacity-100",
+              )}
+              style={{ transitionDuration: `${CHAT_SEARCH_MOTION.duration}ms`, transitionTimingFunction: CHAT_SEARCH_MOTION.easing }}
+            >
+              <ChevronDown className="size-4" />
+              <span>{t("assistant.history.chats")}</span>
+            </div>
+            <button
+              type="button"
+              aria-label={t("assistant.history.search")}
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpen(true)}
+              className={cn(
+                "absolute end-0 top-0 z-10 flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-[opacity,background-color,color,transform] hover:bg-accent hover:text-foreground active:scale-[0.96]",
+                searchOpen ? "pointer-events-none opacity-0" : "opacity-100",
+              )}
+              style={{ transitionDuration: `${CHAT_SEARCH_MOTION.duration}ms` }}
+            >
+              <Search className="size-4" />
+            </button>
+            <div
+              className={cn(
+                "absolute end-0 top-0 z-20 flex h-8 items-center overflow-hidden rounded-[8px] bg-card text-muted-foreground ring-1 ring-border transition-[width,opacity] focus-within:text-foreground/80",
+                searchOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0",
+              )}
+              style={{
+                width: searchOpen ? "100%" : CHAT_SEARCH_MOTION.closedWidth,
+                transitionDuration: `${CHAT_SEARCH_MOTION.duration}ms`,
+                transitionTimingFunction: CHAT_SEARCH_MOTION.easing,
+              }}
+            >
+              <span className="ms-2 flex shrink-0 items-center justify-center">
+                <Search className="size-[15px]" />
+              </span>
+              <input
+                ref={searchRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+                placeholder={t("assistant.history.search")}
+                aria-label={t("assistant.history.search")}
+                tabIndex={searchOpen ? 0 : -1}
+                className="ms-1.5 min-w-0 flex-1 bg-transparent text-[13px] font-medium text-foreground outline-none placeholder:text-muted-foreground"
+              />
+              <button
+                type="button"
+                aria-label={t("assistant.history.closeSearch")}
+                tabIndex={searchOpen ? 0 : -1}
+                onClick={closeSearch}
+                className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-foreground active:scale-[0.96]"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p role="alert" className="sidebar-copy mx-3 mb-2 rounded-sm bg-danger-soft px-2 py-1.5 text-xs text-danger">
+              {t("assistant.history.error", { message: error })}
+            </p>
+          )}
+          {loading && chats.length === 0 && <SkeletonList rows={6} className="sidebar-copy px-4 py-2" />}
+          {!loading && !error && chats.length === 0 && (
+            <p className="sidebar-copy mx-2 px-2 py-2 text-[12.5px] text-muted-foreground">{t("assistant.history.empty")}</p>
+          )}
+
+          <GlideGroup>
+            {visible.map((chat) => {
+              const active = chat.id === activeId
+              return (
+                <div key={chat.id} data-row className="group/row relative z-10 mx-2">
                   <button
                     type="button"
-                    onClick={() => onOpen(chat)}
-                    aria-current={chat.id === activeId ? "true" : undefined}
+                    title={chat.title}
+                    aria-current={active ? "true" : undefined}
+                    onClick={() => {
+                      onOpen(chat)
+                      onClose?.()
+                    }}
                     className={cn(
-                      "flex w-full items-start gap-2 rounded-md px-2 py-1.5 pe-8 text-start text-sm transition-colors hover:bg-muted",
-                      chat.id === activeId && "bg-muted font-medium",
+                      "sidebar-row flex h-8 w-full items-center rounded-[8px] px-2 pe-8 text-start transition-[width,background-color,color,transform] duration-150 active:scale-[0.98]",
+                      active && "bg-accent group-hover/glide:bg-transparent",
                     )}
                   >
-                    <MessageSquare className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{chat.title}</span>
-                      <span className="block text-[11px] text-muted-foreground tabular-nums">
-                        {formatClock(localTime(chat.last_message_at), lang)} · {t("assistant.history.messages", { count: chat.message_count })}
-                      </span>
+                    <span className={cn("sidebar-copy min-w-0 flex-1 truncate text-[14px] font-medium", active ? "text-foreground" : "text-foreground/80")}>
+                      {chat.title}
                     </span>
                   </button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="absolute end-1 top-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                    onClick={() => askDelete(chat)}
+                  <button
+                    type="button"
+                    onClick={() => setToDelete(chat)}
                     aria-label={t("assistant.history.delete", { title: chat.title })}
+                    className="sidebar-copy absolute end-1 top-1 flex size-6 items-center justify-center rounded-[6px] text-muted-foreground opacity-0 transition-[opacity,color] group-hover/row:opacity-100 hover:text-danger focus-visible:opacity-100"
                   >
-                    <Trash2 />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              )
+            })}
+            {query && visible.length === 0 && <div className="sidebar-copy mx-2 px-2 py-2 text-[12.5px] text-muted-foreground">{t("assistant.history.noMatches")}</div>}
+          </GlideGroup>
+        </div>
 
         {nextBefore && (
-          <Button variant="ghost" size="sm" className="w-full" disabled={loading} onClick={() => void load(nextBefore)}>
-            {loading ? <Spinner size={null} className="text-current" /> : t("assistant.history.more")}
-          </Button>
+          <div className="sidebar-copy mx-2 mt-3 w-[208px] border-t pt-3">
+            <button
+              type="button"
+              onClick={() => void loadOlder()}
+              disabled={loading}
+              className="flex h-8 w-full items-center justify-center gap-1.5 rounded-[8px] bg-accent text-[12.5px] font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-accent/70 active:scale-[0.98] disabled:opacity-60"
+            >
+              {loading && <Spinner size={null} className="size-3.5 text-current" />}
+              {t("assistant.history.more")}
+            </button>
+          </div>
         )}
       </div>
 

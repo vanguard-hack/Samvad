@@ -1,5 +1,4 @@
 import { ArrowLeft, MailCheck } from "lucide-react"
-import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
@@ -9,7 +8,7 @@ import { PasswordStrengthInput } from "@/components/reui/password-strength-input
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field"
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
+import { InputOtp } from "@/components/ui/board-input-otp"
 import { errorKey, MIN_PASSWORD, RECOVERY_FLAG, type AuthError } from "@/auth/auth-errors"
 import { passwordMeetsAll } from "@/auth/password-rules"
 import { supabase } from "@/lib/supabase"
@@ -347,25 +346,16 @@ export function SignInPage() {
                   <label htmlFor="code" className="text-sm font-medium">
                     {t("auth.code")}
                   </label>
-                  {/* shadcn Input OTP: one box per digit, paste and SMS/email autofill supported. */}
-                  <InputOTP
+                  {/* BoardUI Input OTP: one box per digit (Supabase sends 8); typing, paste and email autofill. */}
+                  <InputOtp
                     id="code"
-                    maxLength={CODE_LENGTH}
-                    pattern={REGEXP_ONLY_DIGITS}
-                    autoComplete="one-time-code"
+                    length={CODE_LENGTH}
                     autoFocus
                     value={code}
                     onChange={setCode}
-                    containerClassName="w-full justify-center"
-                    aria-invalid={error ? true : undefined}
-                    aria-describedby={error ? "auth-error" : undefined}
-                  >
-                    <InputOTPGroup className="w-full max-w-80">
-                      {Array.from({ length: CODE_LENGTH }, (_, i) => (
-                        <InputOTPSlot key={i} index={i} className="h-10 w-auto min-w-0 flex-1 text-lg" />
-                      ))}
-                    </InputOTPGroup>
-                  </InputOTP>
+                    isInvalid={!!error}
+                    aria-label={t("auth.code")}
+                  />
                 </>
               )}
 

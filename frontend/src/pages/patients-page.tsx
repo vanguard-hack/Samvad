@@ -47,7 +47,7 @@ type SortKey = keyof typeof SORTS
 const withSession = (saved: PatientRow[]) => [...listSessionPatients(), ...saved]
 
 /**
- * Prioritized patient work queue: status tabs, search, priority / clinic
+ * Prioritized patient work queue: status tabs, search, priority
  * filters and urgency ordering. Everything shown is stored in Supabase.
  */
 export function PatientsPage() {
@@ -75,7 +75,6 @@ export function PatientsPage() {
   const [query, setQuery] = useState("")
   const tableLabels = useDataTableLabels()
   const [priority, setPriority] = useState("all")
-  const [clinic, setClinic] = useState("all")
   const [sort, setSort] = useState<SortKey>("urgency")
 
   const load = useCallback(async () => {
@@ -106,7 +105,8 @@ export function PatientsPage() {
         } else if (action.type === "show_queue") {
           if (action.status && (QUEUE_STATUSES as readonly string[]).includes(action.status)) setTab(action.status as QueueStatus)
           if (action.priority) setPriority(action.priority)
-          if (action.clinic) setClinic(action.clinic === "all" ? "all" : action.clinic)
+          // No clinic filter on screen: a clinic asked for by voice goes in the search box, which matches clinics.
+          if (action.clinic && action.clinic !== "all") setQuery(action.clinic)
           if (action.search !== undefined) setQuery(action.search)
         }
       }),
@@ -188,19 +188,18 @@ export function PatientsPage() {
 
   const clinics = useMemo(() => [...new Set(patients.map((p) => p.clinic).filter((c): c is string => !!c))].sort(), [patients])
 
-  // Status tab, priority and clinic pick the rows; the table searches them (its own search box,
+  // Status tab and priority pick the rows; the table searches them (its own search box,
   // which the voice assistant can also fill) and sorts by its headers.
   const rows = useMemo(
     () =>
       patients
         .filter((p) => p.queue_status === tab)
         .filter((p) => priority === "all" || (p.priority ?? "none") === priority)
-        .filter((p) => clinic === "all" || p.clinic === clinic)
         .sort(SORTS[sort]),
-    [patients, tab, priority, clinic, sort],
+    [patients, tab, priority, sort],
   )
 
-  const filtered = priority !== "all" || clinic !== "all"
+  const filtered = priority !== "all"
 
   // Fit as many whole rows as the screen has room for (the page stays one screen).
   const fitRef = useRef<HTMLDivElement>(null)
@@ -296,12 +295,6 @@ export function PatientsPage() {
             options={[["all", t("queue.all")], ...PRIORITY_OPTIONS.map((o) => [o, t(`queue.priority.${o}`)] as [string, string])]}
           />
           <FilterPill
-            label={t("queue.clinic")}
-            value={clinic}
-            onChange={setClinic}
-            options={[["all", t("queue.all")], ...clinics.map((c) => [c, c] as [string, string])]}
-          />
-          <FilterPill
             icon={<ArrowDownWideNarrow />}
             label={t("queue.sortBy")}
             value={sort}
@@ -315,7 +308,6 @@ export function PatientsPage() {
               onClick={() => {
                 setQuery("")
                 setPriority("all")
-                setClinic("all")
               }}
             >
               <X />

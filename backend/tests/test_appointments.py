@@ -653,3 +653,21 @@ def test_user_email_comes_from_supabase_auth(monkeypatch):
     ))
     assert asyncio.run(security.user_email("tok-email-test")) == "doctor@clinic.in"
     assert len(calls) == 1  # one Supabase call gives both the id and the email
+
+
+def test_severity_is_set_and_cleared(fakes):
+    async def get(appointment_id):
+        return dict(ROW) if appointment_id == "APT-2021" else None
+
+    fakes.repo.get = get
+    fakes.repo.rows["APT-2021"] = {}
+    r = client.patch("/api/appointments/APT-2021/severity", json={"severity": "severe"})
+    assert r.status_code == 200 and r.json() == {"id": "APT-2021", "severity": "severe"}
+    assert fakes.repo.rows["APT-2021"]["severity"] == "severe"
+    r = client.patch("/api/appointments/APT-2021/severity", json={"severity": None})
+    assert r.status_code == 200 and fakes.repo.rows["APT-2021"]["severity"] is None
+
+
+def test_severity_refuses_unknown_values_and_appointments(fakes):
+    assert client.patch("/api/appointments/APT-2021/severity", json={"severity": "extreme"}).status_code == 422
+    assert client.patch("/api/appointments/APT-9999/severity", json={"severity": "mild"}).status_code == 404

@@ -123,7 +123,7 @@ export function VoicePicker({ id, value, onValueChange, className }: Props) {
           </span>
           <span className="truncate">
             {title(value)}
-            {value === "ishita" && <span className="text-muted-foreground"> · {t("settings.defaultVoice")}</span>}
+            {value === "ishita" && <span className="text-muted-foreground"> {t("settings.defaultTag")}</span>}
           </span>
         </span>
         <ChevronsUpDown className="ms-2 size-4 shrink-0 opacity-50" />
@@ -176,7 +176,7 @@ export function VoicePicker({ id, value, onValueChange, className }: Props) {
                     <span className="flex flex-1 flex-col gap-0.5">
                       <span className="font-medium">
                         {title(voice)}
-                        {voice === "ishita" && <span className="font-normal text-muted-foreground"> · {t("settings.default")}</span>}
+                        {voice === "ishita" && <span className="font-normal text-muted-foreground"> {t("settings.defaultTag")}</span>}
                       </span>
                       <span className="text-xs text-muted-foreground">{describe(voice)}</span>
                     </span>

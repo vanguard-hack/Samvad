@@ -553,6 +553,7 @@ def to_patient_appointment(row: dict[str, Any], report: dict[str, Any] | None = 
         language=row["language"],
         visit=row["visit"],
         status=row["status"],
+        severity=row.get("severity"),  # absent until the severity migration is applied
         report_status=(report or {}).get("status"),
         report_summary=summary[:160] if summary else None,
         follow_up_date=(report or {}).get("follow_up_date"),

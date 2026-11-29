@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Ellipsis, Mic, MonitorSpeaker, Square, Trash2, VolumeX } from "lucide-react"
+import { ArrowLeftRight, Trash2, VolumeX } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { VoiceBeam } from "voice-glow"
@@ -15,7 +15,7 @@ import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/s
 import { useIsMobile } from "@/hooks/use-mobile"
 import { getLanguage } from "@/i18n/languages"
 import { toast } from "@/lib/toast"
-import { AudioInputMenu } from "@/features/speech/audio-input-menu"
+import { MicControl } from "@/features/speech/mic-control"
 import { useDeviceAudioChosen } from "@/features/speech/audio-input"
 
 function LanguagePicker({
@@ -188,46 +188,13 @@ export function InterpreterPage() {
             {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
           </div>
         </div>
-        {/* Google Meet style: a menu for the microphone (or this device's audio) beside the mic button. */}
-        <div className="flex items-center gap-1 rounded-full bg-muted p-1">
-          <AudioInputMenu
-            disabled={interp.active}
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-10 rounded-full text-muted-foreground"
-                aria-label={t("audioInput.choose")}
-                title={interp.active ? t("audioInput.lockedHint") : t("audioInput.choose")}
-              >
-                <Ellipsis />
-              </Button>
-            }
-          />
-          {interp.active ? (
-            <Button
-              variant="destructive"
-              size="icon"
-              className="size-12 rounded-full [&_svg:not([class*='size-'])]:size-5"
-              onClick={interp.end}
-              aria-label={t("interpreter.end")}
-              title={t("interpreter.end")}
-            >
-              <Square />
-            </Button>
-          ) : (
-            <Button
-              size="icon"
-              className="size-12 rounded-full [&_svg:not([class*='size-'])]:size-5"
-              onClick={() => void interp.start()}
-              disabled={!ready || !interp.micSupported}
-              aria-label={t("interpreter.start")}
-              title={t("interpreter.start")}
-            >
-              {deviceAudio ? <MonitorSpeaker /> : <Mic />}
-            </Button>
-          )}
-        </div>
+        <MicControl
+          active={interp.active}
+          deviceAudio={deviceAudio}
+          startDisabled={!ready || !interp.micSupported}
+          onStart={() => void interp.start()}
+          onEnd={interp.end}
+        />
         <div className="flex items-center justify-end gap-2">
           {interp.active && <VoiceSessionChips state={orbState} startedAt={interp.startedAt} className="max-sm:hidden" />}
           {interp.speakingId !== null && (

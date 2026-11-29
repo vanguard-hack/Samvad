@@ -28,8 +28,9 @@ function NavItems({ items }: { items: NavItem[] }) {
   const { pathname } = useLocation()
   const { setOpenMobile } = useSidebar()
 
+  // Room between items so neighbouring hover highlights never touch (more on the icon rail).
   return (
-    <SidebarMenu>
+    <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:gap-1.5">
       {items.map((item) => {
         const label = t(`nav.${item.key}`)
         const active = isActivePath(pathname, item.to)
@@ -113,8 +114,10 @@ export function AppSidebar() {
         ))}
       </SidebarContent>
 
-      <SidebarFooter>
-        <AccountMenu showName={!collapsed} className="w-full min-w-0" />
+      {/* Collapsed, the rail is only 3rem wide: the footer's usual padding would squeeze the 40px avatar
+          button into a 30px-wide pill (an oval hover highlight), so it gets a round 40px button instead. */}
+      <SidebarFooter className={collapsed ? "items-center px-0" : undefined}>
+        <AccountMenu showName={!collapsed} className={collapsed ? undefined : "w-full min-w-0"} />
       </SidebarFooter>
 
       {/* Drag/click edge to fold the rail. */}

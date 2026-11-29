@@ -15,6 +15,8 @@ from app.core import languages
 
 Department = Literal["generalMedicine", "cardiology", "endocrinology", "orthopaedics", "pulmonology"]
 AppointmentStatus = Literal["scheduled", "active", "needsReview", "followUp", "closed", "cancelled"]
+# How severe the case was, chosen by the doctor (appointments.severity; null = not set).
+Severity = Literal["mild", "moderate", "severe", "critical"]
 Sex = Literal["F", "M", "O"]
 
 MAX_RANGE_DAYS = 92
@@ -132,6 +134,17 @@ class AppointmentStatusIn(CamelModel):
     """PATCH /api/appointments/{id} body."""
 
     status: AppointmentStatus
+
+
+class AppointmentSeverityIn(CamelModel):
+    """PATCH /api/appointments/{id}/severity body; null clears it."""
+
+    severity: Severity | None
+
+
+class AppointmentSeverityOut(CamelModel):
+    id: str
+    severity: Severity | None
 
 
 class FetchAppointmentsIn(CamelModel):
