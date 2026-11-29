@@ -6,6 +6,7 @@ right status and a clear message.
 """
 
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -49,6 +50,8 @@ def _db_error(r: httpx.Response, label: str) -> HTTPException:
     code, message = body.get("code", ""), body.get("message", "")
     log.warning("Supabase error %d %s: %s", r.status_code, code, message)
 
+    if raised := re.fullmatch(r"PT(4\d\d)", code):  # our own database functions: status and message are theirs
+        return HTTPException(int(raised.group(1)), message)
     if r.status_code == 401:
         return HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expired, sign in again")
     if code == "42501" or r.status_code == 403:
@@ -57,7 +60,7 @@ def _db_error(r: httpx.Response, label: str) -> HTTPException:
         return HTTPException(status.HTTP_409_CONFLICT, f"These {label} already exist")
     if code in ("23514", "22P02", "22007", "22008"):
         return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Invalid {label}: {message}")
-    if code in ("PGRST205", "42P01"):
+    if code in ("PGRST205", "42P01", "PGRST202"):
         return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, f"The {label} table is missing, apply the Supabase migrations")
     if code in ("42703", "PGRST204", "PGRST200"):  # unknown column or relationship: an older database schema
         return HTTPException(

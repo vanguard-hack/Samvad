@@ -6,7 +6,7 @@ import { useNavigate } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import type { SampleDoctor } from "@/data/appointments"
-import { mergeAppointments, setAppointmentStatus, useAppointments } from "@/data/appointments-store"
+import { mergeAppointments, useAppointments } from "@/data/appointments-store"
 import { createAgentEngine } from "@/features/assistant/agent-engine"
 import { getChat, toChatMessages, type AgentChatSummary } from "@/features/assistant/agent-history-api"
 import { ChatHistorySidebar } from "@/features/assistant/chat-history-sidebar"
@@ -257,7 +257,7 @@ export function SamvadAssistantPage() {
       </div>
       </div>
 
-      <AppointmentDialog appointment={open} onOpenChange={(next) => !next && setOpenId(null)} onStatusChange={setAppointmentStatus} />
+      <AppointmentDialog appointment={open} onOpenChange={(next) => !next && setOpenId(null)} />
     </AssistantContext.Provider>
   )
 }

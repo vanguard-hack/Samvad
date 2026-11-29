@@ -12,6 +12,7 @@ import asyncio
 import datetime as dt
 import logging
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -173,6 +174,27 @@ async def _create(
         # The event exists and the row exists; the next fetch-appointments sync links them.
         log.warning("Event created but not linked to %s: %s", appointment_id, exc.detail)
     return appointment
+
+
+async def get_appointment(
+    appointment_id: str, *, calendar: Callable[[], GoogleCalendar], repo: AppointmentRepository
+) -> Appointment:
+    """One of the doctor's appointments, with the Meet link and guests from its calendar event.
+
+    The saved row is returned without those when the calendar cannot be read."""
+    row = await repo.get(appointment_id)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Appointment not found")
+    appointment = from_row(row)
+    if not appointment.calendar_event_id:
+        return appointment
+    try:
+        client = calendar()
+        event = await client.get_event(appointment.calendar_event_id)
+        return appointment_event.from_event(event, client.timezone) or appointment
+    except HTTPException as exc:
+        log.warning("%s shown without its calendar event: %s", appointment_id, exc.detail)
+        return appointment
 
 
 async def update_status(

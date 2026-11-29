@@ -40,6 +40,7 @@ from app.repositories.report_repository import (
     ReportStorage,
     ReportTranslationRepository,
 )
+from app.repositories.prescription_repository import PrescriptionRepository
 from app.schemas.appointments import DoctorDetails
 from app.schemas.reports import (
     APPOINTMENT_ID_PATTERN,
@@ -102,6 +103,7 @@ class ReportStore:
     patients: PatientRecords
     storage: ReportStorage
     translations: ReportTranslationRepository
+    prescriptions: PrescriptionRepository
 
     @classmethod
     def for_token(cls, token: str) -> "ReportStore":
@@ -113,6 +115,7 @@ class ReportStore:
             patients=PatientRecords(token),
             storage=ReportStorage(token),
             translations=ReportTranslationRepository(token),
+            prescriptions=PrescriptionRepository(token),
         )
 
 
@@ -131,7 +134,22 @@ async def patient_history(patient_id: uuid.UUID, store: ReportStore) -> PatientH
     if await store.patients.get(str(patient_id)) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
     rows = await store.appointments.for_patient(str(patient_id))
-    return PatientHistoryOut(patient_id=patient_id, appointments=await _with_reports(rows, store))
+    appointments = await _with_reports(rows, store)
+    prescriptions = await _prescription_statuses([r["id"] for r in rows], store)
+    for row, appointment in zip(rows, appointments):
+        appointment.prescription_status = prescriptions.get(row["id"])
+    return PatientHistoryOut(patient_id=patient_id, appointments=appointments)
+
+
+async def _prescription_statuses(appointment_uuids: list[str], store: ReportStore) -> dict[str, str]:
+    """The history still loads when prescriptions cannot be read; only their badges are missing."""
+    try:
+        return await store.prescriptions.statuses(appointment_uuids)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            raise
+        log.warning("Patient history without prescriptions: %s", exc.detail)
+        return {}
 
 
 # ---- writing ----

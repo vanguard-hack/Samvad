@@ -2,12 +2,14 @@
 
   GET   /api/doctors                 the clinic's doctors, free or busy in a slot
   POST  /api/appointments            book a slot for a patient with a doctor (Meet link emailed to you)
+  GET   /api/appointments/{id}       one appointment, with its Meet link and guests
   PATCH /api/appointments/{id}       change an appointment's status
   POST  /api/fetch-appointments      sync and list appointments in a date range
 """
 
 import datetime as dt
 import uuid
+from collections.abc import Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from pydantic import ValidationError
@@ -87,6 +89,21 @@ async def book_appointment(
         patients=patients,
         doctors=doctors,
     )
+
+
+def calendar_factory() -> Callable[[], GoogleCalendar]:
+    """The calendar, made only when it is needed: an appointment can be shown without it."""
+    return google_calendar
+
+
+@router.get("/appointments/{appointment_id}", response_model=Appointment)
+async def get_appointment(
+    appointment_id: str = Path(pattern=r"^APT-\d{4,}$"),
+    repo: AppointmentRepository = Depends(appointment_repository),
+    calendar: Callable[[], GoogleCalendar] = Depends(calendar_factory),
+) -> Appointment:
+    """One of the signed-in user's appointments (404 for anyone else's)."""
+    return await appointment_service.get_appointment(appointment_id, calendar=calendar, repo=repo)
 
 
 @router.patch("/appointments/{appointment_id}", response_model=Appointment)

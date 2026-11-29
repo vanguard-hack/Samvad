@@ -143,6 +143,7 @@ class PatientAppointment(CamelModel):
     visit: int
     status: AppointmentStatus
     report_status: ReportStatus | None = None
+    prescription_status: Literal["draft", "approved"] | None = None
     report_summary: str | None = Field(default=None, description="The report's chief complaints, shortened")
     follow_up_date: dt.date | None = None
 
