@@ -1,4 +1,4 @@
-import { Loader2, MessagesSquare, UserRound } from "lucide-react"
+import { MessagesSquare, UserRound } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
@@ -16,6 +16,7 @@ import {
 import { intakeAudioUrls } from "@/features/patients/patients-api"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
+import { SkeletonChat, SkeletonList } from "@/components/loading-skeletons"
 
 /**
  * Every voice conversation as a chat: assistant sessions and New patient voice
@@ -115,10 +116,10 @@ export function ConversationsPage() {
       )}
 
       {loading ? (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-          <Loader2 className="size-4 animate-spin" />
-          {t("common.loading")}
-        </p>
+        <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-[16rem_1fr]">
+          <SkeletonList rows={6} className="rounded-lg border bg-background p-3" />
+          <SkeletonChat className="rounded-lg border bg-background p-4" />
+        </div>
       ) : sessions.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
           <MessagesSquare className="size-8" aria-hidden="true" />
@@ -184,7 +185,7 @@ export function ConversationsPage() {
             )}
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
               {loadingChat && messages.length === 0 ? (
-                <Loader2 className="mx-auto size-4 animate-spin text-muted-foreground" />
+                <SkeletonChat />
               ) : (
                 messages.map((m) => {
                   const mine = m.role === "user"

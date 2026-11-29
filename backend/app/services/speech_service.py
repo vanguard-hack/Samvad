@@ -27,15 +27,18 @@ async def transcribe(*, filename: str, data: bytes, content_type: str, mode: str
     }
 
 
-async def synthesize(*, text: str, language_code: str, pace: float, preprocess: bool = False) -> bytes:
-    """Spoken WAV bytes in Samvad's female voice. `preprocess` normalises English words and numbers first."""
+async def synthesize(
+    *, text: str, language_code: str, pace: float, preprocess: bool = False, speaker: str | None = None, loudness: float = 1.0
+) -> bytes:
+    """Spoken WAV bytes in the chosen voice (default: Samvad's). `preprocess` normalises English words and numbers first."""
     try:
         r = await sarvam().text_to_speech.convert(
             text=text,
             language_code=language_code,
             model=settings.tts_model,
-            speaker=settings.tts_speaker,
+            speaker=speaker or settings.tts_speaker,
             pace=pace,
+            loudness=loudness,
             speech_sample_rate=22050,
             enable_preprocessing=preprocess,
         )

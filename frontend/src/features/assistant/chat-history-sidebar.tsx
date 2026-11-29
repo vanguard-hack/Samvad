@@ -8,6 +8,7 @@ import { daysAgo } from "@/data/sample"
 import { deleteChat, listChats, type AgentChatSummary } from "@/features/assistant/agent-history-api"
 import { formatClock, formatWeekdayDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { SkeletonList } from "@/components/loading-skeletons"
 
 type Props = {
   /** The chat on screen, highlighted in the list. */
@@ -135,6 +136,7 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, class
             {t("assistant.history.error", { message: error })}
           </p>
         )}
+        {loading && chats.length === 0 && <SkeletonList rows={6} className="px-2 py-2" />}
         {!loading && !error && chats.length === 0 && (
           <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t("assistant.history.empty")}</p>
         )}

@@ -1,4 +1,4 @@
-import { Mic, Square, Trash2, VolumeX } from "lucide-react"
+import { ArrowLeftRight, Mic, Square, Trash2, VolumeX } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { VoiceBeam } from "voice-glow"
@@ -6,26 +6,14 @@ import { VoiceBeam } from "voice-glow"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
-import { LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
+import { LanguageSelect } from "@/features/interpreter/language-select"
+import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
 import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
 import { IDLE_MINUTES, useInterpreter } from "@/features/interpreter/use-interpreter"
+import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { getLanguage, LANGUAGES } from "@/i18n/languages"
-
-const DOCTOR_LANGUAGE_KEY = "samvad.interpreter.doctorLanguage"
-
-/** Any language can be picked; those Samvad can speak come first, the rest are text only. */
-const PICKABLE = [...LANGUAGES].sort((a, b) => Number(b.voice) - Number(a.voice))
-const ITEMS = PICKABLE.map((l) => ({ value: l.code, label: l.englishName }))
-
-/** The doctor's language is remembered on this device; the patient's is chosen for each patient. */
-function savedDoctorLanguage(fallback: string) {
-  const saved = localStorage.getItem(DOCTOR_LANGUAGE_KEY)
-  if (saved && getLanguage(saved).code === saved) return saved
-  return getLanguage(fallback).code
-}
+import { getLanguage } from "@/i18n/languages"
 
 function LanguagePicker({
   id,
@@ -40,30 +28,12 @@ function LanguagePicker({
   onChange: (code: string) => void
   disabled: boolean
 }) {
-  const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
         {label}
       </Label>
-      <Select value={value || null} onValueChange={(v) => onChange((v as string) ?? "")} items={ITEMS} disabled={disabled}>
-        <SelectTrigger id={id} size="sm" className="w-44 rounded-sm">
-          <SelectValue placeholder={t("interpreter.choose")} />
-        </SelectTrigger>
-        <SelectContent className="max-h-72">
-          {PICKABLE.map((l) => (
-            <SelectItem key={l.code} value={l.code}>
-              {l.englishName}
-              {l.code !== "en" && (
-                <span lang={l.code} dir={l.dir} className="text-muted-foreground">
-                  {l.nativeName}
-                </span>
-              )}
-              {!l.voice && <span className="text-muted-foreground">· {t("interpreter.textOnly")}</span>}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <LanguageSelect id={id} value={value} onChange={onChange} disabled={disabled} />
     </div>
   )
 }
@@ -77,10 +47,14 @@ export function InterpreterPage() {
   const { t, i18n } = useTranslation()
   const isMobile = useIsMobile()
   const { theme } = useTheme()
-  const [doctorLang, setDoctorLang] = useState(() => savedDoctorLanguage(i18n.language))
+  // Opens with the doctor's language from Settings (else the interface language); a change here
+  // lasts for this visit only. The patient's language is chosen for each patient.
+  const [doctorLang, setDoctorLang] = useState(() => getLanguage(getSpeechSettings().doctorLanguage || i18n.language).code)
   const [patientLang, setPatientLang] = useState("")
   const pair = useMemo(() => ({ doctor: doctorLang, patient: patientLang }), [doctorLang, patientLang])
   const interp = useInterpreter(pair)
+  // How long a pause Samvad waits for before speaking (Settings), for the hint.
+  const speechSettings = useSpeechSettings()
 
   const same = !!doctorLang && doctorLang === patientLang
   const ready = !!doctorLang && !!patientLang && !same
@@ -98,9 +72,10 @@ export function InterpreterPage() {
   }
   const micFailed = interp.micState === "denied" || interp.micState === "unsupported" || interp.micState === "error"
 
-  const chooseDoctor = (code: string) => {
-    setDoctorLang(code)
-    if (code) localStorage.setItem(DOCTOR_LANGUAGE_KEY, code)
+  // Like Google Translate's swap button: the two languages change places.
+  const swapLanguages = () => {
+    setDoctorLang(patientLang)
+    setPatientLang(doctorLang)
   }
 
   const orbState: VoiceOrbState = interp.phase === "listening" && interp.translating ? "thinking" : interp.phase
@@ -112,9 +87,7 @@ export function InterpreterPage() {
       : interp.phase === "idle"
         ? interp.pausedIdle
           ? t("interpreter.idlePaused", { minutes: IDLE_MINUTES })
-          : ready
-            ? t("interpreter.phase.idle")
-            : t("interpreter.phase.pick")
+          : t("interpreter.phase.idle")
         : orbState === "thinking"
           ? t("interpreter.phase.translating")
           : t(`interpreter.phase.${interp.phase}`)
@@ -122,7 +95,7 @@ export function InterpreterPage() {
     interp.phase === "speaking"
       ? t("interpreter.hint.speaking")
       : interp.phase === "listening"
-        ? t("interpreter.hint.listening")
+        ? t("interpreter.hint.listening", { seconds: pauseSeconds(speechSettings) })
         : micFailed
           ? t("interpreter.micHelp")
           : null
@@ -136,18 +109,28 @@ export function InterpreterPage() {
       </div>
     </div>
   )
-  const hasChat = interp.turns.length > 0
 
   const page = (
-    <div className="flex h-full flex-col gap-3 p-4 md:p-6">
+    <div className="flex h-full flex-col gap-3 p-4 pb-2 md:p-6 md:pb-3">
       <header className="flex flex-wrap items-end gap-3">
         <LanguagePicker
           id="interp-doctor"
           label={t("interpreter.doctorSpeaks")}
           value={doctorLang}
-          onChange={chooseDoctor}
+          onChange={setDoctorLang}
           disabled={interp.active}
         />
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="text-muted-foreground"
+          onClick={swapLanguages}
+          disabled={interp.active || !doctorLang || !patientLang}
+          aria-label={t("interpreter.swapLanguages")}
+          title={t("interpreter.swapLanguages")}
+        >
+          <ArrowLeftRight />
+        </Button>
         <LanguagePicker
           id="interp-patient"
           label={t("interpreter.patientSpeaks")}
@@ -177,37 +160,54 @@ export function InterpreterPage() {
           speakingId={interp.speakingId}
           empty={empty}
           onReplay={interp.replay}
-          onSwap={interp.swap}
           onRetry={interp.retry}
         />
       </section>
 
-      <footer className="flex flex-wrap items-center gap-3">
-        {hasChat && <LiveOrb level={interp.level} state={orbState} className="size-11 shrink-0" />}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <p role="status" aria-live="polite" className="text-sm font-medium">
-            {statusText}
-          </p>
-          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-          {interp.voiceError && <p className="text-xs text-destructive">{t("interpreter.ttsError")}</p>}
+      <footer className="-mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          {/* Recording indicator: orb-ui bars, live while the session runs. */}
+          {interp.active && <LiveBars level={interp.level} state={orbState} label={statusText} />}
+          <div className="flex min-w-0 flex-col">
+            {/* Nothing to say while idle; the round button speaks for itself. */}
+            {(interp.phase !== "idle" || interp.pausedIdle) && (
+              <p role="status" aria-live="polite" className="text-sm font-medium">
+                {statusText}
+              </p>
+            )}
+            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+            {interp.voiceError && <p className="text-xs text-destructive">{t("interpreter.ttsError")}</p>}
+          </div>
         </div>
-        {interp.active && <VoiceSessionChips state={orbState} startedAt={interp.startedAt} className="max-sm:hidden" />}
-        <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+        {interp.active ? (
+          <Button
+            variant="destructive"
+            size="icon"
+            className="size-12 rounded-full [&_svg:not([class*='size-'])]:size-5"
+            onClick={interp.end}
+            aria-label={t("interpreter.end")}
+            title={t("interpreter.end")}
+          >
+            <Square />
+          </Button>
+        ) : (
+          <Button
+            size="icon"
+            className="size-12 rounded-full [&_svg:not([class*='size-'])]:size-5"
+            onClick={() => void interp.start()}
+            disabled={!ready || !interp.micSupported}
+            aria-label={t("interpreter.start")}
+            title={t("interpreter.start")}
+          >
+            <Mic />
+          </Button>
+        )}
+        <div className="flex items-center justify-end gap-2">
+          {interp.active && <VoiceSessionChips state={orbState} startedAt={interp.startedAt} className="max-sm:hidden" />}
           {interp.speakingId !== null && (
             <Button variant="outline" size="sm" onClick={interp.stopVoice}>
               <VolumeX />
-              {t("interpreter.stopVoice")}
-            </Button>
-          )}
-          {interp.active ? (
-            <Button variant="destructive" size="sm" onClick={interp.end}>
-              <Square />
-              {t("interpreter.end")}
-            </Button>
-          ) : (
-            <Button size="sm" onClick={() => void interp.start()} disabled={!ready || !interp.micSupported}>
-              <Mic />
-              {t("interpreter.start")}
+              <span className="max-sm:sr-only">{t("interpreter.stopVoice")}</span>
             </Button>
           )}
         </div>

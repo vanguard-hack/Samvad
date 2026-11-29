@@ -2,11 +2,26 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+# Sarvam bulbul:v3 voices (a voice from another model is rejected by Sarvam with a 400).
+Voice = Literal[
+    "shubh", "aditya", "ritu", "priya", "neha", "rahul", "pooja", "rohan", "simran", "kavya", "amit", "dev",
+    "ishita", "shreya", "ratan", "varun", "manan", "sumit", "roopa", "kabir", "aayan", "ashutosh", "advait",
+    "anand", "tanya", "tarun", "sunny", "mani", "gokul", "vijay", "shruti", "suhani", "mohit", "kavitha",
+    "rehan", "soham", "rupali",
+]
 
-class TtsIn(BaseModel):
+
+class VoiceSettings(BaseModel):
+    """The doctor's voice choices from Settings; no voice means the server default."""
+
+    speaker: Voice | None = None
+    pace: float = Field(default=1.0, ge=0.5, le=2.0)
+    loudness: float = Field(default=1.0, ge=0.5, le=2.0)
+
+
+class TtsIn(VoiceSettings):
     text: str = Field(min_length=1, max_length=2500)
     language: str
-    pace: float = Field(default=1.0, ge=0.5, le=2.0)
     # Sarvam reads English words and numbers more reliably with this (the interpreter turns it on).
     preprocess: bool = False
 

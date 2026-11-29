@@ -12,6 +12,7 @@ import { AppointmentStatusBadge } from "@/features/consultations/columns"
 import { getLanguage } from "@/i18n/languages"
 import { api } from "@/lib/api"
 import { formatShortDate, formatTimeSlot } from "@/lib/format"
+import { SkeletonDetails } from "@/components/loading-skeletons"
 
 type Props = {
   appointmentId: string
@@ -50,10 +51,7 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children }
     return loadError ? (
       <LoadError message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
     ) : (
-      <p role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" />
-        {t("consultations.dialog.loading")}
-      </p>
+      <SkeletonDetails rows={5} className="py-4" />
     )
 
   const changeStatus = async (status: AppointmentStatus) => {

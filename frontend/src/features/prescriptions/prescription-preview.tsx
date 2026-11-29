@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LIMITS, prescriptionPdf, type Prescription } from "@/features/prescriptions/prescriptions-api"
 import { errorText } from "@/features/reports/reports-api"
+import { SkeletonText } from "@/components/loading-skeletons"
 
 type Props = {
   appointmentId: string
@@ -82,10 +83,7 @@ export function PrescriptionPreview({ appointmentId, prescription, open, onOpenC
             <iframe src={url} title={t("prescription.preview.title")} className="h-[60vh] w-full" />
           ) : (
             !error && (
-              <p role="status" className="flex h-72 items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" />
-                {t("prescription.preview.loading")}
-              </p>
+              <SkeletonText lines={10} className="h-72 gap-3 p-6" />
             )
           )}
         </div>

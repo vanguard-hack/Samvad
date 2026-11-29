@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { accessToken } from "@/lib/api"
+import { noiseParams } from "@/features/settings/speech-settings"
 import { startPcmCapture } from "./pcm-capture"
 
 export type LiveState = "idle" | "connecting" | "listening" | "finishing" | "error"
@@ -99,7 +100,7 @@ export function useLiveTranscription({ language = "auto", mode = "codemix", onFi
         let failure: string | null = null
         let fatal = false // the microphone itself failed: reconnecting won't help
 
-        socket.onopen = () => socket.send(JSON.stringify({ type: "start", token, language, mode }))
+        socket.onopen = () => socket.send(JSON.stringify({ type: "start", token, language, mode, ...noiseParams() }))
         socket.onmessage = async (e) => {
           if (typeof e.data !== "string" || ws.current !== socket) return
           const msg = JSON.parse(e.data) as ServerMessage

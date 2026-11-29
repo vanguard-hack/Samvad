@@ -13,6 +13,7 @@ import {
 import { useTranslation } from "react-i18next"
 
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Pagination,
   PaginationContent,
@@ -53,6 +54,8 @@ interface DataTableProps<TData extends RowData> {
    * keeps the doctor on the page they were on.
    */
   autoResetPageIndex?: boolean
+  /** First load: skeleton rows (shadcn Skeleton) in place of the data. */
+  loading?: boolean
 }
 
 export function DataTable<TData extends RowData>({
@@ -64,6 +67,7 @@ export function DataTable<TData extends RowData>({
   toolbar,
   isRowHighlighted,
   autoResetPageIndex,
+  loading = false,
 }: DataTableProps<TData>) {
   const { t } = useTranslation()
   const [sorting, setSorting] = React.useState<SortingState>([])
@@ -152,8 +156,18 @@ export function DataTable<TData extends RowData>({
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
+          <TableBody aria-busy={loading || undefined}>
+            {loading ? (
+              Array.from({ length: 8 }, (_, i) => (
+                <TableRow key={`skeleton-${i}`} aria-hidden="true">
+                  {columns.map((_, c) => (
+                    <TableCell key={c}>
+                      <Skeleton className={c === 0 ? "h-4 w-32" : "h-4 w-full max-w-24"} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}

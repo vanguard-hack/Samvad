@@ -50,7 +50,7 @@ CONFIRM_FIELDS = {"age", "phone", "allergies", "medicines", "consent"}
 # Translated fixed prompts never change; cache them per language (no patient data).
 _prompt_cache: dict[tuple[str, str], str] = {}
 # ...and so is their spoken audio, which makes each question start almost instantly.
-_audio_cache: dict[tuple[str, str], str] = {}
+_audio_cache: dict[tuple[str, str, str, float, float], str] = {}
 
 
 async def to_language(text: str, lang: str) -> str:
@@ -77,14 +77,27 @@ async def to_english(text: str, lang: str) -> str:
     return r.translated_text
 
 
-async def build_prompt(*, key: str, language: str, tts_code: str, value: str | None) -> dict:
+async def build_prompt(
+    *,
+    key: str,
+    language: str,
+    tts_code: str,
+    value: str | None,
+    speaker: str | None = None,
+    pace: float = 1.0,
+    loudness: float = 1.0,
+) -> dict:
     """The question as text (patient's language + English) and spoken WAV (base64).
 
     `key` must be in PROMPTS and `tts_code` is the Sarvam TTS code for `language`
-    (both checked by the endpoint).
+    (both checked by the endpoint). `speaker`, `pace` and `loudness` are the doctor's Settings.
     """
     english = PROMPTS[key]
     s = get_settings()
+    speaker = speaker or s.tts_speaker
+    # Intake runs a touch faster than the chosen speed (speed first, see Critical Rule 5 override).
+    pace = min(2.0, round(pace * 1.1, 2))
+    audio_key = (key, language, speaker, pace, loudness)
     try:
         if key == "confirm":
             # Translate the frame with a placeholder, then insert the patient's own words
@@ -97,17 +110,23 @@ async def build_prompt(*, key: str, language: str, tts_code: str, value: str | N
             if cache_key not in _prompt_cache:
                 _prompt_cache[cache_key] = await to_language(english, language)
             text = _prompt_cache[cache_key]
-            if cache_key in _audio_cache:
-                return {"text": text, "english": english, "audio": _audio_cache[cache_key]}
+            if audio_key in _audio_cache:
+                return {"text": text, "english": english, "audio": _audio_cache[audio_key]}
         r = await _sarvam().text_to_speech.convert(
-            text=text, language_code=tts_code, model=s.tts_model, speaker=s.tts_speaker, pace=1.1, speech_sample_rate=22050
+            text=text,
+            language_code=tts_code,
+            model=s.tts_model,
+            speaker=speaker,
+            pace=pace,
+            loudness=loudness,
+            speech_sample_rate=22050,
         )
     except ApiError as exc:
         raise _upstream(exc) from None
     if not r.audios:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Speech service returned no audio")
     if key != "confirm":
-        _audio_cache[(key, language)] = r.audios[0]
+        _audio_cache[audio_key] = r.audios[0]
     return {"text": text, "english": english, "audio": r.audios[0]}
 
 

@@ -58,14 +58,10 @@
     "toggleSidebar": "Toggle sidebar",
     "consultations": "Consultations",
     "patients": "Patients",
-    "approvals": "Approvals",
-    "prescriptions": "Prescriptions",
-    "reports": "Outside reports",
     "settings": "Settings",
     "help": "Help & support",
     "groups": {
-      "workspace": "Workspace",
-      "clinical": "Clinical"
+      "workspace": "Workspace"
     },
     "breadcrumb": "Breadcrumb",
     "interpreter": "Interpreter",
@@ -252,6 +248,7 @@
     "choose": "Choose language",
     "textOnly": "text only",
     "sameLanguage": "Choose two different languages.",
+    "swapLanguages": "Swap languages",
     "textOnlyPatient": "No voice for {{language}} yet: the patient reads Samvad’s translations on screen.",
     "textOnlyDoctor": "No voice for {{language}} yet: the doctor reads Samvad’s translations on screen.",
     "heardAs": "Samvad hears {{language}} through its {{via}} speech recognition: check the words on screen.",
@@ -266,14 +263,13 @@
     "emptyBody": "Choose both languages and press Start. Samvad listens to you both, says each sentence aloud in the other person’s language and shows the conversation here.",
     "phase": {
       "idle": "Ready",
-      "pick": "Choose both languages to start",
       "connecting": "Connecting…",
       "listening": "Listening",
       "translating": "Translating…",
       "speaking": "Speaking…"
     },
     "hint": {
-      "listening": "Take turns, and pause when you finish: Samvad speaks after about 2 seconds of quiet.",
+      "listening": "Take turns, and pause when you finish: Samvad speaks after about {{seconds}} seconds of quiet.",
       "speaking": "Samvad doesn’t listen while it speaks. Stop voice to talk now."
     },
     "mic": {
@@ -947,5 +943,55 @@
       "keep": "Keep editing",
       "confirm": "Discard"
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "hint": "How Samvad sounds and listens. Saved on this device.",
+    "voiceSection": "Samvad's voice",
+    "voiceSectionHint": "Used by the interpreter, the assistant and voice intake.",
+    "voice": "Voice",
+    "voiceHint": "The voice Samvad speaks in, in every language.",
+    "default": "default",
+    "sample": "Hello, I am Samvad. I interpret between the doctor and the patient.",
+    "playSample": "Play sample",
+    "sampleError": "Couldn't play the sample. Try again.",
+    "speed": "Speaking speed",
+    "speedHint": "How fast Samvad talks.",
+    "speeds": {
+      "slow": "Slow",
+      "normal": "Normal",
+      "fast": "Fast"
+    },
+    "volume": "Volume",
+    "volumeHint": "Louder helps in a busy clinic.",
+    "volumes": {
+      "soft": "Soft",
+      "normal": "Normal",
+      "loud": "Loud"
+    },
+    "pause": "Pause before Samvad speaks",
+    "pauseHint": "How long the interpreter waits after someone stops talking. Choose Long for people who pause mid-sentence.",
+    "pauses": {
+      "short": "Short (about 1.5 s)",
+      "normal": "Normal (about 2 s)",
+      "long": "Long (about 3 s)",
+      "custom": "Custom"
+    },
+    "noise": "Background noise",
+    "noiseHint": "In a noisy room Samvad ignores quieter voices in the background, so speak clearly and close to the microphone. Applies from the next session.",
+    "noises": {
+      "normal": "Normal room",
+      "noisy": "Noisy room"
+    },
+    "reset": "Reset to defaults",
+    "interpreterSection": "Interpreter",
+    "interpreterSectionHint": "How the interpreter starts and when it speaks.",
+    "doctorLanguage": "Your language",
+    "doctorLanguageHint": "The interpreter starts with this as the doctor's language. You can still change it there for one session.",
+    "micSection": "Microphone",
+    "micSectionHint": "Used whenever Samvad listens: the interpreter, the assistant and voice intake.",
+    "customPause": "Pause in seconds",
+    "seconds": "s",
+    "customPauseError": "Enter {{min}} to {{max}} seconds."
   }
 }

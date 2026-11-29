@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileText, History, Loader2, RefreshCw, Search, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, FileText, History, RefreshCw, Search, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
@@ -17,6 +17,7 @@ import { ReportEditor } from "@/features/reports/report-editor"
 import { ReportStatusBadge } from "@/features/reports/report-status-badge"
 import { errorText, getPatientHistory, getReport, type PatientAppointment, type Report } from "@/features/reports/reports-api"
 import { formatShortDate, formatTimeSlot } from "@/lib/format"
+import { SkeletonList, SkeletonText } from "@/components/loading-skeletons"
 
 const PAGE_SIZE = 10
 
@@ -150,10 +151,7 @@ export function PatientReports({ patientId }: { patientId: string }) {
           </Button>
         </div>
       ) : history === null ? (
-        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
-          {t("patientHistory.loading")}
-        </p>
+        <SkeletonList rows={4} />
       ) : history.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("patientHistory.empty")}</p>
       ) : filtered.length === 0 ? (
@@ -332,10 +330,7 @@ function DialogReport({
   }
   if (report === undefined) {
     return (
-      <p role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" />
-        {t("report.loading")}
-      </p>
+      <SkeletonText lines={6} className="py-6" />
     )
   }
   return (

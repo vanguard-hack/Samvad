@@ -18,7 +18,15 @@ async def prompt(body: PromptIn, _user: str = Depends(current_user)) -> dict:
     code = languages.TTS.get(body.language)
     if not code:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "No voice for this language")
-    return await intake_service.build_prompt(key=body.key, language=body.language, tts_code=code, value=body.value)
+    return await intake_service.build_prompt(
+        key=body.key,
+        language=body.language,
+        tts_code=code,
+        value=body.value,
+        speaker=body.speaker,
+        pace=body.pace,
+        loudness=body.loudness,
+    )
 
 
 @router.post("/parse")

@@ -1,4 +1,4 @@
-import { Loader2, RefreshCw } from "lucide-react"
+import { RefreshCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
@@ -16,6 +16,7 @@ import type { BookingDraft } from "@/features/consultations/booking-api"
 import { BookingDialog } from "@/features/consultations/booking-dialog"
 import type { CalendarFocusState } from "@/features/consultations/calendar-focus"
 import { EventCalendar, type CalendarFocus } from "@/features/consultations/event-calendar"
+import { SkeletonBar } from "@/components/loading-skeletons"
 
 /** Where the Patients page sends the doctor back after registering a patient for a booking. */
 export type BookingReturnState = { booking?: BookingDraft } | null
@@ -66,10 +67,7 @@ export function ConsultationsPage() {
         </div>
       )}
       {loading && (
-        <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin" />
-          {t("consultations.calendar.loading")}
-        </p>
+        <SkeletonBar />
       )}
       <div className="flex min-h-0 flex-1 flex-col">
         <EventCalendar

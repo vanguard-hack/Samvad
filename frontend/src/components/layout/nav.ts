@@ -1,11 +1,8 @@
 import {
   AudioLinesIcon,
   BotMessageSquareIcon,
-  ClipboardCheckIcon,
-  FileTextIcon,
   HeadsetIcon,
   MessagesSquareIcon,
-  PillIcon,
   SettingsIcon,
   UserRoundIcon,
   UsersIcon,
@@ -39,14 +36,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "assistant", to: "/samvad-assistant", icon: DoctorIcon },
     ],
   },
-  {
-    key: "clinical",
-    items: [
-      { key: "approvals", to: "/approvals", icon: ClipboardCheckIcon, phase: 3 },
-      { key: "prescriptions", to: "/prescriptions", icon: PillIcon, phase: 3 },
-      { key: "reports", to: "/reports", icon: FileTextIcon, phase: 3 },
-    ],
-  },
 ]
 
 export const NAV_FOOTER: NavItem[] = [{ key: "help", to: "/help", icon: HeadsetIcon, phase: 6 }]
@@ -54,7 +43,7 @@ export const NAV_FOOTER: NavItem[] = [{ key: "help", to: "/help", icon: HeadsetI
 /** Reached from the account menu only, not the sidebar. */
 export const ACCOUNT_ITEMS: NavItem[] = [
   { key: "profile", to: "/profile", icon: UserRoundIcon },
-  { key: "settings", to: "/settings", icon: SettingsIcon, phase: 6 },
+  { key: "settings", to: "/settings", icon: SettingsIcon },
 ]
 
 export const ALL_NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...NAV_FOOTER, ...ACCOUNT_ITEMS]
@@ -67,7 +56,7 @@ export function isActivePath(pathname: string, to: string) {
 
 /**
  * Breadcrumb trail for a path, as i18n keys or literal strings:
- * e.g. /approvals → ["nav.groups.clinical", "nav.approvals"].
+ * e.g. /interpreter → ["nav.groups.workspace", "nav.interpreter"].
  */
 export function breadcrumbFor(pathname: string): { label: string; literal?: boolean; to?: string }[] {
   const step = CONSULTATION_STEPS.find((s) => s.path === pathname)

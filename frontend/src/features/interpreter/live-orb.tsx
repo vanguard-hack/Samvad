@@ -1,5 +1,5 @@
 import { motion, useAnimationFrame, useMotionValue, useSpring, useTransform, type MotionValue } from "motion/react"
-import { Orb, type OrbAdapter, type OrbSignal, type OrbState, type OrbStyle, type OrbThemeRenderer } from "orb-ui"
+import { Orb, type OrbAdapter, type OrbSignal, type OrbState, type OrbStyle, type OrbTheme, type OrbThemeRenderer } from "orb-ui"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -101,6 +101,46 @@ const renderBeuiOrb: OrbThemeRenderer = ({ rootProps, state, activity }) => (
  * artwork is the beui liquid orb in Samvad blue. Purely visual: whatever wraps
  * it (a button, a menu trigger) handles clicks.
  */
+/** orb-ui's "bars" theme in Samvad blue (grey on error). */
+const BARS_THEME: OrbTheme = {
+  name: "bars",
+  appearance: {
+    colors: {
+      idle: "#3f7be0",
+      connecting: "#3f7be0",
+      listening: "#3f7be0",
+      thinking: "#3f7be0",
+      speaking: "#3f7be0",
+      error: "#9ca3af",
+    },
+  },
+}
+
+/**
+ * orb-ui's audio bars (orb-ui.com), moving with the live voice level: shows that Samvad is
+ * recording (the room) or speaking (its own voice). Purely visual.
+ */
+export function LiveBars({
+  level,
+  state = "listening",
+  size = 44,
+  className,
+  label,
+}: {
+  level: MotionValue<number>
+  state?: VoiceOrbState
+  size?: number
+  className?: string
+  label?: string
+}) {
+  const adapter = useMemo(() => volumeAdapter(level), [level])
+  return (
+    <div className={cn("shrink-0", className)} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <Orb adapter={adapter} state={state} theme={BARS_THEME} size={size} interactive={false} />
+    </div>
+  )
+}
+
 export function LiveOrb({
   level,
   state = "listening",

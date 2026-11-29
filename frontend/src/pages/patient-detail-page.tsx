@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, Loader2, UserRound } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, UserRound } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useParams } from "react-router"
@@ -13,6 +13,8 @@ import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientReports } from "@/features/reports/patient-reports"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
+import { SkeletonDetails } from "@/components/loading-skeletons"
+import { Skeleton } from "@/components/ui/skeleton"
 
 /** Everything recorded for one patient in the New patient form. */
 export function PatientDetailPage() {
@@ -63,10 +65,13 @@ export function PatientDetailPage() {
     return (
       <div className="flex h-full flex-col gap-4 p-5">
         {back}
-        <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-          {state === "loading" && <Loader2 className="size-4 animate-spin" />}
-          {t(`patientDetail.${state}`)}
-        </p>
+        {state === "loading" ? (
+          <SkeletonDetails rows={6} />
+        ) : (
+          <p className="text-sm text-muted-foreground" role="status">
+            {t(`patientDetail.${state}`)}
+          </p>
+        )}
       </div>
     )
   }
@@ -196,7 +201,7 @@ export function PatientDetailPage() {
                     url ? (
                       <audio controls preload="none" src={url} className="h-8 w-full sm:w-56" aria-label={t("patientDetail.play")} />
                     ) : (
-                      <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
+                      <Skeleton className="h-8 w-full rounded-full sm:w-56" />
                     )
                   ) : (
                     <span className="text-xs text-muted-foreground">{t("patientDetail.noAudio")}</span>

@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ChevronDown, Loader2, Plus, Search, X } from "lucide-react"
+import { ArrowDownWideNarrow, ChevronDown, Plus, Search, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
@@ -37,6 +37,7 @@ import { addSessionPatient, isSessionPatient, listSessionPatients, updateSession
 import { cn } from "@/lib/utils"
 import type { BookingDraft } from "@/features/consultations/booking-api"
 import type { BookingReturnState } from "@/pages/consultations-page"
+import { Skeleton } from "@/components/ui/skeleton"
 
 const SORTS = { urgency: byUrgency, due: byDue, lastEvent: byLastEvent, name: (a: PatientRow, b: PatientRow) => a.full_name.localeCompare(b.full_name) }
 type SortKey = keyof typeof SORTS
@@ -210,7 +211,7 @@ export function PatientsPage() {
           <h1 className="flex items-center gap-2 text-base font-semibold">
             {t("queue.title")}
             <Badge className="h-4.5 bg-danger px-1.5 text-[11px] text-white tabular-nums">
-              {loading ? <Loader2 className="animate-spin" /> : counts.needs_action}
+              {loading ? <Skeleton className="h-2.5 w-3 bg-white/40" /> : counts.needs_action}
             </Badge>
           </h1>
           <p className="text-xs text-muted-foreground">{t("queue.subtitle")}</p>
@@ -300,7 +301,7 @@ export function PatientsPage() {
 
       {/* Compact queue table: small text, uppercase muted headers. */}
       <div className="flex min-h-0 flex-1 flex-col [&_table]:text-xs [&_th]:h-8 [&_th]:text-[11px] [&_th]:font-medium [&_th]:tracking-wide [&_th]:text-muted-foreground [&_th]:uppercase">
-        <DataTable columns={columns} data={rows} pageSize="auto" />
+        <DataTable columns={columns} data={rows} pageSize="auto" loading={loading && rows.length === 0} />
       </div>
 
       <NewPatientDialog

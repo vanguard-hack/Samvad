@@ -6,6 +6,7 @@ import { useLiveTranscription } from "@/features/speech/use-live-transcription"
 import { usePlayback } from "@/features/speech/use-playback"
 import { getLanguage } from "@/i18n/languages"
 import { speak } from "@/lib/api"
+import { quietMs } from "@/features/settings/speech-settings"
 import { interpret, type Engine } from "./interpreter-api"
 import { attributeSpeaker, otherRole, swappedLanguage, type LanguagePair, type Role } from "./speaker"
 import { useMicLevel } from "./use-mic-level"
@@ -44,13 +45,13 @@ export type InterpreterPhase = "idle" | "connecting" | "listening" | "speaking" 
 
 /** After Samvad stops talking, the room may still carry its voice for a moment. */
 const ECHO_TAIL_MS = 400
-/**
- * Samvad speaks only after the person has been quiet for about 2 seconds, so it never cuts in
- * while they pause mid-thought: Sarvam ends an utterance after 1 s of silence (its default), then
- * Samvad waits this much longer. Speech that picks up again within it continues the same turn.
+/*
+ * Samvad speaks only after the person has been quiet for a while (about 2 s by default), so it
+ * never cuts in while they pause mid-thought: Sarvam ends an utterance after 1 s of silence (its
+ * default), then Samvad waits quietMs() longer (the "Pause before Samvad speaks" setting). Speech
+ * that picks up again within it continues the same turn.
  */
-const QUIET_MS = 1000
-/** ...but never longer than this, e.g. when background noise keeps the voice detection busy. */
+/** The wait never runs longer than this, e.g. when background noise keeps the voice detection busy. */
 const MAX_WAIT_MS = 15_000
 /** A forgotten session stops listening (and streaming to Sarvam) after this much silence. */
 export const IDLE_MINUTES = 3
@@ -110,7 +111,7 @@ export function useInterpreter(pair: LanguagePair) {
   const mutedUntil = useRef(0)
   /** Someone is speaking (Sarvam's voice activity): Samvad waits before talking over them. */
   const floorBusy = useRef(false)
-  /** When someone last stopped speaking, and whether the current utterance picked up within QUIET_MS. */
+  /** When someone last stopped speaking, and whether the current utterance picked up within quietMs(). */
   const lastVoiceAt = useRef(0)
   const continuing = useRef(false)
   /** The latest turn while it can still grow: the same person went on before Samvad spoke. */
@@ -188,7 +189,7 @@ export function useInterpreter(pair: LanguagePair) {
           if (waitFloor) {
             // Until the person has finished: nobody speaking, and quiet for a moment.
             await waitUntil(
-              () => !activeRef.current || (!floorBusy.current && Date.now() - lastVoiceAt.current >= QUIET_MS),
+              () => !activeRef.current || (!floorBusy.current && Date.now() - lastVoiceAt.current >= quietMs()),
               MAX_WAIT_MS,
             )
           }
@@ -296,7 +297,7 @@ export function useInterpreter(pair: LanguagePair) {
   const onSpeech = useCallback(
     (speaking: boolean) => {
       if (speaking) {
-        continuing.current = Date.now() - lastVoiceAt.current < QUIET_MS
+        continuing.current = Date.now() - lastVoiceAt.current < quietMs()
         if (activeRef.current) resetIdle()
       } else {
         lastVoiceAt.current = Date.now()

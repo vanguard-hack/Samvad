@@ -1,7 +1,9 @@
 from pydantic import BaseModel, Field
 
+from app.schemas.speech import VoiceSettings
 
-class PromptIn(BaseModel):
+
+class PromptIn(VoiceSettings):
     key: str
     language: str
     # Read-back text for the "confirm" prompt, in the patient's language or digits.

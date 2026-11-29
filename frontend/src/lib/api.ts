@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase"
+import { voiceParams } from "@/features/settings/speech-settings"
 
 /** The signed-in doctor's Supabase access token (refreshed by supabase-js). */
 export async function accessToken(): Promise<string> {
@@ -58,14 +59,14 @@ export function fromSarvamCode(code: string | null | undefined): string | null {
 }
 
 /**
- * Speaks text in Samvad's voice. Returns WAV audio. `preprocess` has Sarvam normalise English
- * words and numbers before speaking (the interpreter turns it on).
+ * Speaks text in the voice, speed and volume chosen in Settings. Returns WAV audio. `preprocess`
+ * has Sarvam normalise English words and numbers before speaking (the interpreter turns it on).
  */
 export async function speak(text: string, language: string, { preprocess = false }: { preprocess?: boolean } = {}): Promise<Blob> {
   const res = await api("/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, language, preprocess }),
+    body: JSON.stringify({ text, language, preprocess, ...voiceParams() }),
   })
   return res.blob()
 }

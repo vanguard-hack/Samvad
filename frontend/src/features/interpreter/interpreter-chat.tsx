@@ -1,9 +1,10 @@
-import { ArrowLeftRight, Loader2, RotateCw, Square, UserRound, Volume2 } from "lucide-react"
+import { RotateCw, Square, UserRound, Volume2 } from "lucide-react"
 import { useEffect, useRef, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { DoctorIcon } from "@/features/assistant/doctor-icon"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
@@ -12,7 +13,6 @@ import type { Turn } from "./use-interpreter"
 
 type Actions = {
   onReplay: (id: number) => void
-  onSwap: (id: number) => void
   onRetry: (id: number) => void
 }
 
@@ -31,7 +31,7 @@ function Avatar({ role }: { role: Role }) {
 }
 
 /** One utterance: what was said (verbatim) above its translation, which is what the listener heard. */
-function TurnBubble({ turn, speaking, onReplay, onSwap, onRetry }: { turn: Turn; speaking: boolean } & Actions) {
+function TurnBubble({ turn, speaking, onReplay, onRetry }: { turn: Turn; speaking: boolean } & Actions) {
   const { t } = useTranslation()
   const doctor = turn.speaker === "doctor"
   const from = getLanguage(turn.language)
@@ -42,9 +42,9 @@ function TurnBubble({ turn, speaking, onReplay, onSwap, onRetry }: { turn: Turn;
   const control = doctor ? "text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground" : ""
 
   return (
-    <div className={cn("flex items-end gap-2", doctor && "flex-row-reverse")}>
+    <div className={cn("flex items-end gap-2.5", doctor && "flex-row-reverse")}>
       <Avatar role={turn.speaker} />
-      <div className={cn("flex max-w-[78%] flex-col gap-0.5", doctor && "items-end")}>
+      <div className={cn("flex max-w-[78%] flex-col gap-1", doctor && "items-end")}>
         <div
           className={cn(
             "overflow-hidden rounded-2xl text-sm",
@@ -62,10 +62,12 @@ function TurnBubble({ turn, speaking, onReplay, onSwap, onRetry }: { turn: Turn;
             )}
           >
             {turn.status === "translating" ? (
-              <p className="flex items-center gap-1.5 py-0.5 text-xs opacity-80">
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                {t("interpreter.translating")}
-              </p>
+              // shadcn Skeleton in the translation's place, tinted to show on either bubble colour.
+              <div className="flex min-w-28 flex-1 flex-col gap-1.5 py-1" role="status">
+                <Skeleton className={cn("h-3 w-full", doctor ? "bg-primary-foreground/25" : "bg-foreground/10")} />
+                <Skeleton className={cn("h-3 w-2/3", doctor ? "bg-primary-foreground/25" : "bg-foreground/10")} />
+                <span className="sr-only">{t("interpreter.translating")}</span>
+              </div>
             ) : turn.status === "failed" ? (
               <p className="flex flex-1 items-center gap-2 py-0.5 text-xs">
                 {t("interpreter.translateError")}
@@ -96,33 +98,17 @@ function TurnBubble({ turn, speaking, onReplay, onSwap, onRetry }: { turn: Turn;
             )}
           </div>
         </div>
-        <div className={cn("flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground", doctor && "flex-row-reverse")}>
+        <div className={cn("flex flex-wrap items-center gap-1 px-1.5 text-[10px] text-muted-foreground", doctor && "flex-row-reverse")}>
           <span>
             {who} · {time}
             {turn.status === "silent" && ` · ${t("interpreter.notPlayed")}`}
             {turn.status === "shown" && ` · ${t("interpreter.textOnly")}`}
           </span>
-          {!turn.sure && (
-            <Badge variant="outline" className={CHECK_BADGE} title={t("interpreter.checkSpeakerHint")}>
-              {t("interpreter.checkSpeaker")}
-            </Badge>
-          )}
           {turn.engine === "sarvam" && (
             <Badge variant="outline" className={CHECK_BADGE} title={t("interpreter.basicHint")}>
               {t("interpreter.basic")}
             </Badge>
           )}
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            className="size-5 text-muted-foreground"
-            onClick={() => onSwap(turn.id)}
-            disabled={turn.status === "translating"}
-            aria-label={t("interpreter.swap")}
-            title={t("interpreter.swap")}
-          >
-            <ArrowLeftRight className="size-3" />
-          </Button>
         </div>
       </div>
     </div>

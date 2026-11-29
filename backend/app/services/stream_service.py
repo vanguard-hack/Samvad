@@ -54,6 +54,9 @@ async def run_live_transcription(ws: WebSocket) -> None:
 
     mode = first.get("mode") if first.get("mode") in ("transcribe", "codemix") else "transcribe"
     language_code = languages.stt_stream_code(first.get("language"))
+    # "Noisy room" in Settings: Sarvam needs louder, clearer speech before it counts as speech.
+    threshold = first.get("threshold")
+    threshold = str(threshold) if isinstance(threshold, (int, float)) and 0.3 <= threshold <= 0.9 else None
     # With "auto", Sarvam's detected language is sticky: it re-detects after each utterance only
     # when re-armed. The next speaker may use another language (the interpreter), so re-arm.
     rearm = language_code == "auto"
@@ -66,6 +69,7 @@ async def run_live_transcription(ws: WebSocket) -> None:
                 stream_type="fast",
                 encoding="linear16",
                 sample_rate="16000",
+                threshold=threshold,
             ) as upstream:
                 await ws.send_json({"type": "ready"})
                 ending = asyncio.Event()

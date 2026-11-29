@@ -9,6 +9,7 @@ import { PatientDetailPage } from '@/pages/patient-detail-page'
 import { PatientsPage } from '@/pages/patients-page'
 import { ProfilePage } from '@/pages/profile-page'
 import { SectionPlaceholderPage } from '@/pages/section-placeholder-page'
+import { SettingsPage } from '@/pages/settings-page'
 import { ResetPasswordPage } from '@/pages/reset-password-page'
 import { SamvadAssistantPage } from '@/pages/samvad-assistant-page'
 import { SignInPage } from '@/pages/sign-in-page'
@@ -54,6 +55,7 @@ export default function App() {
         <Route path="consultations" element={<ConsultationsPage />} />
         <Route path="samvad-assistant" element={<SamvadAssistantPage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="patients/:patientId" element={<PatientDetailPage />} />
         {PLACEHOLDER_SECTIONS.map((item) => (
           <Route key={item.key} path={item.to.slice(1)} element={<SectionPlaceholderPage item={item} />} />

@@ -32,6 +32,7 @@ import { errorText } from "@/features/reports/reports-api"
 import { ApiError } from "@/lib/api"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
+import { SkeletonList } from "@/components/loading-skeletons"
 
 /** A medicine while it is typed: everything is text, choices may still be empty. */
 interface Row {
@@ -146,10 +147,7 @@ export function PrescriptionEditor({ appointmentId, onStatus, onDirty }: Props) 
     )
   if (!view)
     return (
-      <p role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" />
-        {t("prescription.loading")}
-      </p>
+      <SkeletonList rows={4} className="py-4" />
     )
   return (
     <Editor

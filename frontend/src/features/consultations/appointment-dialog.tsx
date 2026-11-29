@@ -15,6 +15,7 @@ import { PrescriptionEditor } from "@/features/prescriptions/prescription-editor
 import { ReportLoader } from "@/features/reports/report-loader"
 import { ReportStatusBadge } from "@/features/reports/report-status-badge"
 import { downloadReportPdf, errorText, generateReport, getReport, reportLink, type Report } from "@/features/reports/reports-api"
+import { Skeleton } from "@/components/ui/skeleton"
 
 type Props = {
   appointment: SampleAppointment | null
@@ -132,7 +133,7 @@ function DetailsAndReport({ appointment, onBusy, onLeave }: { appointment: Sampl
       <AppointmentDetails appointmentId={id} known={appointment}>
         <Row label={t("report.title")}>
           {report === undefined ? (
-            <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label={t("report.loading")} />
+            <Skeleton className="h-4 w-20" role="status" aria-label={t("report.loading")} />
           ) : report ? (
             <ReportStatusBadge status={report.status} />
           ) : (
