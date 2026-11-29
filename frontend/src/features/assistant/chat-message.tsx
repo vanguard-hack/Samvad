@@ -1,10 +1,13 @@
 import { motion, useReducedMotion } from "motion/react"
-import { CircleAlert, CornerDownRight, RotateCcw, Sparkles } from "lucide-react"
+import { CornerDownRight, Sparkles, UserRound } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Button } from "@/components/ui/button"
+import { useAuth } from "@/auth/auth-provider"
+import { displayName } from "@/auth/display-name"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message"
 import { AnswerContent, CopyAnswer } from "@/features/assistant/answer-content"
-import { AssistantOrb } from "@/features/assistant/assistant-orb"
+import { DoctorIcon } from "@/features/assistant/doctor-icon"
 import { FilterChips, ReplyBlockView } from "@/features/assistant/reply-blocks"
 import { RevealText } from "@/features/assistant/reveal-text"
 import type { AssistantReply, Suggestion } from "@/features/assistant/types"
@@ -33,16 +36,51 @@ function Time({ at }: { at: number }) {
   )
 }
 
+/** Message icons (shadcn Message + Avatar): the Assistant's doctor icon, and the signed-in doctor's initials. */
+function AssistantAvatar() {
+  return (
+    <Avatar>
+      <AvatarFallback className="bg-primary/10 text-primary">
+        <DoctorIcon className="size-4" aria-hidden="true" />
+      </AvatarFallback>
+    </Avatar>
+  )
+}
+
+function UserAvatar() {
+  const { user } = useAuth()
+  const initials = displayName(user)
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("")
+  return (
+    <Avatar>
+      <AvatarFallback className="text-xs font-medium">{initials || <UserRound className="size-4" aria-hidden="true" />}</AvatarFallback>
+    </Avatar>
+  )
+}
+
 export function UserMessage({ text, at, animate }: { text: string; at: number; animate: boolean }) {
   const { t } = useTranslation()
   const enter = useEnter(animate, "end")
   return (
-    <motion.div {...enter} className="flex flex-col items-end gap-1 ps-10">
-      <span className="sr-only">{t("assistant.you")}</span>
-      <p className="max-w-full rounded-2xl rounded-ee-md bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap break-words text-primary-foreground shadow-xs">
-        {text}
-      </p>
-      <Time at={at} />
+    <motion.div {...enter}>
+      <Message align="end" className="ps-10">
+        <MessageAvatar>
+          <UserAvatar />
+        </MessageAvatar>
+        <MessageContent className="items-end gap-1">
+          <span className="sr-only">{t("assistant.you")}</span>
+          <p className="max-w-full rounded-2xl rounded-ee-md bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap break-words text-primary-foreground shadow-xs">
+            {text}
+          </p>
+          <MessageFooter className="px-1">
+            <Time at={at} />
+          </MessageFooter>
+        </MessageContent>
+      </Message>
     </motion.div>
   )
 }
@@ -87,9 +125,12 @@ export function AssistantMessage({ reply, at, animate, latest, pending, onPick }
   const enter = useEnter(animate)
 
   return (
-    <motion.article {...enter} className="flex gap-3 pe-2">
-      <AssistantOrb className="mt-0.5" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+    <motion.article {...enter}>
+      <Message className="pe-2">
+        <MessageAvatar>
+          <AssistantAvatar />
+        </MessageAvatar>
+        <MessageContent>
         <span className="sr-only">{t("assistant.name")}</span>
         {reply.carried && (
           <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -113,34 +154,17 @@ export function AssistantMessage({ reply, at, animate, latest, pending, onPick }
           <ReplyBlockView key={`${b.type}-${i}`} block={b} />
         ))}
         {latest && reply.suggestions.length > 0 && <Suggestions items={reply.suggestions} onPick={onPick} disabled={pending} />}
-        <div className="flex items-center gap-1">
+        <MessageFooter className="gap-1 px-0">
           <Time at={at} />
           {reply.content && <CopyAnswer blocks={reply.content} />}
-        </div>
-      </div>
+        </MessageFooter>
+        </MessageContent>
+      </Message>
     </motion.article>
   )
 }
 
-export function ErrorMessage({ onRetry, disabled }: { onRetry: () => void; disabled: boolean }) {
-  const { t } = useTranslation()
-  return (
-    <div role="alert" className="flex gap-3">
-      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
-        <CircleAlert className="size-4" />
-      </span>
-      <div className="flex flex-col items-start gap-2 pt-1 text-sm">
-        <p>{t("assistant.error")}</p>
-        <Button variant="outline" size="sm" onClick={onRetry} disabled={disabled}>
-          <RotateCcw />
-          {t("assistant.retry")}
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-/** Shown while the answer is on its way. */
+/** Shown in the chat while the answer is on its way (no toast: it happens on every message). */
 export function ThinkingMessage() {
   const { t } = useTranslation()
   const reduced = useReducedMotion()
@@ -149,25 +173,30 @@ export function ThinkingMessage() {
       initial={reduced ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: EASE_OUT }}
-      className="flex items-center gap-3"
       role="status"
     >
-      <AssistantOrb thinking />
-      <div className="flex items-center gap-2 rounded-2xl rounded-es-md border bg-card px-3 py-2 shadow-xs">
-        <span className="flex gap-1" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <motion.span
-              key={i}
-              className="size-1.5 rounded-full bg-muted-foreground"
-              animate={reduced ? undefined : { opacity: [0.3, 1, 0.3], y: [0, -2, 0] }}
-              transition={{ duration: 1, repeat: Infinity, delay: i * 0.15, ease: "easeInOut" }}
-            />
-          ))}
-        </span>
-        <span className="animate-shimmer bg-linear-to-r from-muted-foreground via-foreground to-muted-foreground bg-size-[200%_100%] bg-clip-text text-xs text-transparent">
-          {t("assistant.thinking")}
-        </span>
-      </div>
+      <Message>
+        <MessageAvatar>
+          <AssistantAvatar />
+        </MessageAvatar>
+        <MessageContent className="items-start">
+          <div className="flex items-center gap-2 rounded-2xl rounded-es-md border bg-card px-3 py-2 shadow-xs">
+            <span className="flex gap-1" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <motion.span
+                  key={i}
+                  className="size-1.5 rounded-full bg-muted-foreground"
+                  animate={reduced ? undefined : { opacity: [0.3, 1, 0.3], y: [0, -2, 0] }}
+                  transition={{ duration: 1, repeat: Infinity, delay: i * 0.15, ease: "easeInOut" }}
+                />
+              ))}
+            </span>
+            <span className="animate-shimmer bg-linear-to-r from-muted-foreground via-foreground to-muted-foreground bg-size-[200%_100%] bg-clip-text text-xs text-transparent">
+              {t("assistant.thinking")}
+            </span>
+          </div>
+        </MessageContent>
+      </Message>
     </motion.div>
   )
 }

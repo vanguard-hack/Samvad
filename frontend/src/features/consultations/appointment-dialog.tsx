@@ -1,4 +1,4 @@
-import { Download, FileText, Loader2, Stethoscope } from "lucide-react"
+import { Download, FileText, FileTextSparkles } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -16,6 +16,8 @@ import { ReportLoader } from "@/features/reports/report-loader"
 import { ReportStatusBadge } from "@/features/reports/report-status-badge"
 import { downloadReportPdf, errorText, generateReport, getReport, reportLink, type Report } from "@/features/reports/reports-api"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
 
 type Props = {
   appointment: SampleAppointment | null
@@ -83,7 +85,6 @@ function DetailsAndReport({ appointment, onBusy, onLeave }: { appointment: Sampl
   // undefined = still loading; null = no report yet.
   const [report, setReport] = useState<Report | null | undefined>(undefined)
   const [busy, setBusy] = useState<"generate" | "pdf" | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const { id } = appointment
   const cancelled = appointment.status === "cancelled"
 
@@ -94,7 +95,7 @@ function DetailsAndReport({ appointment, onBusy, onLeave }: { appointment: Sampl
       .catch((err) => {
         if (controller.signal.aborted) return
         setReport(null)
-        setError(t("report.loadError", { message: errorText(err) }))
+        toast.error(t("report.loadError", { message: errorText(err) }))
       })
     return () => controller.abort()
   }, [id, t])
@@ -103,11 +104,10 @@ function DetailsAndReport({ appointment, onBusy, onLeave }: { appointment: Sampl
     async (kind: "generate" | "pdf", failed: string, action: () => Promise<void>) => {
       setBusy(kind)
       onBusy(kind === "generate")
-      setError(null)
       try {
         await action()
       } catch (err) {
-        setError(t(failed, { message: errorText(err) }))
+        toast.error(t(failed, { message: errorText(err) }))
       } finally {
         setBusy(null)
         onBusy(false)
@@ -117,7 +117,7 @@ function DetailsAndReport({ appointment, onBusy, onLeave }: { appointment: Sampl
   )
   const openReport = (r: Report) => {
     const to = reportLink(r)
-    if (!to) return setError(t("report.noPatientPage"))
+    if (!to) return void toast.error(t("report.noPatientPage"))
     onLeave()
     navigate(to)
   }
@@ -143,17 +143,12 @@ function DetailsAndReport({ appointment, onBusy, onLeave }: { appointment: Sampl
           )}
         </Row>
       </AppointmentDetails>
-      {error && (
-        <p role="alert" className="rounded-sm border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-xs text-danger">
-          {error}
-        </p>
-      )}
       {busy === "generate" && <ReportLoader compact />}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {report && (
           <>
             <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void run("pdf", "report.pdfError", () => downloadReportPdf(id))}>
-              {busy === "pdf" ? <Loader2 className="animate-spin" /> : <Download />}
+              {busy === "pdf" ? <Spinner size={null} className="text-current" /> : <Download />}
               {t("report.downloadPdf")}
             </Button>
             <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => openReport(report)}>
@@ -169,7 +164,7 @@ function DetailsAndReport({ appointment, onBusy, onLeave }: { appointment: Sampl
             disabled={busy !== null || cancelled || report === undefined}
             title={cancelled ? t("report.cancelledHint") : undefined}
           >
-            {busy === "generate" ? <Loader2 className="animate-spin" /> : <Stethoscope />}
+            {busy === "generate" ? <Spinner size={null} className="text-current" /> : <FileTextSparkles />}
             {report ? t("report.regenerate") : t("consultations.dialog.generateReport")}
           </Button>
         )}

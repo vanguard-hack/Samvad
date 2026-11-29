@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { RedirectIfSignedIn, RequireAuth } from '@/auth/require-auth'
 import { AppLayout } from '@/components/layout/app-layout'
+import { Toaster } from '@/components/toaster'
 import { ALL_NAV_ITEMS } from '@/components/layout/nav'
 import { ConversationsPage } from '@/pages/conversations-page'
 import { ConsultationsPage } from '@/pages/consultations-page'
@@ -20,6 +21,7 @@ const PLACEHOLDER_SECTIONS = ALL_NAV_ITEMS.filter((i) => i.phase !== undefined)
 
 export default function App() {
   return (
+    <>
     <Routes>
       <Route
         path="/sign-in"
@@ -65,5 +67,7 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    <Toaster />
+    </>
   )
 }

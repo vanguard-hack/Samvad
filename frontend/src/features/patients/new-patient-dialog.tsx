@@ -1,7 +1,7 @@
 // "New patient" wizard, after shadcn.io's stepper-dialog-wizard block (a Dialog
 // with a numbered step line, one panel per step, Back + one primary action).
 // That block's code is Pro-only, so this is rebuilt from its description.
-import { AlertTriangle, CheckIcon, Loader2 } from "lucide-react"
+import { AlertTriangle, CheckIcon } from "lucide-react"
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -19,6 +18,9 @@ import { claimShortcut } from "@/features/assistant/assistant-bus"
 import { LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
 import { getLanguage, LANGUAGES } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { maskPhone, type NewPatient } from "./patients-api"
 import { useVoiceIntake, type IntakeField, type IntakeTurn, type IntakeValue } from "./use-voice-intake"
 
@@ -105,7 +107,6 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
   // "" = added but not saved (consent declined); a code = saved.
   const [created, setCreated] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState(false)
   const stepRefs = useRef<(HTMLButtonElement | null)[]>([])
   // The patient's words, verbatim, for each field filled by voice (Critical Rule 6).
   const [heard, setHeard] = useState<Partial<Record<IntakeField, string>>>({})
@@ -177,7 +178,6 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
   const save = async () => {
     if (saving) return
     setSaving(true)
-    setSaveError(false)
     try {
       const digits = draft.phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "")
       const code = await onCreate({
@@ -198,7 +198,7 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
       })
       setCreated(code ?? "")
     } catch {
-      setSaveError(true)
+      toast.error(t("newPatient.saveError"))
     } finally {
       setSaving(false)
     }
@@ -430,8 +430,7 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
           ) : current === "details" ? (
             <FieldGroup className="gap-3">
               <Field className="gap-1.5" data-invalid={!!errors.name || undefined}>
-                <FieldLabel htmlFor="np-name">{t("auth.fullName")}</FieldLabel>
-                <Input
+                <FloatingLabelInput label={t("auth.fullName")}
                   id="np-name"
                   autoComplete="off"
                   value={draft.name}
@@ -442,10 +441,10 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
                 />
                 {slot("name")}
               </Field>
-              <div className="grid grid-cols-[6rem_1fr] gap-3">
-                <Field className="gap-1.5" data-invalid={!!errors.age || undefined}>
-                  <FieldLabel htmlFor="np-age">{t("newPatient.age")}</FieldLabel>
-                  <Input
+              {/* Age, then gender below it. */}
+              <div className="flex flex-col gap-3">
+                <Field className="w-24 gap-1.5" data-invalid={!!errors.age || undefined}>
+                  <FloatingLabelInput label={t("newPatient.age")}
                     id="np-age"
                     inputMode="numeric"
                     value={draft.age}
@@ -475,15 +474,16 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
                 </FieldSet>
               </div>
               <Field className="gap-1.5" data-invalid={!!errors.phone || undefined}>
-                <FieldLabel htmlFor="np-phone">
-                  {t("newPatient.phone")} <span className="font-normal text-muted-foreground">{t("newPatient.optional")}</span>
-                </FieldLabel>
-                <Input
+                <FloatingLabelInput
                   id="np-phone"
+                  label={
+                    <>
+                      {t("newPatient.phone")} <span className="font-normal text-muted-foreground">{t("newPatient.optional")}</span>
+                    </>
+                  }
                   type="tel"
                   inputMode="tel"
                   autoComplete="off"
-                  placeholder="98765 43210"
                   value={draft.phone}
                   onChange={(e) => set("phone", e.target.value)}
                   aria-invalid={!!errors.phone || undefined}
@@ -549,11 +549,9 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
           ) : current === "health" ? (
             <FieldGroup className="gap-3">
               <Field className="gap-1.5">
-                <FieldLabel htmlFor="np-allergies">{t("newPatient.allergies")}</FieldLabel>
-                <Input
+                <FloatingLabelInput label={t("newPatient.allergies")}
                   id="np-allergies"
                   autoComplete="off"
-                  placeholder={t("newPatient.allergiesPlaceholder")}
                   value={draft.allergies}
                   onChange={(e) => set("allergies", e.target.value)}
                 />
@@ -580,11 +578,9 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
                 {said("conditions") && <FieldDescription className="text-xs">{said("conditions")}</FieldDescription>}
               </FieldSet>
               <Field className="gap-1.5">
-                <FieldLabel htmlFor="np-medicines">{t("newPatient.medicines")}</FieldLabel>
-                <Input
+                <FloatingLabelInput label={t("newPatient.medicines")}
                   id="np-medicines"
                   autoComplete="off"
-                  placeholder={t("newPatient.medicinesPlaceholder")}
                   value={draft.medicines}
                   onChange={(e) => set("medicines", e.target.value)}
                 />
@@ -633,9 +629,8 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
                 {step === 0 ? t("common.cancel") : t("newPatient.back")}
               </Button>
             )}
-            {saveError && <p className="me-auto self-center text-xs text-destructive">{t("newPatient.saveError")}</p>}
             <Button type="submit" size="sm" disabled={saving}>
-              {saving && <Loader2 className="animate-spin" />}
+              {saving && <Spinner size={null} className="text-current" />}
               {primaryLabel}
             </Button>
           </DialogFooter>

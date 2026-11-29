@@ -1,4 +1,4 @@
-import { CalendarPlus, Loader2, UserPlus, Video } from "lucide-react"
+import { CalendarPlus, UserPlus, Video } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -6,7 +6,6 @@ import { useNavigate } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { SampleAppointment } from "@/data/appointments"
 import { daysAgo } from "@/data/sample"
@@ -14,6 +13,9 @@ import { addMinutes, bookAppointment, listDoctors, toMinutes, type BookingDraft,
 import { useNow } from "@/features/consultations/calendar-utils"
 import { listPatients, patientCode, type PatientRow } from "@/features/patients/patients-api"
 import { formatClock, formatTimeSlot, formatWeekdayDate } from "@/lib/format"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 
 /** Suggested times: every 10 minutes, all day. Any other time can be typed. */
 const TIMES = Array.from({ length: 144 }, (_, i) => addMinutes("00:00", i * 10))
@@ -75,7 +77,6 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
   const doctors = result?.key === slotKey ? (result.doctors ?? null) : null
   const doctorsError = result?.key === slotKey ? (result.error ?? null) : null
   const [booking, setBooking] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const [booked, setBooked] = useState<SampleAppointment | null>(null)
 
   useEffect(() => {
@@ -112,13 +113,12 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
   const book = async () => {
     if (!canBook) return
     setBooking(true)
-    setError(null)
     try {
       const appointment = await bookAppointment({ date, start, end, patientId, doctorId, notes: notes.trim() || undefined })
       setBooked(appointment)
       onBooked(appointment)
     } catch (err) {
-      setError((err as Error).message)
+      toast.error((err as Error).message)
     } finally {
       setBooking(false)
     }
@@ -173,19 +173,16 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
       </DialogHeader>
 
       <Field className="gap-1.5">
-        <FieldLabel htmlFor="book-date">{t("consultations.booking.date")}</FieldLabel>
-        <Input id="book-date" type="date" min={daysAgo(0)} value={date} onChange={(e) => setDate(e.target.value)} />
+        <FloatingLabelInput label={t("consultations.booking.date")} id="book-date" type="date" min={daysAgo(0)} value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
 
       {/* Times: pick from the 10-minute list or type any time; the length sets the end, or set the end yourself. */}
       <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
         <Field className="gap-1.5">
-          <FieldLabel htmlFor="book-start">{t("consultations.booking.start")}</FieldLabel>
-          <Input id="book-start" type="time" list="book-times" value={start} onChange={(e) => changeStart(e.target.value)} />
+          <FloatingLabelInput label={t("consultations.booking.start")} id="book-start" type="time" list="book-times" value={start} onChange={(e) => changeStart(e.target.value)} />
         </Field>
         <Field className="gap-1.5">
-          <FieldLabel htmlFor="book-end">{t("consultations.booking.end")}</FieldLabel>
-          <Input id="book-end" type="time" list="book-end-times" value={end} onChange={(e) => setEnd(e.target.value)} />
+          <FloatingLabelInput label={t("consultations.booking.end")} id="book-end" type="time" list="book-end-times" value={end} onChange={(e) => setEnd(e.target.value)} />
         </Field>
         <Field className="gap-1.5">
           <FieldLabel htmlFor="book-duration">{t("consultations.booking.duration")}</FieldLabel>
@@ -285,15 +282,9 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
       </Field>
 
       <Field className="gap-1.5">
-        <FieldLabel htmlFor="book-notes">{t("consultations.booking.notes")}</FieldLabel>
-        <Input id="book-notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("consultations.booking.notesHint")} />
+        <FloatingLabelInput label={t("consultations.booking.notes")} id="book-notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
 
-      {error && (
-        <p role="alert" className="rounded-sm border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
 
       <DialogFooter className="items-center">
         <p className="me-auto text-xs text-muted-foreground">{t("consultations.booking.meetNote")}</p>
@@ -301,7 +292,7 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
           {t("consultations.booking.cancel")}
         </Button>
         <Button onClick={() => void book()} disabled={!canBook}>
-          {booking ? <Loader2 className="animate-spin" /> : <CalendarPlus />}
+          {booking ? <Spinner size={null} className="text-current" /> : <CalendarPlus />}
           {t("consultations.booking.book")}
         </Button>
       </DialogFooter>

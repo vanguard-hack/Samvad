@@ -14,7 +14,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { claimShortcut } from "@/features/assistant/assistant-bus"
 import { AssistantContext, type AssistantContextValue } from "@/features/assistant/assistant-context"
 import { ChatComposer, type ComposerHandle } from "@/features/assistant/chat-composer"
-import { AssistantMessage, ErrorMessage, ThinkingMessage, UserMessage } from "@/features/assistant/chat-message"
+import { AssistantMessage, ThinkingMessage, UserMessage } from "@/features/assistant/chat-message"
 import { EmptyState } from "@/features/assistant/empty-state"
 import { EMPTY_CONTEXT, type ScheduleData, type Suggestion } from "@/features/assistant/types"
 import { useAssistantChat } from "@/features/assistant/use-assistant-chat"
@@ -22,6 +22,7 @@ import { useMessageText } from "@/features/assistant/use-message-text"
 import { cn } from "@/lib/utils"
 import { AppointmentDialog } from "@/features/consultations/appointment-dialog"
 import { openCalendar } from "@/features/consultations/calendar-focus"
+import { toast } from "@/lib/toast"
 
 /** Focus the composer on arrival with a mouse or pen, not on touch screens where it would pop the keyboard. */
 const FINE_POINTER = typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches
@@ -73,23 +74,20 @@ export function SamvadAssistantPage() {
       // Storage blocked: the choice still holds for this visit.
     }
   }
-  const [historyError, setHistoryError] = useState<string | null>(null)
-  const [opening, setOpening] = useState<string | null>(null)
   const activeChat = chat.context.sessionId ?? null
+  // Opening a saved chat runs in the background, shown as a toast.
   const openChat = async (summary: AgentChatSummary) => {
     setHistoryOpen(false)
     if (summary.id === activeChat) return
-    setOpening(summary.id)
-    setHistoryError(null)
+    const id = toast.loading(t("assistant.history.opening"))
     try {
       const saved = await getChat(summary.id)
       const { messages, appointments: cards } = toChatMessages(saved)
       mergeAppointments(cards)
       chat.load(messages, { ...EMPTY_CONTEXT, sessionId: saved.id })
+      toast.dismiss(id)
     } catch (err) {
-      setHistoryError((err as Error).message)
-    } finally {
-      setOpening(null)
+      toast.update(id, { status: "error", title: t("assistant.history.openError", { message: (err as Error).message }), duration: 7000 })
     }
   }
   // The same list in the side panel (collapses it) and in the phone sheet (closes it).
@@ -144,6 +142,18 @@ export function SamvadAssistantPage() {
     if (count === 0 && !chat.pending) return // the welcome screen starts at the top
     end.current?.scrollIntoView({ block: "end", behavior: reduced ? "auto" : "smooth" })
   }, [count, chat.pending, reduced])
+
+  // Only a failed answer is a toast (with Try again); the wait shows in the chat itself.
+  const { retry } = chat
+  const wasPending = useRef(false)
+  useEffect(() => {
+    const finished = wasPending.current && !chat.pending
+    wasPending.current = chat.pending
+    if (!finished || latest?.role !== "error") return
+    toast.error(t("assistant.error"), {
+      action: { label: t("assistant.retry"), onClick: (shown) => { toast.dismiss(shown.id); retry(latest.id) } },
+    })
+  }, [chat.pending, latest, retry, t])
 
   const lastAssistant = chat.messages.findLastIndex((m) => m.role === "assistant")
   const empty = count === 0 && !chat.pending
@@ -208,11 +218,6 @@ export function SamvadAssistantPage() {
             </Button>
           </div>
         </div>
-        {(historyError || opening) && (
-          <p role={historyError ? "alert" : "status"} className={cn("px-4 pb-1 text-xs", historyError ? "text-danger" : "text-muted-foreground")}>
-            {historyError ? t("assistant.history.openError", { message: historyError }) : t("assistant.history.opening")}
-          </p>
-        )}
 
         <div
           role="log"
@@ -226,8 +231,7 @@ export function SamvadAssistantPage() {
             {chat.messages.map((m, i) => {
               const animate = m.at >= chat.openedAt
               if (m.role === "user") return <UserMessage key={m.id} text={m.text} at={m.at} animate={animate} />
-              if (m.role === "error")
-                return <ErrorMessage key={m.id} onRetry={() => chat.retry(m.id)} disabled={chat.pending} />
+              if (m.role === "error") return null // shown as a toast with Try again
               return (
                 <AssistantMessage
                   key={m.id}

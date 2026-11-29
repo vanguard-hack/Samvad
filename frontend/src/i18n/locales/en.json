@@ -16,7 +16,8 @@
     "loading": "Loading…",
     "skipToContent": "Skip to main content",
     "phase": "Phase {{n}}",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "dismiss": "Dismiss"
   },
   "steps": {
     "language": {
@@ -235,10 +236,27 @@
     "back": "Back to patients"
   },
   "table": {
-    "noResults": "No results.",
-    "showing": "Showing {{from}}–{{to}} of {{total}}",
-    "previous": "Previous",
-    "next": "Next"
+    "search": "Search",
+    "clearSearch": "Clear search",
+    "filterRows": "Filter rows",
+    "all": "All",
+    "actions": "Actions",
+    "copy": "Copy",
+    "copied": "Copied",
+    "clearSelection": "Clear selection",
+    "pagination": "Pagination",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "loadingRows": "Loading rows",
+    "noMatches": "No matching rows",
+    "noMatchesHint": "Try different search terms or filters.",
+    "empty": "Nothing here yet",
+    "emptyHint": "Rows appear here once there is data.",
+    "clearFilters": "Clear filters",
+    "range": "{{start}}–{{end}} of {{total}}",
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "selected": "{{count}} selected"
   },
   "interpreter": {
     "micHelp": "Allow microphone access in your browser’s address bar, then try again.",
@@ -274,7 +292,8 @@
     "mic": {
       "denied": "Microphone access was blocked",
       "unsupported": "This browser can’t use a microphone",
-      "error": "Microphone error"
+      "error": "Microphone error",
+      "noAudio": "No sound was shared"
     },
     "sttUnavailable": "Transcription unavailable, try again",
     "idlePaused": "Paused after {{minutes}} minutes of silence. Press Start to continue.",
@@ -392,7 +411,7 @@
     "create": "Add patient",
     "done": "Done",
     "age": "Age",
-    "sex": "Sex",
+    "sex": "Gender",
     "ageSex": "Age / sex",
     "phone": "Phone",
     "optional": "(optional)",
@@ -699,7 +718,8 @@
       "cancel": "Cancel",
       "deleteAction": "Delete",
       "show": "Show chat history",
-      "hide": "Hide chat history"
+      "hide": "Hide chat history",
+      "deleted": "Chat deleted"
     },
     "copy": "Copy answer",
     "copied": "Copied",
@@ -876,7 +896,8 @@
       "durationValue": "Number of days, weeks or months",
       "route": "Route",
       "instructions": "Instructions",
-      "notes": "Additional notes"
+      "notes": "Additional notes",
+      "durationCount": "Number"
     },
     "placeholder": {
       "name": "e.g. Metformin",
@@ -949,7 +970,6 @@
     "voiceHint": "The voice Samvad speaks in, in every language.",
     "default": "default",
     "sample": "Hello, I am Samvad. I interpret between the doctor and the patient.",
-    "playSample": "Play sample",
     "sampleError": "Couldn't play the sample. Try again.",
     "speed": "Speaking speed",
     "speedHint": "How fast Samvad talks.",
@@ -988,6 +1008,60 @@
     "micSectionHint": "Used whenever Samvad listens: the interpreter, the assistant and voice intake.",
     "customPause": "Pause in seconds",
     "seconds": "s",
-    "customPauseError": "Enter {{min}} to {{max}} seconds."
+    "customPauseError": "Enter {{min}} to {{max}} seconds.",
+    "searchVoices": "Search voices…",
+    "noVoice": "No voice found.",
+    "playPreview": "Play {{name}}",
+    "stopPreview": "Stop {{name}}",
+    "gender": {
+      "female": "Female",
+      "male": "Male"
+    },
+    "voiceStyle": {
+      "confidentBold": "Confident & bold",
+      "modernCrisp": "Modern & crisp",
+      "deepAuthoritative": "Deep & authoritative",
+      "steadyTrustworthy": "Steady & trustworthy",
+      "casualRelatable": "Casual & relatable",
+      "richMature": "Rich & mature",
+      "clearProfessional": "Clear & professional",
+      "richCinematic": "Rich & cinematic",
+      "traditionalNarrative": "Traditional & narrative",
+      "contemporaryStorytelling": "Contemporary storyteller",
+      "warmReassuring": "Warm & reassuring",
+      "cheerfulUpbeat": "Cheerful & upbeat",
+      "calmComposed": "Calm & composed",
+      "trustworthyDependable": "Trustworthy & dependable",
+      "confidentAuthoritative": "Confident & authoritative",
+      "versatileAdaptable": "Versatile & adaptable",
+      "youthfulEnergetic": "Youthful & energetic",
+      "balancedNatural": "Balanced & natural",
+      "expressiveLively": "Expressive & lively",
+      "cheerfulEngaging": "Cheerful & engaging",
+      "energeticWarm": "Energetic & warm",
+      "polishedArticulate": "Polished & articulate",
+      "gentleSoothing": "Gentle & soothing",
+      "friendlyModern": "Friendly & modern",
+      "sweetMelodious": "Sweet & melodious",
+      "pleasantSoothing": "Pleasant & soothing",
+      "gracefulArticulate": "Graceful & articulate",
+      "elegantRefined": "Elegant & refined",
+      "dramatic": "Dramatic, for suspense"
+    },
+    "defaultVoice": "default voice"
+  },
+  "audioInput": {
+    "title": "Microphone",
+    "choose": "Choose microphone",
+    "systemDefault": "System default",
+    "microphones": "Microphones",
+    "unnamed": "Microphone {{n}}",
+    "other": "Other sources",
+    "deviceAudio": "This device's audio",
+    "deviceAudioHint": "Sound from a tab or your screen, such as a video call. Your browser asks what to share: turn on its audio option.",
+    "dialogHint": "Where Samvad listens. Saved on this device.",
+    "interpreterOnly": "This device's audio is used by the interpreter only; the assistant and voice registration always use a microphone.",
+    "lockedHint": "End the session to change the microphone",
+    "noAudioHelp": "Start again, choose a tab or screen and turn on its audio option."
   }
 }

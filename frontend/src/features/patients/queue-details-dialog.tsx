@@ -1,14 +1,15 @@
-import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { QUEUE_STATUSES, type PatientRow, type QueuePatch, type QueueStatus } from "./patients-api"
 import { PRIORITY_OPTIONS } from "./queue-meta"
 
@@ -47,11 +48,9 @@ function DetailsForm({ patient, clinics, onOpenChange, onSave }: Props & { patie
   const [status, setStatus] = useState<QueueStatus>(patient.queue_status)
   const [due, setDue] = useState(toLocalInput(patient.due_at))
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState(false)
 
   const submit = async () => {
     setSaving(true)
-    setError(false)
     try {
       await onSave(patient, {
         reason: reason.trim() || null,
@@ -62,7 +61,7 @@ function DetailsForm({ patient, clinics, onOpenChange, onSave }: Props & { patie
       })
       onOpenChange(false)
     } catch {
-      setError(true)
+      toast.error(t("newPatient.saveError"))
     } finally {
       setSaving(false)
     }
@@ -83,18 +82,15 @@ function DetailsForm({ patient, clinics, onOpenChange, onSave }: Props & { patie
       >
         <FieldGroup className="gap-3">
           <Field className="gap-1.5">
-            <FieldLabel htmlFor="q-reason">{t("queue.col.reason")}</FieldLabel>
-            <Input
+            <FloatingLabelInput label={t("queue.col.reason")}
               id="q-reason"
               maxLength={200}
-              placeholder={t("queue.reasonPlaceholder")}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
           </Field>
           <Field className="gap-1.5">
-            <FieldLabel htmlFor="q-clinic">{t("queue.clinic")}</FieldLabel>
-            <Input id="q-clinic" list="q-clinics" maxLength={80} value={clinic} onChange={(e) => setClinic(e.target.value)} />
+            <FloatingLabelInput label={t("queue.clinic")} id="q-clinic" list="q-clinics" maxLength={80} value={clinic} onChange={(e) => setClinic(e.target.value)} />
             <datalist id="q-clinics">
               {clinics.map((c) => (
                 <option key={c} value={c} />
@@ -136,19 +132,17 @@ function DetailsForm({ patient, clinics, onOpenChange, onSave }: Props & { patie
               </Select>
             </Field>
             <Field className="gap-1.5">
-              <FieldLabel htmlFor="q-due">{t("queue.col.due")}</FieldLabel>
-              <Input id="q-due" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
+              <FloatingLabelInput label={t("queue.col.due")} id="q-due" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
             </Field>
           </div>
         </FieldGroup>
 
         <DialogFooter className="mt-4 mb-0">
-          {error && <p className="me-auto self-center text-xs text-destructive">{t("newPatient.saveError")}</p>}
           <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)}>
             {t("common.cancel")}
           </Button>
           <Button type="submit" size="sm" disabled={saving}>
-            {saving && <Loader2 className="animate-spin" />}
+            {saving && <Spinner size={null} className="text-current" />}
             {t("queue.save")}
           </Button>
         </DialogFooter>

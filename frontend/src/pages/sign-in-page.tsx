@@ -1,4 +1,4 @@
-import { ArrowLeft, Loader2, MailCheck } from "lucide-react"
+import { ArrowLeft, MailCheck } from "lucide-react"
 import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
@@ -8,12 +8,13 @@ import { LogoMark } from "@/components/brand/logo"
 import { PasswordStrengthInput } from "@/components/reui/password-strength-input"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { Field, FieldDescription, FieldGroup } from "@/components/ui/field"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
 import { errorKey, MIN_PASSWORD, RECOVERY_FLAG, type AuthError } from "@/auth/auth-errors"
 import { passwordMeetsAll } from "@/auth/password-rules"
 import { supabase } from "@/lib/supabase"
+import { Spinner } from "@/components/ui/spinner"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 
 /** Supabase rate-limits OTP emails to one per 60 s per address by default. */
 const RESEND_SECONDS = 60
@@ -219,8 +220,7 @@ export function SignInPage() {
               <form ref={formRef} onSubmit={onSubmit} noValidate>
                 <FieldGroup>
                   <Field>
-                    <FieldLabel htmlFor="full-name">{t("auth.fullName")}</FieldLabel>
-                    <Input
+                    <FloatingLabelInput label={t("auth.fullName")}
                       id="full-name"
                       autoComplete="name"
                       required
@@ -230,8 +230,7 @@ export function SignInPage() {
                     />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="email">{t("auth.email")}</FieldLabel>
-                    <Input
+                    <FloatingLabelInput label={t("auth.email")}
                       id="email"
                       type="email"
                       autoComplete="username"
@@ -239,13 +238,12 @@ export function SignInPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="doctor@clinic.in"
                     />
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="password">{t("auth.password")}</FieldLabel>
                     <PasswordStrengthInput
                       id="password"
+                      label={t("auth.password")}
                       autoComplete="new-password"
                       minLength={MIN_PASSWORD}
                       required
@@ -254,8 +252,7 @@ export function SignInPage() {
                     />
                   </Field>
                   <Field data-invalid={mismatch || undefined}>
-                    <FieldLabel htmlFor="confirm-password">{t("auth.confirmPassword")}</FieldLabel>
-                    <Input
+                    <FloatingLabelInput label={t("auth.confirmPassword")}
                       id="confirm-password"
                       type="password"
                       autoComplete="new-password"
@@ -276,7 +273,7 @@ export function SignInPage() {
 
                   <Field>
                     <Button type="submit" disabled={!canSubmit}>
-                      {busy && <Loader2 className="animate-spin" />}
+                      {busy && <Spinner size={null} className="text-current" />}
                       {t("auth.createAccount")}
                     </Button>
                     <Button type="button" variant="outline" disabled={busy} onClick={google}>
@@ -334,10 +331,7 @@ export function SignInPage() {
             <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-3" noValidate>
               {!codeMode ? (
                 <>
-                  <label htmlFor="email" className="text-sm font-medium">
-                    {t("auth.email")}
-                  </label>
-                  <Input
+                  <FloatingLabelInput label={t("auth.email")}
                     id="email"
                     type="email"
                     autoComplete="email"
@@ -346,7 +340,6 @@ export function SignInPage() {
                     autoFocus={!passwordMode}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="doctor@clinic.in"
                   />
                 </>
               ) : (
@@ -378,24 +371,20 @@ export function SignInPage() {
 
               {passwordMode && (
                 <>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <label htmlFor="password" className="text-sm font-medium">
-                      {t("auth.password")}
-                    </label>
-                    {mode === "signIn" && (
-                      <button type="button" className="text-xs text-muted-foreground hover:text-foreground hover:underline" onClick={() => go("forgot")}>
-                        {t("auth.forgot")}
-                      </button>
-                    )}
-                  </div>
-                  <Input
+                  <FloatingLabelInput
                     id="password"
+                    label={t("auth.password")}
                     type="password"
                     autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
+                  {mode === "signIn" && (
+                    <button type="button" className="-mt-1 self-end text-xs text-muted-foreground hover:text-foreground hover:underline" onClick={() => go("forgot")}>
+                      {t("auth.forgot")}
+                    </button>
+                  )}
                 </>
               )}
 
@@ -407,7 +396,7 @@ export function SignInPage() {
               )}
 
               <Button type="submit" disabled={!canSubmit}>
-                {busy && <Loader2 className="animate-spin" />}
+                {busy && <Spinner size={null} className="text-current" />}
                 {
                   {
                     signIn: t("auth.verify"),

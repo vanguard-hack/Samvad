@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils"
 import { calendarDigest, loadMonth } from "@/data/appointments-store"
 import { openCalendar } from "@/features/consultations/calendar-focus"
+import { openAudioInput } from "@/features/speech/audio-input"
 import { emitPageAction, runClaimedShortcut, type AssistantAction } from "./assistant-bus"
 import { ConversationRecorder } from "./conversations-api"
 
@@ -176,7 +177,7 @@ export function FloatingAssistant() {
     let mic: MediaStream | null = null
     try {
       // Echo cancellation on, so the spoken reply isn't heard as the next question.
-      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      mic = await openAudioInput() // the microphone chosen in the user menu
       if (signal.aborted) return
       setStream(mic)
       setStartedAt(Date.now())

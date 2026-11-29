@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { listenOnce } from "@/features/speech/listen-once"
+import { openAudioInput } from "@/features/speech/audio-input"
 
 /** Dictation stops on its own after this much silence. */
 const SILENCE_MS = 20000
@@ -44,9 +45,7 @@ export function useChatDictation(callbacks: Callbacks) {
     setListening(true)
     let mic: MediaStream | null = null
     try {
-      mic = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      })
+      mic = await openAudioInput() // the microphone chosen in the user menu
       if (ctrl.signal.aborted) return
       setStream(mic)
       while (!ctrl.signal.aborted) {

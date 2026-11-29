@@ -1,9 +1,10 @@
-import { ArrowDownWideNarrow, ChevronDown, Plus, Search, X } from "lucide-react"
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { ArrowDownWideNarrow, ChevronDown, Plus, X } from "lucide-react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
 
 import { DataTable } from "@/components/data-table/data-table"
+import { useDataTableLabels } from "@/components/data-table/use-data-table-labels"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,7 +14,6 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import { saveIntakeConversation } from "@/features/assistant/conversations-api"
 import { useQueueColumns } from "@/features/patients/columns"
 import { NewPatientDialog, type NewPatientInput } from "@/features/patients/new-patient-dialog"
@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils"
 import type { BookingDraft } from "@/features/consultations/booking-api"
 import type { BookingReturnState } from "@/pages/consultations-page"
 import { Skeleton } from "@/components/ui/skeleton"
+import { toast } from "@/lib/toast"
 
 const SORTS = { urgency: byUrgency, due: byDue, lastEvent: byLastEvent, name: (a: PatientRow, b: PatientRow) => a.full_name.localeCompare(b.full_name) }
 type SortKey = keyof typeof SORTS
@@ -54,7 +55,6 @@ export function PatientsPage() {
   const [patients, setPatients] = useState<PatientRow[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
-  const [updateError, setUpdateError] = useState(false)
   // Consultations → Book → "New patient": after registering, go back to the booking with them selected.
   const location = useLocation()
   const navigate = useNavigate()
@@ -73,6 +73,7 @@ export function PatientsPage() {
 
   const [tab, setTab] = useState<QueueStatus>("needs_action")
   const [query, setQuery] = useState("")
+  const tableLabels = useDataTableLabels()
   const [priority, setPriority] = useState("all")
   const [clinic, setClinic] = useState("all")
   const [sort, setSort] = useState<SortKey>("urgency")
@@ -116,7 +117,6 @@ export function PatientsPage() {
 
   /** Saves a queue edit (status, priority, details). Unsaved patients change in memory only. */
   const save = useCallback(async (p: PatientRow, patch: QueuePatch) => {
-    setUpdateError(false)
     if (isSessionPatient(p.id)) {
       const row = updateSessionPatient(p.id, { ...patch, last_event: eventFor(patch), last_event_at: new Date().toISOString() })
       if (row) replace(row)
@@ -127,12 +127,12 @@ export function PatientsPage() {
       replace(await updatePatientQueue(p.id, patch))
     } catch (err) {
       replace(p)
-      setUpdateError(true)
+      toast.error(t("queue.updateError"))
       throw err
     }
-  }, [])
+  }, [t])
 
-  const columns = useQueueColumns({
+  const { columns, rowActions } = useQueueColumns({
     onUpdate: useCallback((p: PatientRow, patch: QueuePatch) => void save(p, patch).catch(() => {}), [save]),
     onEdit: setEditing,
   })
@@ -188,21 +188,40 @@ export function PatientsPage() {
 
   const clinics = useMemo(() => [...new Set(patients.map((p) => p.clinic).filter((c): c is string => !!c))].sort(), [patients])
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return patients
-      .filter((p) => p.queue_status === tab)
-      .filter((p) => priority === "all" || (p.priority ?? "none") === priority)
-      .filter((p) => clinic === "all" || p.clinic === clinic)
-      .filter(
-        (p) =>
-          !q ||
-          [p.full_name, patientCode(p.patient_number), p.reason ?? "", p.clinic ?? ""].some((v) => v.toLowerCase().includes(q)),
-      )
-      .sort(SORTS[sort])
-  }, [patients, tab, priority, clinic, query, sort])
+  // Status tab, priority and clinic pick the rows; the table searches them (its own search box,
+  // which the voice assistant can also fill) and sorts by its headers.
+  const rows = useMemo(
+    () =>
+      patients
+        .filter((p) => p.queue_status === tab)
+        .filter((p) => priority === "all" || (p.priority ?? "none") === priority)
+        .filter((p) => clinic === "all" || p.clinic === clinic)
+        .sort(SORTS[sort]),
+    [patients, tab, priority, clinic, sort],
+  )
 
-  const filtered = priority !== "all" || clinic !== "all" || query !== ""
+  const filtered = priority !== "all" || clinic !== "all"
+
+  // Fit as many whole rows as the screen has room for (the page stays one screen).
+  const fitRef = useRef<HTMLDivElement>(null)
+  const [pageSize, setPageSize] = useState(6)
+  useLayoutEffect(() => {
+    const el = fitRef.current
+    if (!el) return
+    // The table fills the space; whole rows fit in its scroll area under the header.
+    const fit = () => {
+      const scroll = el.querySelector<HTMLElement>("[data-table-scroll]")
+      const head = el.querySelector<HTMLElement>("thead")
+      const row = el.querySelector<HTMLElement>("tbody tr")
+      if (!scroll || !head || !row || !row.offsetHeight) return
+      const fits = Math.max(3, Math.floor((scroll.clientHeight - head.offsetHeight) / row.offsetHeight))
+      setPageSize((n) => (n === fits ? n : fits))
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [rows, loading])
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-4">
@@ -241,67 +260,71 @@ export function PatientsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-44 flex-1 sm:max-w-64">
-          <Search className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("queue.search")}
-            aria-label={t("queue.search")}
-            className="h-7 ps-8 text-xs"
-          />
-        </div>
-        <FilterPill
-          label={t("queue.priorityLabel")}
-          value={priority}
-          onChange={setPriority}
-          options={[["all", t("queue.all")], ...PRIORITY_OPTIONS.map((o) => [o, t(`queue.priority.${o}`)] as [string, string])]}
-        />
-        <FilterPill
-          label={t("queue.clinic")}
-          value={clinic}
-          onChange={setClinic}
-          options={[["all", t("queue.all")], ...clinics.map((c) => [c, c] as [string, string])]}
-        />
-        <FilterPill
-          icon={<ArrowDownWideNarrow />}
-          label={t("queue.sortBy")}
-          value={sort}
-          onChange={(v) => setSort(v as SortKey)}
-          options={(Object.keys(SORTS) as SortKey[]).map((k) => [k, t(`queue.sort.${k}`)])}
-        />
-        {filtered && (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => {
-              setQuery("")
-              setPriority("all")
-              setClinic("all")
-            }}
-          >
-            <X />
-            {t("queue.clear")}
-          </Button>
-        )}
-      </div>
-
-      {(loadError || updateError) && (
+      {loadError && (
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-          {loadError ? t("patients.loadError") : t("queue.updateError")}
-          {loadError && (
-            <Button variant="outline" size="xs" onClick={() => void load()}>
-              {t("patients.retry")}
-            </Button>
-          )}
+          {t("patients.loadError")}
+          <Button variant="outline" size="xs" onClick={() => void load()}>
+            {t("patients.retry")}
+          </Button>
         </p>
       )}
 
-      {/* Compact queue table: small text, uppercase muted headers. */}
-      <div className="flex min-h-0 flex-1 flex-col [&_table]:text-xs [&_th]:h-8 [&_th]:text-[11px] [&_th]:font-medium [&_th]:tracking-wide [&_th]:text-muted-foreground [&_th]:uppercase">
-        <DataTable columns={columns} data={rows} pageSize="auto" loading={loading && rows.length === 0} />
+      {/* Spectrum UI Data Table: search, sortable headers, pages, and a menu on each row. */}
+      <div ref={fitRef} className="min-h-0 flex-1 overflow-hidden">
+        <DataTable
+          data={rows}
+          columns={columns}
+          rowId={(p) => p.id}
+          rowLabel={(p) => p.full_name}
+          caption={t("queue.title")}
+          searchable
+          searchPlaceholder={t("queue.search")}
+          search={query}
+          onSearchChange={setQuery}
+          searchText={(p) => [p.full_name, patientCode(p.patient_number), p.reason ?? "", p.clinic ?? ""].join(" ")}
+          rowActions={rowActions}
+          pageSize={pageSize}
+          fill
+          loading={loading && rows.length === 0}
+          labels={tableLabels}
+          toolbar={
+            <>
+          <FilterPill
+            label={t("queue.priorityLabel")}
+            value={priority}
+            onChange={setPriority}
+            options={[["all", t("queue.all")], ...PRIORITY_OPTIONS.map((o) => [o, t(`queue.priority.${o}`)] as [string, string])]}
+          />
+          <FilterPill
+            label={t("queue.clinic")}
+            value={clinic}
+            onChange={setClinic}
+            options={[["all", t("queue.all")], ...clinics.map((c) => [c, c] as [string, string])]}
+          />
+          <FilterPill
+            icon={<ArrowDownWideNarrow />}
+            label={t("queue.sortBy")}
+            value={sort}
+            onChange={(v) => setSort(v as SortKey)}
+            options={(Object.keys(SORTS) as SortKey[]).map((k) => [k, t(`queue.sort.${k}`)])}
+          />
+          {filtered && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                setQuery("")
+                setPriority("all")
+                setClinic("all")
+              }}
+            >
+              <X />
+              {t("queue.clear")}
+            </Button>
+          )}
+            </>
+          }
+        />
       </div>
 
       <NewPatientDialog

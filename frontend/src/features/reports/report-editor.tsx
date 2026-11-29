@@ -1,4 +1,4 @@
-import { CheckCircle2, Download, FileUp, Languages, Loader2, Lock, Paperclip, Save, Sparkles, Trash2 } from "lucide-react"
+import { CheckCircle2, Download, FileTextSparkles, FileUp, Languages, Lock, Paperclip, Save, Trash2 } from "lucide-react"
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { motion } from "motion/react"
 import { useTranslation } from "react-i18next"
@@ -6,10 +6,8 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Textarea } from "@/components/ui/textarea"
 import { AppointmentStatusBadge } from "@/features/consultations/columns"
 import { ReportLoader } from "@/features/reports/report-loader"
 import { ReportStatusBadge } from "@/features/reports/report-status-badge"
@@ -36,6 +34,10 @@ import {
 } from "@/features/reports/reports-api"
 import { getLanguage } from "@/i18n/languages"
 import { formatShortDate, formatTimeSlot } from "@/lib/format"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
+import { FloatingLabelTextarea } from "@/components/ui/floating-label-textarea"
 
 type Props = {
   appointment: PatientAppointment
@@ -66,8 +68,6 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
   const [links, setLinks] = useState<string[]>(() => linksOf(report))
   const [notes, setNotes] = useState("")
   const [busy, setBusy] = useState<Busy>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [saved, setSaved] = useState(false)
   const [freezeOpen, setFreezeOpen] = useState(false)
   const [acknowledged, setAcknowledged] = useState(false)
   const [regenOpen, setRegenOpen] = useState(false)
@@ -99,21 +99,25 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
     [history, appointment],
   )
 
-  const run = async (kind: Busy, action: () => Promise<Report | void>) => {
+  // Outcomes are toasts; `working` shows a loading toast while the action runs.
+  const run = async (kind: Busy, action: () => Promise<Report | void>, working?: string) => {
     setBusy(kind)
-    setError(null)
-    setSaved(false)
+    const id = working ? toast.loading(working) : null
     try {
       const next = await action()
       if (next) onChange(next)
+      if (id) toast.dismiss(id)
       return true
     } catch (err) {
-      setError(errorText(err))
+      if (id) toast.update(id, { status: "error", title: errorText(err), duration: 7000 })
+      else toast.error(errorText(err))
       return false
     } finally {
       setBusy(null)
     }
   }
+  // A bilingual report is translated again on every save.
+  const translating = bilingual && nativeLang ? t("report.translation.working", { language: nativeLang.englishName }) : undefined
 
   const edit = () =>
     editReport(appointment.id, {
@@ -126,7 +130,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
     })
 
   const save = async () => {
-    if (await run("save", edit)) setSaved(true)
+    if (await run("save", edit, translating)) toast.success(t("report.saved"))
   }
   const approve = () =>
     run("approve", async () => {
@@ -141,7 +145,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
     await run("generate", () => generateReport(appointment.id, { notes: notes.trim() || undefined, relatedAppointmentIds: links }))
   }
   // Translating is the Samvad agent's job: it follows the saved English. Retry after a failure.
-  const retranslate = () => run("translate", () => translateReport(appointment.id))
+  const retranslate = () => run("translate", () => translateReport(appointment.id), translating)
   // The saved translation of a section, shown read-only under its English text.
   const nativeText = (key: (typeof TRANSLATED)[number]) =>
     nativeLang &&
@@ -158,7 +162,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
 
   const upload = (file: File | undefined) => {
     if (!file) return
-    if (file.size > MAX_FILE_BYTES) return setError(t("report.files.tooLarge"))
+    if (file.size > MAX_FILE_BYTES) return void toast.error(t("report.files.tooLarge"))
     void run("upload", async () => {
       await uploadReportFile(appointment.id, file)
       if (fileInput.current) fileInput.current.value = ""
@@ -172,7 +176,6 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
     })
 
   const set = <K extends keyof ReportContent>(key: K, value: ReportContent[K]) => {
-    setSaved(false)
     setContent((c) => ({ ...c, [key]: value }))
   }
 
@@ -213,7 +216,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
           </span>
           {!frozen && !report?.translation && (
             <Button variant="outline" size="sm" disabled={busy !== null || dirty} onClick={() => void retranslate()}>
-              {busy === "translate" ? <Loader2 className="animate-spin" /> : <Languages />}
+              {busy === "translate" ? <Spinner size={null} className="text-current" /> : <Languages />}
               {t("report.translation.retry", { language: nativeLang.englishName })}
             </Button>
           )}
@@ -223,12 +226,6 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
       {report?.translationError && (
         <p role="alert" className="rounded-sm border border-caution/40 bg-caution-soft px-3 py-2 text-xs text-caution">
           {report.translationError}
-        </p>
-      )}
-      {bilingual && nativeLang && (busy === "save" || busy === "translate") && (
-        <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin" />
-          {t("report.translation.working", { language: nativeLang.englishName })}
         </p>
       )}
 
@@ -260,15 +257,14 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
       <div className="grid gap-3 lg:grid-cols-2">
         {REPORT_SECTIONS.map((s) => (
           <div key={s} className="flex flex-col gap-1">
-            <Label htmlFor={`report-${s}`}>{t(`report.section.${s}`)}</Label>
-            <Textarea
+            <FloatingLabelTextarea
+              label={t(`report.section.${s}`)}
               id={`report-${s}`}
               value={content[s] ?? ""}
               onChange={(e) => set(s, e.target.value)}
               maxLength={SECTION_MAX[s]}
               readOnly={frozen || busy !== null}
               rows={3}
-              placeholder={frozen ? "" : t("report.sectionPlaceholder")}
             />
             {nativeText(s)}
           </div>
@@ -295,8 +291,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
         {content.followUpNeeded && (
           <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
             <div className="flex flex-col gap-1">
-              <Label htmlFor="report-follow-date">{t("report.followUp.date")}</Label>
-              <Input
+              <FloatingLabelInput label={t("report.followUp.date")}
                 id="report-follow-date"
                 type="date"
                 min={appointment.date}
@@ -306,8 +301,8 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
               />
             </div>
             <div className="flex flex-col gap-1">
-              <Label htmlFor="report-follow-notes">{t("report.followUp.instructions")}</Label>
-              <Textarea
+              <FloatingLabelTextarea
+                label={t("report.followUp.instructions")}
                 id="report-follow-notes"
                 rows={2}
                 maxLength={FOLLOW_UP_MAX}
@@ -335,7 +330,6 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
                     checked={links.includes(a.id)}
                     disabled={frozen || busy !== null || (!links.includes(a.id) && links.length >= 10)}
                     onCheckedChange={(on) => {
-                      setSaved(false)
                       setLinks((l) => (on ? [...l, a.id] : l.filter((x) => x !== a.id)))
                     }}
                   />
@@ -361,7 +355,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
                 <button
                   type="button"
                   className="min-w-0 truncate text-start underline-offset-2 hover:underline"
-                  onClick={() => openReportFile(appointment.id, f.id).catch((err) => setError(errorText(err)))}
+                  onClick={() => openReportFile(appointment.id, f.id).catch((err) => toast.error(errorText(err)))}
                 >
                   {f.fileName}
                 </button>
@@ -388,7 +382,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
           <div>
             <input ref={fileInput} type="file" accept={FILE_ACCEPT} className="sr-only" id={`report-file-${appointment.id}`} onChange={(e) => upload(e.target.files?.[0])} />
             <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => fileInput.current?.click()}>
-              {busy === "upload" ? <Loader2 className="animate-spin" /> : <FileUp />}
+              {busy === "upload" ? <Spinner size={null} className="text-current" /> : <FileUp />}
               {t("report.files.add")}
             </Button>
             <span className="ms-2 text-xs text-muted-foreground">{t("report.files.hint")}</span>
@@ -396,16 +390,6 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
         )}
       </fieldset>
 
-      {error && (
-        <p role="alert" className="rounded-sm border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-xs text-danger">
-          {error}
-        </p>
-      )}
-      {saved && !dirty && (
-        <p role="status" className="text-xs text-success">
-          {t("report.saved")}
-        </p>
-      )}
       </motion.div>
       )}
 
@@ -413,25 +397,25 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
       <div className="flex flex-wrap items-center gap-2">
         {!frozen && !cancelled && (
           <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => (report && (hasText || dirty) ? setRegenOpen(true) : void generate())}>
-            {busy === "generate" ? <Loader2 className="animate-spin" /> : <Sparkles />}
+            {busy === "generate" ? <Spinner size={null} className="text-current" /> : <FileTextSparkles />}
             {report ? t("report.regenerate") : t("consultations.dialog.generateReport")}
           </Button>
         )}
         {report && (
           <Button variant="outline" size="sm" disabled={busy !== null || dirty} onClick={() => run("pdf", () => downloadReportPdf(appointment.id))} title={dirty ? t("report.saveFirst") : undefined}>
-            {busy === "pdf" ? <Loader2 className="animate-spin" /> : <Download />}
+            {busy === "pdf" ? <Spinner size={null} className="text-current" /> : <Download />}
             {t("report.downloadPdf")}
           </Button>
         )}
         {!frozen && (
           <div className="ms-auto flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={busy !== null || (!dirty && !!report) || (cancelled && !report)} onClick={save}>
-              {busy === "save" ? <Loader2 className="animate-spin" /> : <Save />}
+              {busy === "save" ? <Spinner size={null} className="text-current" /> : <Save />}
               {t("report.save")}
             </Button>
             {report?.status !== "approved" || dirty ? (
               <Button variant="secondary" size="sm" disabled={busy !== null || !hasText} onClick={() => void approve()}>
-                {busy === "approve" ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
+                {busy === "approve" ? <Spinner size={null} className="text-current" /> : <CheckCircle2 />}
                 {t("report.approve")}
               </Button>
             ) : (
@@ -452,15 +436,14 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
             <DialogDescription>{t("report.regenerateBody")}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="report-notes">{t("report.notes")}</Label>
-            <Textarea id="report-notes" rows={4} maxLength={20000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("report.notesPlaceholder")} />
+            <FloatingLabelTextarea label={t("report.notes")} id="report-notes" rows={4} maxLength={20000} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setRegenOpen(false)}>
               {t("report.cancel")}
             </Button>
             <Button size="sm" onClick={() => void generate()}>
-              <Sparkles />
+              <FileTextSparkles />
               {t("report.regenerate")}
             </Button>
           </DialogFooter>
@@ -479,13 +462,12 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
             <Checkbox checked={acknowledged} onCheckedChange={(on) => setAcknowledged(!!on)} />
             <span className="text-sm">{t("report.freezeAcknowledge")}</span>
           </Label>
-          {error && busy === null && freezeOpen && <p className="text-xs text-danger">{error}</p>}
           <DialogFooter>
             <Button variant="outline" size="sm" onClick={() => setFreezeOpen(false)} disabled={busy === "freeze"}>
               {t("report.cancel")}
             </Button>
             <Button variant="destructive" size="sm" disabled={!acknowledged || busy === "freeze"} onClick={() => void freeze()}>
-              {busy === "freeze" ? <Loader2 className="animate-spin" /> : <Lock />}
+              {busy === "freeze" ? <Spinner size={null} className="text-current" /> : <Lock />}
               {t("report.freezeConfirm")}
             </Button>
           </DialogFooter>

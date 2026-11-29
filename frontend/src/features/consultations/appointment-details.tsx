@@ -1,4 +1,4 @@
-import { Ban, CalendarDays, Loader2, RefreshCw, Video } from "lucide-react"
+import { Ban, CalendarDays, RefreshCw, Video } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -13,6 +13,8 @@ import { getLanguage } from "@/i18n/languages"
 import { api } from "@/lib/api"
 import { formatShortDate, formatTimeSlot } from "@/lib/format"
 import { SkeletonDetails } from "@/components/loading-skeletons"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
 
 type Props = {
   appointmentId: string
@@ -28,7 +30,6 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children }
   const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<SampleAppointment | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -57,13 +58,12 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children }
   const changeStatus = async (status: AppointmentStatus) => {
     if (status === a.status) return
     setSaving(true)
-    setError(null)
     try {
       const next = await changeAppointmentStatus(a.id, status)
       setLoaded(next)
       onChanged?.(next)
     } catch (err) {
-      setError(t("consultations.calendar.statusError", { message: (err as Error).message }))
+      toast.error(t("consultations.calendar.statusError", { message: (err as Error).message }))
     } finally {
       setSaving(false)
     }
@@ -144,16 +144,11 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children }
         </Field>
         {a.status !== "cancelled" && (
           <Button variant="ghost" size="sm" className="text-danger" disabled={saving} onClick={() => setConfirmCancel(true)}>
-            {saving ? <Loader2 className="animate-spin" /> : <Ban />}
+            {saving ? <Spinner size={null} className="text-current" /> : <Ban />}
             {t("consultations.dialog.cancelAppointment")}
           </Button>
         )}
       </div>
-      {error && (
-        <p role="alert" className="rounded-sm border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-xs text-danger">
-          {error}
-        </p>
-      )}
 
       <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
         <DialogContent className="sm:max-w-sm">

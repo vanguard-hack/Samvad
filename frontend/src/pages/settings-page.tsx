@@ -1,10 +1,9 @@
-import { Loader2, RotateCcw, Volume2 } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { RotateCcw } from "lucide-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { LanguageSelect } from "@/features/interpreter/language-select"
 import {
@@ -16,12 +15,12 @@ import {
   SPEEDS,
   useSpeechSettings,
   validCustomPause,
-  VOICES,
   VOLUMES,
   type SpeechSettings,
 } from "@/features/settings/speech-settings"
 import { getLanguage } from "@/i18n/languages"
-import { speak } from "@/lib/api"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
+import { VoicePicker } from "@/features/settings/voice-picker"
 
 type Option = { value: string; label: string }
 
@@ -74,8 +73,10 @@ function CustomPause({ value, onChange }: { value: number; onChange: (seconds: n
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1.5">
-        <Input
+        <FloatingLabelInput
           id="settings-custom-pause"
+          label={t("settings.customPause")}
+          containerClassName="w-36"
           type="number"
           inputMode="decimal"
           min={CUSTOM_PAUSE.min}
@@ -90,11 +91,8 @@ function CustomPause({ value, onChange }: { value: number; onChange: (seconds: n
           // Leaving the box with a bad value shows the last good one again.
           onBlur={() => setText(String(value))}
           aria-invalid={!valid}
-          aria-label={t("settings.customPause")}
           aria-describedby={valid ? undefined : "settings-custom-pause-error"}
-          className="h-7 w-16 rounded-[5px]"
         />
-        <span className="text-xs text-muted-foreground">{t("settings.seconds")}</span>
       </div>
       {!valid && (
         <p id="settings-custom-pause-error" role="alert" className="text-xs text-destructive">
@@ -118,7 +116,6 @@ function Section({ legend, hint, children }: { legend: string; hint: string; chi
   )
 }
 
-const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
 
 /**
  * The few settings a doctor needs to adjust (Sarvam has many more): the doctor's language for the
@@ -128,51 +125,13 @@ const title = (name: string) => name.charAt(0).toUpperCase() + name.slice(1)
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
   const settings = useSpeechSettings()
-  const [sample, setSample] = useState<"idle" | "loading" | "playing" | "error">("idle")
-  const audio = useRef<HTMLAudioElement | null>(null)
-
-  const stopSample = () => {
-    if (audio.current) {
-      audio.current.pause()
-      URL.revokeObjectURL(audio.current.src)
-      audio.current = null
-    }
-  }
-  useEffect(() => stopSample, [])
-
-  const update = (patch: Partial<SpeechSettings>) => {
-    stopSample()
-    setSample("idle")
-    setSpeechSettings(patch)
-  }
-
-  // A short sentence in the interface language, spoken with the current settings.
-  const playSample = async () => {
-    stopSample()
-    setSample("loading")
-    const base = i18n.language.split("-")[0]
-    const language = getLanguage(base).voice ? base : "en"
-    try {
-      const blob = await speak(t("settings.sample"), language)
-      const el = new Audio(URL.createObjectURL(blob))
-      audio.current = el
-      el.onended = () => setSample("idle")
-      await el.play()
-      setSample("playing")
-    } catch {
-      setSample("error")
-    }
-  }
+  const update = (patch: Partial<SpeechSettings>) => setSpeechSettings(patch)
 
   const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[]
   const speeds = keys(SPEEDS).map((k) => ({ value: k, label: t(`settings.speeds.${k}`) }))
   const volumes = keys(VOLUMES).map((k) => ({ value: k, label: t(`settings.volumes.${k}`) }))
   const pauses = [...keys(PAUSES), "custom" as const].map((k) => ({ value: k, label: t(`settings.pauses.${k}`) }))
   const noises = keys(NOISE).map((k) => ({ value: k, label: t(`settings.noises.${k}`) }))
-  const voices: Option[] = VOICES.map((v) => ({
-    value: v,
-    label: v === DEFAULT_SPEECH_SETTINGS.voice ? `${title(v)} (${t("settings.default")})` : title(v),
-  }))
   const isDefault = (Object.keys(DEFAULT_SPEECH_SETTINGS) as (keyof SpeechSettings)[]).every(
     (k) => settings[k] === DEFAULT_SPEECH_SETTINGS[k],
   )
@@ -204,23 +163,9 @@ export function SettingsPage() {
 
       <Section legend={t("settings.voiceSection")} hint={t("settings.voiceSectionHint")}>
         <Setting id="settings-voice" label={t("settings.voice")} hint={t("settings.voiceHint")}>
-          <Choice id="settings-voice" value={settings.voice} options={voices} onChange={(v) => update({ voice: v as SpeechSettings["voice"] })} />
-          <Button
-            variant="outline"
-            size="icon-sm"
-            onClick={() => void playSample()}
-            disabled={sample === "loading"}
-            aria-label={t("settings.playSample")}
-            title={t("settings.playSample")}
-          >
-            {sample === "loading" ? <Loader2 className="animate-spin" /> : <Volume2 />}
-          </Button>
+          {/* ElevenLabs-style picker: search, preview each voice from its orb, pick. */}
+          <VoicePicker id="settings-voice" value={settings.voice} onValueChange={(voice) => update({ voice })} className="w-60" />
         </Setting>
-        {sample === "error" && (
-          <p role="alert" className="-mt-2 text-xs text-destructive">
-            {t("settings.sampleError")}
-          </p>
-        )}
         <Setting id="settings-speed" label={t("settings.speed")} hint={t("settings.speedHint")}>
           <Choice id="settings-speed" value={settings.speed} options={speeds} onChange={(v) => update({ speed: v as SpeechSettings["speed"] })} />
         </Setting>

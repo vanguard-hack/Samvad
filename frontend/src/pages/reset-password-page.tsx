@@ -1,4 +1,3 @@
-import { Loader2 } from "lucide-react"
 import { useEffect, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate } from "react-router"
@@ -9,9 +8,10 @@ import { LogoMark } from "@/components/brand/logo"
 import { FullPageLoader } from "@/components/full-page-loader"
 import { PasswordStrengthInput } from "@/components/reui/password-strength-input"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { passwordMeetsAll } from "@/auth/password-rules"
 import { supabase } from "@/lib/supabase"
+import { Spinner } from "@/components/ui/spinner"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 
 /**
  * Choose a new password. Reached from the reset email (Supabase signs the user in
@@ -59,11 +59,9 @@ export function ResetPasswordPage() {
           <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-3" noValidate>
             {/* Lets password managers save the new password against the right account. */}
             <input type="email" autoComplete="username" value={session.user.email ?? ""} readOnly hidden />
-            <label htmlFor="new-password" className="text-sm font-medium">
-              {t("auth.newPassword")}
-            </label>
             <PasswordStrengthInput
               id="new-password"
+              label={t("auth.newPassword")}
               autoComplete="new-password"
               minLength={MIN_PASSWORD}
               required
@@ -71,10 +69,7 @@ export function ResetPasswordPage() {
               value={password}
               onValueChange={setPassword}
             />
-            <label htmlFor="confirm-password" className="text-sm font-medium">
-              {t("auth.confirmPassword")}
-            </label>
-            <Input
+            <FloatingLabelInput label={t("auth.confirmPassword")}
               id="confirm-password"
               type="password"
               autoComplete="new-password"
@@ -89,7 +84,7 @@ export function ResetPasswordPage() {
               </p>
             )}
             <Button type="submit" disabled={busy || !passwordMeetsAll(password, MIN_PASSWORD) || confirm !== password}>
-              {busy && <Loader2 className="animate-spin" />}
+              {busy && <Spinner size={null} className="text-current" />}
               {t("auth.savePassword")}
             </Button>
           </form>

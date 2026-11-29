@@ -1,12 +1,13 @@
 // Password field with strength meter, after ReUI c-input-23
 // (https://reui.io/components/input/c-input-23). Adapted: lucide icons instead of
-// ReUI's IconPlaceholder, translated text, length rule driven by MIN_PASSWORD.
+// ReUI's IconPlaceholder, translated text, length rule driven by MIN_PASSWORD, and a Spectrum UI
+// floating label (`label`), like every other input.
 import { CheckIcon, EyeIcon, EyeOffIcon, XIcon } from "lucide-react"
-import { useId, useState, type ComponentProps } from "react"
+import { useId, useState, type ComponentProps, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { PASSWORD_RULES } from "@/auth/password-rules"
-import { Input } from "@/components/ui/input"
+import { FloatingInput, FloatingLabel } from "@/components/ui/floating-label-input"
 import { cn } from "cn"
 
 const RULES = PASSWORD_RULES
@@ -17,9 +18,10 @@ type Props = Omit<ComponentProps<"input">, "type" | "value" | "onChange"> & {
   value: string
   onValueChange: (value: string) => void
   minLength: number
+  label: ReactNode
 }
 
-export function PasswordStrengthInput({ value, onValueChange, minLength, id, className, ...props }: Props) {
+export function PasswordStrengthInput({ value, onValueChange, minLength, label: fieldLabel, id, className, ...props }: Props) {
   const { t } = useTranslation()
   const autoId = useId()
   const inputId = id ?? autoId
@@ -33,7 +35,7 @@ export function PasswordStrengthInput({ value, onValueChange, minLength, id, cla
   return (
     <div className="flex flex-col">
       <div className="relative">
-        <Input
+        <FloatingInput
           {...props}
           id={inputId}
           type={visible ? "text" : "password"}
@@ -42,6 +44,7 @@ export function PasswordStrengthInput({ value, onValueChange, minLength, id, cla
           aria-describedby={`${inputId}-strength`}
           className={cn("pe-9", className)}
         />
+        <FloatingLabel htmlFor={inputId}>{fieldLabel}</FloatingLabel>
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}

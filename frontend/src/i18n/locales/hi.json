@@ -16,7 +16,8 @@
     "loading": "लोड हो रहा है…",
     "skipToContent": "मुख्य सामग्री पर जाएँ",
     "phase": "चरण {{n}}",
-    "cancel": "रद्द करें"
+    "cancel": "रद्द करें",
+    "dismiss": "बंद करें"
   },
   "steps": {
     "language": {
@@ -235,10 +236,27 @@
     "back": "मरीज़ों पर लौटें"
   },
   "table": {
-    "noResults": "कोई परिणाम नहीं।",
-    "showing": "{{total}} में से {{from}}–{{to}}",
-    "previous": "पिछला",
-    "next": "अगला"
+    "search": "खोजें",
+    "clearSearch": "खोज साफ़ करें",
+    "filterRows": "पंक्तियाँ छाँटें",
+    "all": "सभी",
+    "actions": "कार्रवाइयाँ",
+    "copy": "कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "clearSelection": "चयन हटाएँ",
+    "pagination": "पेज",
+    "previousPage": "पिछला पेज",
+    "nextPage": "अगला पेज",
+    "loadingRows": "पंक्तियाँ लोड हो रही हैं",
+    "noMatches": "कोई मेल खाती पंक्ति नहीं",
+    "noMatchesHint": "दूसरे शब्दों या फ़िल्टर से खोजें।",
+    "empty": "अभी यहाँ कुछ नहीं है",
+    "emptyHint": "डेटा आने पर पंक्तियाँ यहाँ दिखेंगी।",
+    "clearFilters": "फ़िल्टर हटाएँ",
+    "range": "{{total}} में से {{start}}–{{end}}",
+    "rows_one": "{{count}} पंक्ति",
+    "rows_other": "{{count}} पंक्तियाँ",
+    "selected": "{{count}} चुनी गईं"
   },
   "interpreter": {
     "micHelp": "ब्राउज़र के एड्रेस बार में माइक्रोफ़ोन की अनुमति दें, फिर दोबारा कोशिश करें।",
@@ -274,7 +292,8 @@
     "mic": {
       "denied": "माइक्रोफ़ोन की अनुमति रोकी गई",
       "unsupported": "यह ब्राउज़र माइक्रोफ़ोन का उपयोग नहीं कर सकता",
-      "error": "माइक्रोफ़ोन त्रुटि"
+      "error": "माइक्रोफ़ोन त्रुटि",
+      "noAudio": "कोई आवाज़ शेयर नहीं हुई"
     },
     "sttUnavailable": "ट्रांसक्रिप्शन उपलब्ध नहीं, फिर कोशिश करें",
     "idlePaused": "{{minutes}} मिनट की चुप्पी के बाद रोका गया। जारी रखने के लिए शुरू करें दबाएँ।",
@@ -699,7 +718,8 @@
       "cancel": "रद्द करें",
       "deleteAction": "हटाएँ",
       "show": "चैट इतिहास दिखाएँ",
-      "hide": "चैट इतिहास छिपाएँ"
+      "hide": "चैट इतिहास छिपाएँ",
+      "deleted": "चैट हटा दी गई"
     },
     "copy": "उत्तर कॉपी करें",
     "copied": "कॉपी हो गया",
@@ -876,7 +896,8 @@
       "durationValue": "दिन, हफ़्ते या महीनों की संख्या",
       "route": "कैसे दें",
       "instructions": "निर्देश",
-      "notes": "अतिरिक्त नोट्स"
+      "notes": "अतिरिक्त नोट्स",
+      "durationCount": "संख्या"
     },
     "placeholder": {
       "name": "जैसे Metformin",
@@ -949,7 +970,6 @@
     "voiceHint": "हर भाषा में संवाद इसी आवाज़ में बोलता है।",
     "default": "डिफ़ॉल्ट",
     "sample": "नमस्ते, मैं संवाद हूँ। मैं डॉक्टर और मरीज़ के बीच अनुवाद करता हूँ।",
-    "playSample": "नमूना सुनें",
     "sampleError": "नमूना नहीं चल सका। फिर से कोशिश करें।",
     "speed": "बोलने की गति",
     "speedHint": "संवाद कितनी तेज़ी से बोलता है।",
@@ -988,6 +1008,60 @@
     "micSectionHint": "जब भी संवाद सुनता है: दुभाषिया, असिस्टेंट और वॉइस इनटेक।",
     "customPause": "रुकने का समय सेकंड में",
     "seconds": "सेकंड",
-    "customPauseError": "{{min}} से {{max}} सेकंड के बीच लिखें।"
+    "customPauseError": "{{min}} से {{max}} सेकंड के बीच लिखें।",
+    "searchVoices": "आवाज़ें खोजें…",
+    "noVoice": "कोई आवाज़ नहीं मिली।",
+    "playPreview": "{{name}} सुनें",
+    "stopPreview": "{{name}} रोकें",
+    "gender": {
+      "female": "महिला",
+      "male": "पुरुष"
+    },
+    "voiceStyle": {
+      "confidentBold": "आत्मविश्वासी और दमदार",
+      "modernCrisp": "आधुनिक और साफ़",
+      "deepAuthoritative": "गहरी और प्रभावशाली",
+      "steadyTrustworthy": "स्थिर और भरोसेमंद",
+      "casualRelatable": "सहज और अपनापन भरी",
+      "richMature": "भरपूर और परिपक्व",
+      "clearProfessional": "साफ़ और पेशेवर",
+      "richCinematic": "भरपूर और सिनेमाई",
+      "traditionalNarrative": "पारंपरिक और कथात्मक",
+      "contemporaryStorytelling": "आधुनिक कथावाचक",
+      "warmReassuring": "गर्मजोशी भरी और आश्वस्त करने वाली",
+      "cheerfulUpbeat": "खुशमिज़ाज और जोशीली",
+      "calmComposed": "शांत और संयत",
+      "trustworthyDependable": "भरोसेमंद और विश्वसनीय",
+      "confidentAuthoritative": "आत्मविश्वासी और प्रभावशाली",
+      "versatileAdaptable": "बहुमुखी और लचीली",
+      "youthfulEnergetic": "युवा और ऊर्जावान",
+      "balancedNatural": "संतुलित और स्वाभाविक",
+      "expressiveLively": "भावपूर्ण और जीवंत",
+      "cheerfulEngaging": "खुशमिज़ाज और आकर्षक",
+      "energeticWarm": "ऊर्जावान और गर्मजोशी भरी",
+      "polishedArticulate": "निखरी और स्पष्ट",
+      "gentleSoothing": "कोमल और सुकून देने वाली",
+      "friendlyModern": "मिलनसार और आधुनिक",
+      "sweetMelodious": "मधुर और सुरीली",
+      "pleasantSoothing": "सुखद और सुकून देने वाली",
+      "gracefulArticulate": "शालीन और स्पष्ट",
+      "elegantRefined": "सुरुचिपूर्ण और परिष्कृत",
+      "dramatic": "नाटकीय, रहस्य के लिए"
+    },
+    "defaultVoice": "डिफ़ॉल्ट आवाज़"
+  },
+  "audioInput": {
+    "title": "माइक्रोफ़ोन",
+    "choose": "माइक्रोफ़ोन चुनें",
+    "systemDefault": "सिस्टम डिफ़ॉल्ट",
+    "microphones": "माइक्रोफ़ोन",
+    "unnamed": "माइक्रोफ़ोन {{n}}",
+    "other": "अन्य स्रोत",
+    "deviceAudio": "इस डिवाइस की आवाज़",
+    "deviceAudioHint": "किसी टैब या स्क्रीन की आवाज़, जैसे वीडियो कॉल। ब्राउज़र पूछेगा कि क्या शेयर करना है: उसका ऑडियो विकल्प चालू करें।",
+    "dialogHint": "संवाद कहाँ से सुनता है। इसी डिवाइस पर सहेजा जाता है।",
+    "interpreterOnly": "इस डिवाइस की आवाज़ केवल दुभाषिया इस्तेमाल करता है; असिस्टेंट और वॉइस पंजीकरण हमेशा माइक्रोफ़ोन इस्तेमाल करते हैं।",
+    "lockedHint": "माइक्रोफ़ोन बदलने के लिए सेशन खत्म करें",
+    "noAudioHelp": "फिर से शुरू करें, टैब या स्क्रीन चुनें और उसका ऑडियो विकल्प चालू करें।"
   }
 }

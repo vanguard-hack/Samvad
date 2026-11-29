@@ -1,12 +1,12 @@
 import { useTransform } from "motion/react"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { useMicrophone } from "voice-glow"
 
 import { useLiveTranscription } from "@/features/speech/use-live-transcription"
 import { usePlayback } from "@/features/speech/use-playback"
 import { getLanguage } from "@/i18n/languages"
 import { speak } from "@/lib/api"
 import { quietMs } from "@/features/settings/speech-settings"
+import { useAudioInput, VOICE_CONSTRAINTS } from "@/features/speech/audio-input"
 import { interpret, type Engine } from "./interpreter-api"
 import { attributeSpeaker, otherRole, swappedLanguage, type LanguagePair, type Role } from "./speaker"
 import { useMicLevel } from "./use-mic-level"
@@ -57,7 +57,7 @@ const MAX_WAIT_MS = 15_000
 export const IDLE_MINUTES = 3
 
 /** Clear speech for transcription in a noisy clinic (voice-glow turns these off by default). */
-const MIC_CONSTRAINTS: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+const MIC_CONSTRAINTS: MediaTrackConstraints = VOICE_CONSTRAINTS
 
 /** Resolves once `ready()` is true, or after `maxMs` at the latest. */
 function waitUntil(ready: () => boolean, maxMs: number) {
@@ -81,7 +81,10 @@ function waitUntil(ready: () => boolean, maxMs: number) {
  * The conversation lives in memory only and is gone when the page closes.
  */
 export function useInterpreter(pair: LanguagePair) {
-  const mic = useMicrophone({ constraints: MIC_CONSTRAINTS })
+  // The chosen microphone, or this device's audio (a shared tab/screen); when it ends, so does the session.
+  const endRef = useRef<(reason?: "idle" | "failed") => void>(() => {})
+  const onInputEnded = useCallback(() => endRef.current(), [])
+  const mic = useAudioInput({ constraints: MIC_CONSTRAINTS, allowDeviceAudio: true, onEnded: onInputEnded })
   const playback = usePlayback()
   const [active, setActive] = useState(false)
   const [startedAt, setStartedAt] = useState<number | null>(null)
@@ -245,7 +248,6 @@ export function useInterpreter(pair: LanguagePair) {
     [enqueue, setStatusIf, update],
   )
 
-  const endRef = useRef<(reason?: "idle" | "failed") => void>(() => {})
   const resetIdle = useCallback(() => {
     window.clearTimeout(idleTimer.current)
     idleTimer.current = window.setTimeout(() => endRef.current("idle"), IDLE_MINUTES * 60_000)
@@ -433,7 +435,7 @@ export function useInterpreter(pair: LanguagePair) {
   // The orb follows whoever is talking: the room, or Samvad's own voice.
   const level = useTransform([micLevel, playback.level], ([a, b]: number[]) => Math.max(a, b))
 
-  const micFailed = mic.state === "denied" || mic.state === "unsupported" || mic.state === "error"
+  const micFailed = mic.state === "denied" || mic.state === "unsupported" || mic.state === "error" || mic.state === "noAudio"
   const phase: InterpreterPhase =
     micFailed || transcriptionState === "error"
       ? "error"

@@ -336,6 +336,17 @@
 }
 
 @layer base {
+  /* Floating labels (components/ui/floating-label-input.tsx) sit on the input's border; their fill
+     is the surface behind them, so it must match cards, dialogs and sheets. */
+  [data-slot="card"],
+  .bg-card {
+    --floating-label-bg: var(--card);
+  }
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"],
+  .bg-popover {
+    --floating-label-bg: var(--popover);
+  }
   * {
     @apply border-border outline-ring/50;
   }

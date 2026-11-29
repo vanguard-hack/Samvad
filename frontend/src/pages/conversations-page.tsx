@@ -211,11 +211,6 @@ export function ConversationsPage() {
                         >
                           {m.text}
                         </div>
-                        {m.english && (
-                          <p lang="en" className="max-w-full text-xs text-muted-foreground">
-                            {m.english}
-                          </p>
-                        )}
                         {url && <audio controls preload="none" src={url} className="h-7 w-48" aria-label={t("patientDetail.play")} />}
                         <span className="text-[10px] text-muted-foreground">
                           {mine ? (intake ? t("conversations.patient") : t("conversations.you")) : "Samvad"} · {time(m.created_at)}

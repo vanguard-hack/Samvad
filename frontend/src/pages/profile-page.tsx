@@ -1,12 +1,13 @@
-import { Check, Loader2 } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 
 import { errorKey } from "@/auth/auth-errors"
 import { useAuth } from "@/auth/auth-provider"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { supabase } from "@/lib/supabase"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 
 /** The stored full name, or first + last (Google sometimes only sends those). */
 function initialName(meta: Record<string, unknown>) {
@@ -25,8 +26,6 @@ export function ProfilePage() {
   const start = initialName((user?.user_metadata ?? {}) as Record<string, unknown>)
   const [name, setName] = useState(start)
   const [busy, setBusy] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   const clean = name.trim().replace(/\s+/g, " ")
   const changed = clean !== start
@@ -36,15 +35,13 @@ export function ProfilePage() {
     e.preventDefault()
     if (!supabase) return
     setBusy(true)
-    setError(null)
-    setSaved(false)
     // First/last are derived from the one box (split on the first space).
     const [first = "", ...rest] = clean.split(" ")
     // USER_UPDATED refreshes the session, so the account menu picks the new name up at once.
     const { error } = await supabase.auth.updateUser({ data: { full_name: clean, first_name: first, last_name: rest.join(" ") } })
     setBusy(false)
-    if (error) return setError(t(errorKey(error)))
-    setSaved(true)
+    if (error) return void toast.error(t(errorKey(error)))
+    toast.success(t("profile.saved"))
   }
 
   return (
@@ -55,44 +52,24 @@ export function ProfilePage() {
       </div>
 
       <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-3 rounded-xl border bg-card p-5" noValidate>
-        <label htmlFor="profile-name" className="text-sm font-medium">
-          {t("auth.fullName")}
-        </label>
-        <Input
+        <FloatingLabelInput label={t("auth.fullName")}
           id="profile-name"
           autoComplete="name"
           required
           value={name}
           onChange={(e) => {
             setName(e.target.value)
-            setSaved(false)
           }}
         />
 
-        <label htmlFor="profile-email" className="text-sm font-medium">
-          {t("auth.email")}
-        </label>
-        <Input id="profile-email" type="email" value={user?.email ?? ""} readOnly disabled />
+        <FloatingLabelInput label={t("auth.email")} id="profile-email" type="email" value={user?.email ?? ""} readOnly disabled />
 
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
 
         <div className="flex items-center gap-3">
           <Button type="submit" size="sm" disabled={busy || !valid || !changed}>
-            {busy && <Loader2 className="animate-spin" />}
+            {busy && <Spinner size={null} className="text-current" />}
             {t("profile.save")}
           </Button>
-          <p role="status" aria-live="polite" className="flex items-center gap-1 text-sm text-muted-foreground">
-            {saved && (
-              <>
-                <Check className="size-4 text-primary" aria-hidden="true" />
-                {t("profile.saved")}
-              </>
-            )}
-          </p>
         </div>
       </form>
     </section>

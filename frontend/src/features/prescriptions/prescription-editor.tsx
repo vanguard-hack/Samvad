@@ -1,12 +1,10 @@
-import { ArrowDown, ArrowUp, Eye, FilePlus2, Languages, Loader2, LockOpen, Plus, RefreshCw, Save, Trash2, TriangleAlert } from "lucide-react"
+import { ArrowDown, ArrowUp, Eye, FilePlus2, Languages, LockOpen, Plus, RefreshCw, Save, Trash2, TriangleAlert } from "lucide-react"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
 import { PrescriptionPreview } from "@/features/prescriptions/prescription-preview"
 import { PrescriptionStatusBadge } from "@/features/prescriptions/prescription-status-badge"
 import {
@@ -33,6 +31,10 @@ import { ApiError } from "@/lib/api"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { SkeletonList } from "@/components/loading-skeletons"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
+import { FloatingLabelTextarea } from "@/components/ui/floating-label-textarea"
 
 /** A medicine while it is typed: everything is text, choices may still be empty. */
 interface Row {
@@ -179,10 +181,6 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
   const [form, setForm] = useState<Form>(() => toForm(view))
   const [saved, setSaved] = useState(() => contentOf(toForm(view)))
   const [busy, setBusy] = useState<Busy>(null)
-  const [error, setError] = useState<string | null>(null)
-  // The saved prescription moved on (another tab, or approved there): only reloading helps.
-  const [conflict, setConflict] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
   const [checked, setChecked] = useState(false) // show what is missing after the first try to save
   const [preview, setPreview] = useState(false)
 
@@ -205,16 +203,21 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
     setSaved(contentOf(nextForm))
     onView(next)
   }
-  const run = async (kind: Busy, action: () => Promise<void>) => {
+  // Outcomes are toasts; `working` shows a loading toast while the action runs.
+  const run = async (kind: Busy, action: () => Promise<void>, working?: string) => {
     setBusy(kind)
-    setError(null)
-    setConflict(false)
-    setNotice(null)
+    const id = working ? toast.loading(working) : null
     try {
       await action()
+      if (id) toast.dismiss(id)
     } catch (err) {
-      setError(errorText(err))
-      setConflict(err instanceof ApiError && (err.status === 409 || err.status === 404))
+      // The saved prescription moved on (another tab, or approved there): only reloading helps.
+      const conflict = err instanceof ApiError && (err.status === 409 || err.status === 404)
+      const action = conflict
+        ? { label: t("prescription.reload"), onClick: (shown: { id: string }) => { toast.dismiss(shown.id); onReload() } }
+        : undefined
+      if (id) toast.update(id, { status: "error", title: errorText(err), duration: 7000, action })
+      else toast.error(errorText(err), { action })
     } finally {
       setBusy(null)
     }
@@ -234,34 +237,32 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
   /** False (and the missing fields are marked) when a medicine is not complete. */
   const complete = () => {
     setChecked(true)
-    if (incomplete) {
-      setNotice(null)
-      setConflict(false)
-      setError(t("prescription.incomplete"))
-    }
+    if (incomplete) toast.error(t("prescription.incomplete"))
     return !incomplete
   }
   const save = () => {
     if (!complete()) return
     void run("save", async () => {
       await write()
-      setNotice(t("prescription.saved"))
+      toast.success(t("prescription.saved"))
     })
   }
   const generate = () => {
     if (!complete()) return
-    if (!form.medicines.length) return setError(t("prescription.noMedicines"))
-    void run("generate", async () => {
-      const current = dirty || !p ? await write() : view
-      if (!current.prescription) return
-      accept(await generatePrescription(appointmentId, current.prescription.version))
-      setPreview(true)
-    })
+    if (!form.medicines.length) return void toast.error(t("prescription.noMedicines"))
+    void run(
+      "generate",
+      async () => {
+        const current = dirty || !p ? await write() : view
+        if (!current.prescription) return
+        accept(await generatePrescription(appointmentId, current.prescription.version))
+        setPreview(true)
+      },
+      language ? t("prescription.generating", { language: language.englishName }) : undefined,
+    )
   }
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
-    setNotice(null)
-    if (!conflict) setError(null)
     setForm((f) => ({ ...f, [key]: value }))
   }
   const setMedicine = (key: string, change: Partial<Row>) =>
@@ -344,44 +345,28 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
         )}
       </div>
 
-      <Labelled id="rx-notes" label={t("prescription.doctorNotes")}>
-        <Textarea id="rx-notes" rows={3} maxLength={LIMITS.doctorNotes} value={form.doctorNotes} readOnly={locked} onChange={(e) => set("doctorNotes", e.target.value)} />
+      <div className="flex min-w-0 flex-col gap-1">
+        <FloatingLabelTextarea label={t("prescription.doctorNotes")} id="rx-notes" rows={3} maxLength={LIMITS.doctorNotes} value={form.doctorNotes} readOnly={locked} onChange={(e) => set("doctorNotes", e.target.value)} />
         <Native text={!dirty ? p?.translation?.doctorNotes : null} language={language} />
-      </Labelled>
+      </div>
 
       <fieldset className="grid gap-3 rounded-sm border p-3 sm:grid-cols-[12rem_1fr]">
         <legend className="px-1 text-sm font-medium">{t("report.followUp.title")}</legend>
-        <Labelled id="rx-follow-date" label={t("report.followUp.date")}>
-          <Input id="rx-follow-date" type="date" min={view.appointment.date} value={form.followUpDate} readOnly={locked} disabled={locked} onChange={(e) => set("followUpDate", e.target.value)} />
-        </Labelled>
-        <Labelled id="rx-follow" label={t("report.followUp.instructions")}>
-          <Textarea id="rx-follow" rows={2} maxLength={LIMITS.followUp} value={form.followUpInstructions} readOnly={locked} onChange={(e) => set("followUpInstructions", e.target.value)} />
+        <FloatingLabelInput
+          id="rx-follow-date"
+          label={t("report.followUp.date")}
+          type="date"
+          min={view.appointment.date}
+          value={form.followUpDate}
+          readOnly={locked}
+          disabled={locked}
+          onChange={(e) => set("followUpDate", e.target.value)}
+        />
+        <div className="flex min-w-0 flex-col gap-1">
+          <FloatingLabelTextarea label={t("report.followUp.instructions")} id="rx-follow" rows={2} maxLength={LIMITS.followUp} value={form.followUpInstructions} readOnly={locked} onChange={(e) => set("followUpInstructions", e.target.value)} />
           <Native text={!dirty ? p?.translation?.followUpInstructions : null} language={language} />
-        </Labelled>
-      </fieldset>
-
-      {error && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-sm border border-danger/30 bg-danger-soft px-2.5 py-1.5 text-xs text-danger">
-          <span className="min-w-0 flex-1">{error}</span>
-          {conflict && (
-            <Button variant="outline" size="xs" onClick={onReload}>
-              <RefreshCw />
-              {t("prescription.reload")}
-            </Button>
-          )}
         </div>
-      )}
-      {notice && !dirty && (
-        <p role="status" className="text-xs text-success">
-          {notice}
-        </p>
-      )}
-      {busy === "generate" && language && (
-        <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin" />
-          {t("prescription.generating", { language: language.englishName })}
-        </p>
-      )}
+      </fieldset>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {(approved || ready) && (
@@ -397,18 +382,18 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
             disabled={busy !== null}
             onClick={() => void run("reopen", async () => accept(await reopenPrescription(appointmentId, p.version)))}
           >
-            {busy === "reopen" ? <Loader2 className="animate-spin" /> : <LockOpen />}
+            {busy === "reopen" ? <Spinner size={null} className="text-current" /> : <LockOpen />}
             {t("prescription.reopen")}
           </Button>
         )}
         {!approved && !cancelled && (
           <>
             <Button variant="outline" size="sm" disabled={busy !== null || (!!p && !dirty)} onClick={save}>
-              {busy === "save" ? <Loader2 className="animate-spin" /> : <Save />}
+              {busy === "save" ? <Spinner size={null} className="text-current" /> : <Save />}
               {t("prescription.save")}
             </Button>
             <Button size="sm" disabled={busy !== null} onClick={generate}>
-              {busy === "generate" ? <Loader2 className="animate-spin" /> : <FilePlus2 />}
+              {busy === "generate" ? <Spinner size={null} className="text-current" /> : <FilePlus2 />}
               {t(language ? "prescription.generate" : "prescription.generateEnglish")}
             </Button>
           </>
@@ -444,16 +429,25 @@ type MedicineCardProps = {
 function MedicineCard({ row: m, number, count, locked, bad, translation, language, onChange, onMove, onRemove }: MedicineCardProps) {
   const { t } = useTranslation()
   const id = (name: string) => `rx-${m.key}-${name}`
-  const input = (name: "name" | "dosage" | "frequencyOther" | "routeOther", max: number) => (
-    <Input
+  // Floating-label inputs; the "other" boxes under a dropdown use their hint as the label.
+  const input = (name: "name" | "dosage" | "frequencyOther" | "routeOther", max: number, floating: ReactNode = t(`prescription.placeholder.${name}`)) => (
+    <FloatingLabelInput
       id={id(name)}
+      label={floating}
       value={m[name]}
       maxLength={max}
       readOnly={locked}
       aria-invalid={bad.includes(name) || undefined}
-      placeholder={t(`prescription.placeholder.${name}`)}
       onChange={(e) => onChange({ [name]: e.target.value })}
     />
+  )
+  const required = (text: string) => (
+    <>
+      {text}
+      <span aria-hidden="true" className="text-danger">
+        *
+      </span>
+    </>
   )
   const choice = (name: "frequency" | "durationUnit" | "route", options: readonly string[], group: string) => (
     <Select
@@ -495,12 +489,8 @@ function MedicineCard({ row: m, number, count, locked, bad, translation, languag
         )}
       </div>
       <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-        <Labelled id={id("name")} label={label("name")} required>
-          {input("name", LIMITS.name)}
-        </Labelled>
-        <Labelled id={id("dosage")} label={label("dosage")} required>
-          {input("dosage", LIMITS.dosage)}
-        </Labelled>
+        {input("name", LIMITS.name, required(label("name")))}
+        {input("dosage", LIMITS.dosage, required(label("dosage")))}
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Labelled id={id("frequency")} label={label("frequency")} required>
@@ -511,15 +501,16 @@ function MedicineCard({ row: m, number, count, locked, bad, translation, languag
         <Labelled id={id("durationUnit")} label={label("duration")} required>
           <div className="flex gap-2">
             {isCounted(m.durationUnit) && (
-              <Input
+              <FloatingLabelInput
+                id={id("durationValue")}
+                label={label("durationCount")}
+                containerClassName="w-24 shrink-0"
                 type="number"
                 min={1}
                 max={365}
                 step={1}
-                className="w-20"
                 value={m.durationValue}
                 readOnly={locked}
-                aria-label={label("durationValue")}
                 aria-invalid={bad.includes("durationValue") || undefined}
                 onChange={(e) => onChange({ durationValue: e.target.value })}
               />
@@ -535,10 +526,10 @@ function MedicineCard({ row: m, number, count, locked, bad, translation, languag
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {(["instructions", "notes"] as const).map((name) => (
-          <Labelled key={name} id={id(name)} label={label(name)}>
-            <Textarea id={id(name)} rows={2} maxLength={LIMITS[name]} value={m[name]} readOnly={locked} onChange={(e) => onChange({ [name]: e.target.value })} />
+          <div key={name} className="flex min-w-0 flex-col gap-1">
+            <FloatingLabelTextarea label={label(name)} id={id(name)} rows={2} maxLength={LIMITS[name]} value={m[name]} readOnly={locked} onChange={(e) => onChange({ [name]: e.target.value })} />
             <Native text={translation?.[name]} language={language} />
-          </Labelled>
+          </div>
         ))}
       </div>
     </section>

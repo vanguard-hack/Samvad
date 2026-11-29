@@ -1,4 +1,4 @@
-import { Loader2, MessageSquare, PanelLeftClose, Trash2 } from "lucide-react"
+import { MessageSquare, PanelLeftClose, Trash2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -9,6 +9,8 @@ import { deleteChat, listChats, type AgentChatSummary } from "@/features/assista
 import { formatClock, formatWeekdayDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { SkeletonList } from "@/components/loading-skeletons"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
 
 type Props = {
   /** The chat on screen, highlighted in the list. */
@@ -44,7 +46,6 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onHid
   // The chat waiting for the doctor to confirm its deletion, and that request's state.
   const [toDelete, setToDelete] = useState<AgentChatSummary | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const load = useCallback(async (before: string | null, signal?: AbortSignal) => {
     setLoading(true)
@@ -94,22 +95,20 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onHid
     }))
   }, [chats, lang, t])
 
-  const askDelete = (chat: AgentChatSummary) => {
-    setDeleteError(null)
-    setToDelete(chat)
-  }
+  const askDelete = (chat: AgentChatSummary) => setToDelete(chat)
 
   const confirmDelete = async () => {
     if (!toDelete) return
     setDeleting(true)
-    setDeleteError(null)
     try {
       await deleteChat(toDelete.id)
       setChats((list) => list.filter((c) => c.id !== toDelete.id))
       onDeleted(toDelete.id)
       setToDelete(null)
+      toast.success(t("assistant.history.deleted"))
     } catch (err) {
-      setDeleteError((err as Error).message) // keep the dialog open, with the reason
+      // The dialog stays open so the doctor can try again.
+      toast.error(t("assistant.history.deleteError", { message: (err as Error).message }))
     } finally {
       setDeleting(false)
     }
@@ -185,7 +184,7 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onHid
 
         {nextBefore && (
           <Button variant="ghost" size="sm" className="w-full" disabled={loading} onClick={() => void load(nextBefore)}>
-            {loading ? <Loader2 className="animate-spin" /> : t("assistant.history.more")}
+            {loading ? <Spinner size={null} className="text-current" /> : t("assistant.history.more")}
           </Button>
         )}
       </div>
@@ -196,17 +195,12 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onHid
             <DialogTitle>{t("assistant.history.deleteTitle")}</DialogTitle>
             <DialogDescription>{t("assistant.history.deleteBody", { title: toDelete?.title ?? "" })}</DialogDescription>
           </DialogHeader>
-          {deleteError && (
-            <p role="alert" className="rounded-sm bg-danger-soft px-3 py-2 text-sm text-danger">
-              {t("assistant.history.deleteError", { message: deleteError })}
-            </p>
-          )}
           <DialogFooter>
             <Button variant="outline" disabled={deleting} onClick={() => setToDelete(null)}>
               {t("assistant.history.cancel")}
             </Button>
             <Button variant="destructive" disabled={deleting} onClick={() => void confirmDelete()} autoFocus>
-              {deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              {deleting ? <Spinner size={null} className="text-current" /> : <Trash2 />}
               {t("assistant.history.deleteAction")}
             </Button>
           </DialogFooter>

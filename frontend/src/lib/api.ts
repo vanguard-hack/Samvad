@@ -62,11 +62,18 @@ export function fromSarvamCode(code: string | null | undefined): string | null {
  * Speaks text in the voice, speed and volume chosen in Settings. Returns WAV audio. `preprocess`
  * has Sarvam normalise English words and numbers before speaking (the interpreter turns it on).
  */
-export async function speak(text: string, language: string, { preprocess = false }: { preprocess?: boolean } = {}): Promise<Blob> {
+export async function speak(
+  text: string,
+  language: string,
+  { preprocess = false, speaker, signal }: { preprocess?: boolean; speaker?: string; signal?: AbortSignal } = {},
+): Promise<Blob> {
+  // `speaker` previews another voice (Settings); speed and volume still come from Settings.
+  const voice = voiceParams()
   const res = await api("/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, language, preprocess, ...voiceParams() }),
+    body: JSON.stringify({ text, language, preprocess, ...voice, ...(speaker ? { speaker } : {}) }),
+    signal,
   })
   return res.blob()
 }

@@ -1,4 +1,5 @@
-import { KeyRound, Settings, UserRound } from "lucide-react"
+import { KeyRound, Mic, Settings, UserRound } from "lucide-react"
+import { useState } from "react"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -7,6 +8,7 @@ import { useAuth } from "@/auth/auth-provider"
 import { displayName } from "@/auth/display-name"
 import { UserMenu, type ThemePreference } from "@/components/arc/user-menu/user-menu"
 import { useTheme } from "@/components/theme-provider"
+import { AudioInputDialog } from "@/features/speech/audio-input-menu"
 
 /** uiarc User menu at the sidebar bottom: account links, theme, sign out. Bottom sheet on phones. */
 export function AccountMenu({ showName = false, className }: { showName?: boolean; className?: string }) {
@@ -14,6 +16,7 @@ export function AccountMenu({ showName = false, className }: { showName?: boolea
   const { user, isLoaded, signOut } = useAuth()
   const { theme, setTheme } = useTheme()
   const navigate = useNavigate()
+  const [audioOpen, setAudioOpen] = useState(false)
 
   if (!isLoaded || !user) return <span aria-hidden="true" className="size-10 shrink-0 animate-pulse rounded-full bg-muted" />
 
@@ -30,6 +33,7 @@ export function AccountMenu({ showName = false, className }: { showName?: boolea
   }
 
   return (
+    <>
     <UserMenu
       user={{ name, email }}
       showName={showName}
@@ -40,6 +44,7 @@ export function AccountMenu({ showName = false, className }: { showName?: boolea
       items={[
         { label: t("nav.settings"), icon: <Settings size={16} />, onSelect: () => navigate("/settings") },
         { label: t("nav.profile"), icon: <UserRound size={16} />, onSelect: () => navigate("/profile") },
+        { label: t("audioInput.title"), icon: <Mic size={16} />, onSelect: () => setAudioOpen(true) },
         { label: t("auth.changePassword"), icon: <KeyRound size={16} />, onSelect: () => navigate("/reset-password") },
       ]}
       onSignOut={() => signOut().then(() => navigate("/sign-in", { replace: true }))}
@@ -53,5 +58,8 @@ export function AccountMenu({ showName = false, className }: { showName?: boolea
         accountMenu: t("auth.account"),
       }}
     />
+    {/* Same choice as the interpreter's microphone menu. */}
+    <AudioInputDialog open={audioOpen} onOpenChange={setAudioOpen} />
+    </>
   )
 }

@@ -6,6 +6,7 @@ import { listenOnce } from "@/features/speech/listen-once"
 import { usePlayback } from "@/features/speech/use-playback"
 import { api } from "@/lib/api"
 import { voiceParams } from "@/features/settings/speech-settings"
+import { openAudioInput } from "@/features/speech/audio-input"
 
 /** The form fields Samvad asks about, in order, and the wizard step each lives on. */
 export const INTAKE_FIELDS = [
@@ -159,9 +160,7 @@ export function useVoiceIntake(callbacks: Callbacks) {
       const hear = async (turnField: string) => {
         setPartial("")
         setPhase("listening")
-        const mic = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        })
+        const mic = await openAudioInput() // the microphone chosen in the user menu
         try {
           check()
           setStream(mic)

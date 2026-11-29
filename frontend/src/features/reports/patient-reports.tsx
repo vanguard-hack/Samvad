@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileText, History, RefreshCw, Search, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, FileText, History, RefreshCw, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
@@ -6,7 +6,6 @@ import { useSearchParams } from "react-router"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { AppointmentDetails, Row } from "@/features/consultations/appointment-details"
 import { AppointmentStatusBadge } from "@/features/consultations/columns"
@@ -18,6 +17,7 @@ import { ReportStatusBadge } from "@/features/reports/report-status-badge"
 import { errorText, getPatientHistory, getReport, type PatientAppointment, type Report } from "@/features/reports/reports-api"
 import { formatShortDate, formatTimeSlot } from "@/lib/format"
 import { SkeletonList, SkeletonText } from "@/components/loading-skeletons"
+import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 
 const PAGE_SIZE = 10
 
@@ -101,27 +101,26 @@ export function PatientReports({ patientId }: { patientId: string }) {
         </div>
         {history && history.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute start-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value)
-                  setPage(0)
-                }}
-                placeholder={t("patientHistory.search")}
-                aria-label={t("patientHistory.search")}
-                className="w-44 ps-7"
-              />
-            </div>
-            <Input
+            <FloatingLabelInput
+              id="history-search"
+              label={t("patientHistory.search")}
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setPage(0)
+              }}
+              className="w-44"
+            />
+            <FloatingLabelInput
+              id="history-date"
+              label={t("patientHistory.filterDate")}
               type="date"
               value={date}
               onChange={(e) => {
                 setDate(e.target.value)
                 setPage(0)
               }}
-              aria-label={t("patientHistory.filterDate")}
               className="w-auto"
             />
             {filtering && (

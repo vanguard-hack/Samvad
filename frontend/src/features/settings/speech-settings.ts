@@ -37,6 +37,9 @@ export type SpeechSettings = {
   /** Seconds, used when `pause` is "custom". */
   customPause: number
   noise: keyof typeof NOISE
+  /** Where Samvad listens: "" = the system default microphone, a microphone's deviceId, or
+   *  "device-audio" = this device's own audio (interpreter only; see features/speech/audio-input). */
+  inputDevice: string
 }
 
 export const DEFAULT_SPEECH_SETTINGS: SpeechSettings = {
@@ -47,6 +50,7 @@ export const DEFAULT_SPEECH_SETTINGS: SpeechSettings = {
   pause: "normal",
   customPause: CUSTOM_PAUSE.fallback,
   noise: "normal",
+  inputDevice: "",
 }
 
 const KEY = "samvad.speechSettings"
@@ -91,6 +95,7 @@ function read(): SpeechSettings {
     pause: pick(saved.pause, [...Object.keys(PAUSES), "custom"] as SpeechSettings["pause"][], d.pause),
     customPause: validCustomPause(saved.customPause) ?? d.customPause,
     noise: pick(saved.noise, Object.keys(NOISE) as SpeechSettings["noise"][], d.noise),
+    inputDevice: typeof saved.inputDevice === "string" && saved.inputDevice.length <= 256 ? saved.inputDevice : d.inputDevice,
   }
   cache = { raw, value }
   return value
