@@ -7,7 +7,7 @@ import json
 import logging
 
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
-from sarvamai import RealtimeAudioInput, RealtimeEnd
+from sarvamai import RealtimeAudioInput, RealtimeConfigUpdate, RealtimeEnd
 
 from app.core import languages
 from app.core.sarvam import sarvam, settings
@@ -26,6 +26,7 @@ async def run_live_transcription(ws: WebSocket) -> None:
     2. server → {"type": "ready"}
     3. client → binary frames: 16 kHz mono 16-bit little-endian PCM, ~100 ms each
        server → {"type": "partial"|"final", "text", "language"} and {"type": "speech_start"|"speech_end"}
+       ("final" also carries "confidence": how sure Sarvam is of the detected language, with "auto")
     4. client → {"type": "end"}; server flushes the last transcript, then {"type": "closed"}
     Errors: {"type": "error", "message"} then close.
     """
@@ -52,10 +53,14 @@ async def run_live_transcription(ws: WebSocket) -> None:
         return await fail("Too many live sessions, try again shortly", 4429)
 
     mode = first.get("mode") if first.get("mode") in ("transcribe", "codemix") else "transcribe"
+    language_code = languages.stt_stream_code(first.get("language"))
+    # With "auto", Sarvam's detected language is sticky: it re-detects after each utterance only
+    # when re-armed. The next speaker may use another language (the interpreter), so re-arm.
+    rearm = language_code == "auto"
     async with _streams:
         try:
             async with sarvam().speech_to_text_realtime_streaming.connect(
-                language_code=languages.stt_stream_code(first.get("language")),
+                language_code=language_code,
                 model=settings.stt_model,
                 mode=mode,
                 stream_type="fast",
@@ -63,6 +68,7 @@ async def run_live_transcription(ws: WebSocket) -> None:
                 sample_rate="16000",
             ) as upstream:
                 await ws.send_json({"type": "ready"})
+                ending = asyncio.Event()
 
                 async def pump_audio() -> None:
                     while True:
@@ -77,16 +83,27 @@ async def run_live_transcription(ws: WebSocket) -> None:
                                     RealtimeAudioInput(audio=base64.b64encode(chunk[i : i + 16000]).decode())
                                 )
                         elif msg.get("text") and json.loads(msg["text"]).get("type") == "end":
+                            ending.set()
                             await upstream.send_realtime_end(RealtimeEnd())
                             return
 
                 async def pump_results() -> None:
                     async for m in upstream:
                         event = getattr(m, "event", None)
-                        if event in ("transcript.partial", "transcript.final"):
+                        if event == "transcript.partial":
+                            await ws.send_json({"type": "partial", "text": m.text, "language": getattr(m, "language", None)})
+                        elif event == "transcript.final":
                             await ws.send_json(
-                                {"type": event.split(".")[1], "text": m.text, "language": getattr(m, "language", None)}
+                                {
+                                    "type": "final",
+                                    "text": m.text,
+                                    "language": getattr(m, "language", None),
+                                    "confidence": getattr(m, "language_confidence", None),
+                                }
                             )
+                            if rearm and not ending.is_set():
+                                with contextlib.suppress(Exception):
+                                    await upstream.send_realtime_config_update(RealtimeConfigUpdate(language_code="auto"))
                         elif event == "vad.speech_start":
                             await ws.send_json({"type": "speech_start"})
                         elif event == "vad.speech_end":

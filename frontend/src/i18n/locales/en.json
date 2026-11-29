@@ -246,27 +246,55 @@
     "next": "Next"
   },
   "interpreter": {
-    "privacy": "Speech is sent to Sarvam AI to transcribe and speak. Nothing is stored.",
+    "privacy": "Speech is sent to Sarvam AI to transcribe and speak, and to Claude to translate. Nothing is stored: the chat is gone when you leave this page.",
     "micHelp": "Allow microphone access in your browser’s address bar, then try again.",
-    "status": {
+    "doctorSpeaks": "Doctor speaks",
+    "patientSpeaks": "Patient speaks",
+    "choose": "Choose language",
+    "textOnly": "text only",
+    "sameLanguage": "Choose two different languages.",
+    "textOnlyPatient": "No voice for {{language}} yet: the patient reads Samvad’s translations on screen.",
+    "textOnlyDoctor": "No voice for {{language}} yet: the doctor reads Samvad’s translations on screen.",
+    "heardAs": "Samvad hears {{language}} through its {{via}} speech recognition: check the words on screen.",
+    "soundAlike": "Samvad may not tell {{a}} and {{b}} apart by ear: check who spoke on each message.",
+    "start": "Start",
+    "end": "End",
+    "stopVoice": "Stop voice",
+    "clear": "Clear chat",
+    "doctor": "Doctor",
+    "patient": "Patient",
+    "emptyTitle": "Live interpreter",
+    "emptyBody": "Choose both languages and press Start. Samvad listens to you both, says each sentence aloud in the other person’s language and shows the conversation here.",
+    "phase": {
       "idle": "Ready",
-      "connecting": "Connecting to microphone…",
+      "pick": "Choose both languages to start",
+      "connecting": "Connecting…",
       "listening": "Listening",
+      "translating": "Translating…",
+      "speaking": "Speaking…"
+    },
+    "hint": {
+      "listening": "Take turns. Samvad tells you apart by the language you speak.",
+      "speaking": "Samvad doesn’t listen while it speaks. Stop voice to talk now."
+    },
+    "mic": {
       "denied": "Microphone access was blocked",
       "unsupported": "This browser can’t use a microphone",
-      "error": "Microphone error",
-      "finishing": "Finishing transcript…"
-    },
-    "note": {
-      "record": "Start recording",
-      "send": "Finish recording",
-      "discard": "Discard recording",
-      "recording": "Recording",
-      "sent": "Recording finished"
+      "error": "Microphone error"
     },
     "sttUnavailable": "Transcription unavailable, try again",
-    "readAloud": "Read aloud",
-    "stopSpeaking": "Stop",
+    "idlePaused": "Paused after {{minutes}} minutes of silence. Press Start to continue.",
+    "translating": "Translating…",
+    "translateError": "Couldn’t translate.",
+    "retry": "Retry",
+    "play": "Play translation",
+    "stop": "Stop",
+    "notPlayed": "not played",
+    "swap": "Wrong speaker? Swap",
+    "checkSpeaker": "Check speaker",
+    "checkSpeakerHint": "Samvad wasn’t sure who said this. Swap it if it’s wrong.",
+    "basic": "Check",
+    "basicHint": "Translated by the backup service. Check it before relying on it.",
     "ttsError": "Couldn’t play the voice. Try again."
   },
   "auth": {
