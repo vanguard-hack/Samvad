@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Build the PDF report fonts in app/assets/fonts from the frontend's Noto Sans packages.
+"""Build the PDF report fonts in app/assets/fonts from the frontend's font packages.
 
-The consultation report PDF prints English, Hindi, Kannada and Tamil. fpdf2 needs
+The consultation report PDF prints English, Hindi, Kannada and Tamil, and names in other
+Indian scripts. fpdf2 needs
 static TrueType fonts, while the frontend ships variable WOFF2 subsets
 (@fontsource-variable/noto-sans-*). This script instances them at regular (400)
 and bold (700) weight and saves them as TTF. Run it again only to update the
@@ -10,7 +11,7 @@ fonts; the generated files are committed.
     pip install fonttools brotli
     python scripts/build_report_fonts.py
 
-Noto Sans is licensed under the SIL Open Font License 1.1 (see app/assets/fonts/OFL.txt).
+Noto Sans and Inter are licensed under the SIL Open Font License 1.1 (OFL.txt, OFL-Inter.txt).
 """
 
 import shutil
@@ -29,6 +30,16 @@ FONTS = {
     "NotoSans-Devanagari": ("noto-sans-devanagari", "noto-sans-devanagari-devanagari-wght-normal.woff2"),
     "NotoSans-Kannada": ("noto-sans-kannada", "noto-sans-kannada-kannada-wght-normal.woff2"),
     "NotoSans-Tamil": ("noto-sans-tamil", "noto-sans-tamil-tamil-wght-normal.woff2"),
+    "NotoSans-Bengali": ("noto-sans-bengali", "noto-sans-bengali-bengali-wght-normal.woff2"),
+    "NotoSans-Gujarati": ("noto-sans-gujarati", "noto-sans-gujarati-gujarati-wght-normal.woff2"),
+    "NotoSans-Gurmukhi": ("noto-sans-gurmukhi", "noto-sans-gurmukhi-gurmukhi-wght-normal.woff2"),
+    "NotoSans-Malayalam": ("noto-sans-malayalam", "noto-sans-malayalam-malayalam-wght-normal.woff2"),
+    "NotoSans-Oriya": ("noto-sans-oriya", "noto-sans-oriya-oriya-wght-normal.woff2"),
+    "NotoSans-Telugu": ("noto-sans-telugu", "noto-sans-telugu-telugu-wght-normal.woff2"),
+    # Clinical symbols (½, µ, ±, ²), accented and Greek letters the Noto subsets leave out.
+    "Inter-Symbols": ("inter", "inter-latin-wght-normal.woff2"),
+    "Inter-LatinExt": ("inter", "inter-latin-ext-wght-normal.woff2"),
+    "Inter-Greek": ("inter", "inter-greek-wght-normal.woff2"),
 }
 WEIGHTS = {"Regular": 400, "Bold": 700}
 
@@ -44,6 +55,7 @@ def main() -> None:
             static.save(target)
             print(f"{target.relative_to(BACKEND)}  {target.stat().st_size // 1024} KB")
     shutil.copy(SOURCE / "noto-sans-devanagari" / "LICENSE", OUT / "OFL.txt")
+    shutil.copy(SOURCE / "inter" / "LICENSE", OUT / "OFL-Inter.txt")
 
 
 if __name__ == "__main__":

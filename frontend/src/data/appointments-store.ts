@@ -109,23 +109,20 @@ export function mergeAppointments(incoming: SampleAppointment[]) {
   update({ appointments: [...state.appointments.filter((a) => !ids.has(a.id)), ...incoming].sort(byStart) })
 }
 
-/** Change a status right away, save it, and put it back if saving fails. Rejects with the server's message. */
-export async function setAppointmentStatus(id: string, status: AppointmentStatus) {
-  const before = state.appointments.find((a) => a.id === id)
-  if (!before || before.status === status) return
-  const apply = (next: SampleAppointment) => update({ appointments: state.appointments.map((a) => (a.id === id ? next : a)) })
-  apply({ ...before, status })
-  try {
-    const res = await api(`/appointments/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    })
-    apply((await res.json()) as SampleAppointment)
-  } catch (err) {
-    apply(before)
-    throw new Error(errorMessage(err))
-  }
+/**
+ * Save a status and return the appointment as the server now has it; pages that show it are
+ * updated. Works for appointments that are not loaded here (e.g. from a patient's history).
+ * Rejects with the server's message.
+ */
+export async function changeAppointmentStatus(id: string, status: AppointmentStatus): Promise<SampleAppointment> {
+  const res = await api(`/appointments/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  })
+  const next = (await res.json()) as SampleAppointment
+  if (state.appointments.some((a) => a.id === id)) mergeAppointments([next])
+  return next
 }
 
 /** The calendar as the voice assistant reads it: one line of facts per appointment. */

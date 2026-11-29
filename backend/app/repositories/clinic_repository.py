@@ -25,6 +25,12 @@ class DoctorRepository(SupabaseTable):
     async def list_active(self) -> list[dict[str, Any]]:
         return await self._request("GET", params={"active": "is.true", "select": DOCTOR_COLUMNS, "order": "name"}) or []
 
+    async def credentials(self, code: str) -> dict[str, Any] | None:
+        """What is printed on a prescription; kept for doctors who have since left."""
+        columns = f"{DOCTOR_COLUMNS},qualifications,registration_number"
+        rows = await self._request("GET", params={"code": f"eq.{code}", "select": columns})
+        return rows[0] if rows else None
+
     async def get(self, code: str) -> dict[str, Any] | None:
         rows = await self._request("GET", params={"code": f"eq.{code}", "active": "is.true", "select": DOCTOR_COLUMNS})
         return rows[0] if rows else None

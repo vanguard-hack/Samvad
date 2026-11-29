@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.endpoints import appointments, assistant, health, intake, reports, samvad_agent, stt, translate, tts
+from app.api.endpoints import appointments, assistant, health, intake, prescriptions, reports, samvad_agent, stt, translate, tts
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(intake.router, prefix="/intake")
@@ -14,3 +14,4 @@ api_router.include_router(tts.router)
 api_router.include_router(translate.router)
 api_router.include_router(appointments.router)
 api_router.include_router(reports.router)
+api_router.include_router(prescriptions.router)

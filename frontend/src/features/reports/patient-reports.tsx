@@ -7,7 +7,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
+import { AppointmentDetails, Row } from "@/features/consultations/appointment-details"
 import { AppointmentStatusBadge } from "@/features/consultations/columns"
+import { DiscardDialog } from "@/features/consultations/discard-dialog"
+import { PrescriptionEditor } from "@/features/prescriptions/prescription-editor"
+import { PrescriptionStatusBadge } from "@/features/prescriptions/prescription-status-badge"
 import { ReportEditor } from "@/features/reports/report-editor"
 import { ReportStatusBadge } from "@/features/reports/report-status-badge"
 import { errorText, getPatientHistory, getReport, type PatientAppointment, type Report } from "@/features/reports/reports-api"
@@ -18,8 +23,9 @@ const PAGE_SIZE = 10
 /**
  * The patient's history: every appointment with this doctor, newest first, 10 per page, with
  * search by appointment id and a date filter. Each row shows its report's state (not
- * generated, draft, approved, frozen); clicking it opens that consultation report in a
- * dialog. ?report=APT-#### (from Generate report on the Consultations page) opens it directly.
+ * generated, draft, approved, frozen) and prescription; clicking it opens that appointment in a
+ * dialog: its details and status, report and prescription. ?report=APT-####&tab=report (from
+ * Generate report on the Consultations page) opens it directly.
  */
 export function PatientReports({ patientId }: { patientId: string }) {
   const { t, i18n } = useTranslation()
@@ -58,11 +64,18 @@ export function PatientReports({ patientId }: { patientId: string }) {
   // The open report lives in the URL, so a link (or a reload) reopens it.
   const openId = params.get("report")
   const opened = history?.find((a) => a.id === openId) ?? null
-  const setOpen = (id: string | null) => {
+  const tab = ["report", "prescription"].includes(params.get("tab") ?? "") ? params.get("tab")! : "details"
+  const setOpen = (id: string | null, nextTab = "details") => {
     if (id) params.set("report", id)
     else params.delete("report")
+    if (id && nextTab !== "details") params.set("tab", nextTab)
+    else params.delete("tab")
     setParams(params, { replace: true })
   }
+  const [dirty, setDirty] = useState(false)
+  const [confirmClose, setConfirmClose] = useState(false)
+  const update = (id: string, change: Partial<PatientAppointment>) =>
+    setHistory((rows) => rows?.map((a) => (a.id === id ? { ...a, ...change } : a)) ?? rows)
 
   // Keep a row's report state in step after the report is generated, saved or approved.
   const changed = (next: Report) =>
@@ -168,6 +181,10 @@ export function PatientReports({ patientId }: { patientId: string }) {
                     {t("report.title")}:
                     <ReportState status={a.reportStatus} />
                   </span>
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    {t("prescription.title")}:
+                    <PrescriptionStatusBadge status={a.prescriptionStatus} />
+                  </span>
                   {a.followUpDate && (
                     <span className="text-xs text-muted-foreground">
                       {t("patientHistory.followUp", { date: formatShortDate(a.followUpDate, lng) })}
@@ -199,19 +216,60 @@ export function PatientReports({ patientId }: { patientId: string }) {
         </>
       )}
 
-      <Dialog open={opened !== null} onOpenChange={(o) => !o && setOpen(null)}>
+      <Dialog open={opened !== null} onOpenChange={(o) => !o && (dirty ? setConfirmClose(true) : setOpen(null))}>
         <DialogContent className="max-h-[92vh] gap-4 overflow-y-auto sm:max-w-5xl">
           {opened && history && (
             <>
               <DialogHeader>
                 <DialogTitle className="flex flex-wrap items-center gap-2">
-                  {t("report.heading")}
+                  {t("consultations.dialog.title")}
                   <span className="font-mono text-xs font-normal text-muted-foreground">{opened.id}</span>
-                  <ReportState status={opened.reportStatus} />
+                  <AppointmentStatusBadge status={opened.status} />
                 </DialogTitle>
-                <DialogDescription>{t("report.headingHint")}</DialogDescription>
+                <DialogDescription>{t("consultations.dialog.description")}</DialogDescription>
               </DialogHeader>
-              <DialogReport appointment={opened} history={history} onChange={changed} />
+              <Tabs key={opened.id} value={tab} onValueChange={(v) => setOpen(opened.id, String(v))} className="flex min-w-0 flex-col gap-4">
+                <TabsList>
+                  <TabsTab value="details">{t("consultations.tab.details")}</TabsTab>
+                  <TabsTab value="report">{t("consultations.tab.report")}</TabsTab>
+                  <TabsTab value="prescription">{t("consultations.tab.prescription")}</TabsTab>
+                </TabsList>
+                <TabsPanel value="details">
+                  <AppointmentDetails
+                    appointmentId={opened.id}
+                    known={null}
+                    onChanged={(a) => update(a.id, { status: a.status, date: a.date, start: a.start, end: a.end })}
+                  >
+                    <Row label={t("report.title")}>
+                      <ReportState status={opened.reportStatus} />
+                    </Row>
+                    <Row label={t("prescription.title")}>
+                      <PrescriptionStatusBadge status={opened.prescriptionStatus} />
+                    </Row>
+                  </AppointmentDetails>
+                </TabsPanel>
+                <TabsPanel value="report">
+                  <DialogReport appointment={opened} history={history} onChange={changed} />
+                </TabsPanel>
+                <TabsPanel value="prescription">
+                  <PrescriptionEditor
+                    // Cancelling or reinstating the appointment changes what may be written.
+                    key={String(opened.status === "cancelled")}
+                    appointmentId={opened.id}
+                    onDirty={setDirty}
+                    onStatus={(prescriptionStatus) => update(opened.id, { prescriptionStatus })}
+                  />
+                </TabsPanel>
+              </Tabs>
+              <DiscardDialog
+                open={confirmClose}
+                onKeep={() => setConfirmClose(false)}
+                onDiscard={() => {
+                  setConfirmClose(false)
+                  setDirty(false)
+                  setOpen(null)
+                }}
+              />
             </>
           )}
         </DialogContent>

@@ -4,13 +4,11 @@ import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
 
 import { Button } from "@/components/ui/button"
-import type { AppointmentStatus } from "@/data/appointments"
 import {
   getAppointments,
   loadMonth,
   mergeAppointments,
   reloadAppointments,
-  setAppointmentStatus,
   useAppointmentsState,
 } from "@/data/appointments-store"
 import { AppointmentDialog } from "@/features/consultations/appointment-dialog"
@@ -32,7 +30,6 @@ export function ConsultationsPage() {
   const { appointments, loading, error } = useAppointmentsState()
   const [openId, setOpenId] = useState<string | null>(null)
   const [focus, setFocus] = useState<CalendarFocus | null>(null)
-  const [statusError, setStatusError] = useState<string | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
   const [booking, setBooking] = useState<BookingDraft | null>(() => (location.state as BookingReturnState)?.booking ?? null)
@@ -54,27 +51,18 @@ export function ConsultationsPage() {
     navigate(location.pathname, { replace: true, state: null })
   }, [location, navigate])
 
-  const changeStatus = (id: string, status: AppointmentStatus) => {
-    setStatusError(null)
-    setAppointmentStatus(id, status).catch((err: Error) => setStatusError(err.message))
-  }
-
   return (
     <div className="flex h-full min-h-0 flex-col gap-2 p-3 sm:p-4">
       <h1 className="sr-only">{t("consultations.title")}</h1>
-      {(error || statusError) && (
+      {error && (
         <div role="alert" className="flex items-center gap-2 rounded-sm border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
           <span className="min-w-0 flex-1">
-            {statusError
-              ? t("consultations.calendar.statusError", { message: statusError })
-              : t("consultations.calendar.loadError", { message: error })}
+            {t("consultations.calendar.loadError", { message: error })}
           </span>
-          {error && !statusError && (
-            <Button variant="outline" size="sm" disabled={loading} onClick={() => void reloadAppointments()}>
-              <RefreshCw />
-              {t("consultations.calendar.retry")}
-            </Button>
-          )}
+          <Button variant="outline" size="sm" disabled={loading} onClick={() => void reloadAppointments()}>
+            <RefreshCw />
+            {t("consultations.calendar.retry")}
+          </Button>
         </div>
       )}
       {loading && (
@@ -94,11 +82,7 @@ export function ConsultationsPage() {
       </div>
       <AppointmentDialog
         appointment={open}
-        onOpenChange={(next) => {
-          if (!next) setOpenId(null)
-          setStatusError(null)
-        }}
-        onStatusChange={changeStatus}
+        onOpenChange={(next) => !next && setOpenId(null)}
       />
       <BookingDialog
         draft={booking}
