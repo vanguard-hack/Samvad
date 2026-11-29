@@ -30,8 +30,11 @@ export function usePlayback(): Playback {
   const sourceRef = useRef<AudioBufferSourceNode | null>(null)
   const elementRef = useRef<{ el: HTMLAudioElement; done: () => void } | null>(null)
   const rafRef = useRef(0)
+  // Bumped by stop(): a play() still loading its audio must not start after it.
+  const generation = useRef(0)
 
   const stop = useCallback(() => {
+    generation.current += 1
     cancelAnimationFrame(rafRef.current)
     try {
       sourceRef.current?.stop()
@@ -82,14 +85,17 @@ export function usePlayback(): Playback {
   const play = useCallback(
     async (audio: Blob) => {
       stop()
+      const mine = generation.current
       const ctx = (ctxRef.current ??= new AudioContext())
       if (ctx.state !== "running") {
         // resume() never settles while the browser blocks sound, so don't wait on it forever.
         await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, RESUME_TIMEOUT_MS))])
       }
+      if (generation.current !== mine) return // stopped while loading
       if (ctx.state !== "running") return playElement(audio)
 
       const buffer = await ctx.decodeAudioData(await audio.arrayBuffer())
+      if (generation.current !== mine) return
       const source = ctx.createBufferSource()
       source.buffer = buffer
       const analyser = ctx.createAnalyser()

@@ -3,6 +3,7 @@
     chat         the Samvad Assistant page: questions about the schedule, patients and meetings
     report       drafting a consultation report from the consultation record
     translation  translating a saved report into the patient's language
+    interpreter  live doctor-patient interpreting, one utterance at a time (Interpreter page)
 
 Each template is built the same way: role, inputs, private reasoning steps, rules, output
 format, and then the shared guardrails (prompts/guardrails.py) last, so the security rules
@@ -13,7 +14,7 @@ Each template lives in its own module so it can be reviewed without touching the
 
 from enum import StrEnum
 
-from app.services.prompts import chat, report, translation
+from app.services.prompts import chat, interpreter, report, translation
 from app.services.prompts.guardrails import GUARDRAILS
 
 
@@ -21,12 +22,14 @@ class UseCase(StrEnum):
     CHAT = "chat"
     REPORT = "report"
     TRANSLATION = "translation"
+    INTERPRETER = "interpreter"
 
 
 TEMPLATES: dict[UseCase, str] = {
     UseCase.CHAT: chat.SYSTEM_PROMPT,
     UseCase.REPORT: report.SYSTEM_PROMPT,
     UseCase.TRANSLATION: translation.SYSTEM_PROMPT,
+    UseCase.INTERPRETER: interpreter.SYSTEM_PROMPT,
 }
 
 

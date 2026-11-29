@@ -1,11 +1,13 @@
 /**
  * The 22 scheduled languages of the Indian Constitution (Eighth Schedule) plus
- * English.
+ * English, and Bhojpuri: not scheduled, but spoken by tens of millions of
+ * patients. Sarvam has no Bhojpuri model, so it is heard through Hindi speech
+ * recognition and translated by Claude only.
  *
  * `voice`  — STT + TTS coverage we expect from the speech providers. A
- *            language with `voice: false` must NEVER be offered as a voice
- *            interpretation language; the patient flow routes it to picture
- *            mode and asks for a human interpreter instead.
+ *            language with `voice: false` must NEVER be spoken: the patient
+ *            flow routes it to picture mode and asks for a human interpreter,
+ *            and the Interpreter shows translations into it as text only.
  * `ui`     — state of the interface translation:
  *            'reviewed' = checked by a native speaker
  *            'draft'    = machine/AI drafted, NOT yet reviewed (shown with a badge)
@@ -47,6 +49,7 @@ export const LANGUAGES: Language[] = [
   { code: 'mni', englishName: 'Manipuri', nativeName: 'ꯃꯩꯇꯩꯂꯣꯟ', script: 'Meetei Mayek', dir: 'ltr', voice: false, ui: 'none' },
   { code: 'brx', englishName: 'Bodo', nativeName: 'बड़ो', script: 'Devanagari', dir: 'ltr', voice: false, ui: 'none' },
   { code: 'sa', englishName: 'Sanskrit', nativeName: 'संस्कृतम्', script: 'Devanagari', dir: 'ltr', voice: false, ui: 'none' },
+  { code: 'bho', englishName: 'Bhojpuri', nativeName: 'भोजपुरी', script: 'Devanagari', dir: 'ltr', voice: false, ui: 'none' },
 ]
 
 export const DEFAULT_LANGUAGE = 'en'

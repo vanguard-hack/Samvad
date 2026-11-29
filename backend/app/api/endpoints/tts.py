@@ -15,5 +15,5 @@ async def tts(body: TtsIn, _user: str = Depends(current_user)) -> Response:
     if not code:
         # Never fake a voice for a language Sarvam can't speak.
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "No voice for this language")
-    audio = await speech_service.synthesize(text=body.text, language_code=code, pace=body.pace)
+    audio = await speech_service.synthesize(text=body.text, language_code=code, pace=body.pace, preprocess=body.preprocess)
     return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
