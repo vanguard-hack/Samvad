@@ -3,7 +3,8 @@
 Claude answers from the doctor's schedule and patients (services/samvad_tools.py, run
 as the signed-in doctor) and from the read-only Wispr Flow MCP tools (meetings and
 notes). It finishes by calling a `present_answer` tool, so the page gets a
-structured reply: paragraphs, appointment cards and follow-up suggestions. The
+structured reply: display blocks (services/answer_blocks.py), appointment cards and
+follow-up suggestions. The
 prompt templates are in services/prompts/ (chat for questions; report and translation
 for `draft`).
 
@@ -49,8 +50,9 @@ from app.core.config import get_settings
 from app.core.mcp_connection import McpConnection, root_cause
 from app.core.wispr_auth import FileTokenStorage, OAuthBridge, StoredTokenAuth, StoredTokenError, has_tokens, seed_token_file
 from app.schemas.appointments import Appointment
-from app.schemas.samvad_agent import AgentQueryIn, AgentQueryOut
+from app.schemas.samvad_agent import AgentQueryIn, AgentQueryOut, AnswerBlock
 from app.services import samvad_tools
+from app.services.answer_blocks import parse_answer, plain
 from app.services.prompts import UseCase, system_prompt
 from app.services.prompts.chat import context_block
 from app.services.samvad_tools import ANSWER_TOOL, SamvadTools, humanize_tool_names, today_line
@@ -65,7 +67,6 @@ MAX_TURNS = 20  # remembered user + assistant turns per conversation
 MAX_SESSIONS = 200
 SESSION_TTL_S = 3600
 
-MAX_PARAGRAPHS = 8
 MAX_SUGGESTIONS = 3
 MAX_CARDS = 30
 REFUSAL = "Sorry, I can't help with that. I can help with your schedule, your patients and your meeting notes."
@@ -456,16 +457,18 @@ def build_reply(
     tool_names: set[str],
 ) -> AgentQueryOut:
     """The page's reply from Claude's answer (or its plain text when it skipped the answer tool)."""
-    answer = answer or {}
-    raw = _as_list(answer.get("paragraphs"))
-    if not raw:
-        raw = re.split(r"\n\s*\n", fallback) if fallback else [NO_ANSWER]
-    paragraphs = [p for p in (_clean(x, tool_names) for x in raw) if p][:MAX_PARAGRAPHS] or [NO_ANSWER]
-    if paragraphs == [NO_ANSWER]:
+    answer = answer if isinstance(answer, dict) else {}
+    blocks = parse_answer(answer, fallback, lambda text: humanize_tool_names(text, tool_names))
+    if not blocks:
         log.warning("Agent finished without an answer (answer keys: %s)", sorted(answer))
+        blocks = [AnswerBlock(type="text", text=NO_ANSWER)]
+    paragraphs = [plain(b) for b in blocks]
 
     ids = _as_list(answer.get("appointment_ids"))
-    if ids is None:
+    # Ids sent as one string, or left out: read them from the text.
+    if ids is not None:
+        ids = APPOINTMENT_ID.findall(" ".join(str(i).upper() for i in ids))
+    else:
         ids = APPOINTMENT_ID.findall(" ".join(paragraphs))
     # Only appointments a lookup returned this turn: never a card for an id Claude made up.
     shown = list(dict.fromkeys(str(i) for i in ids if str(i) in found))[:MAX_CARDS]
@@ -475,6 +478,7 @@ def build_reply(
         session_id=session_id,
         response="\n\n".join(paragraphs),
         paragraphs=paragraphs,
+        blocks=blocks,
         appointment_ids=shown,
         appointments=[found[i] for i in shown],
         suggestions=[x for x in suggestions if x][:MAX_SUGGESTIONS],

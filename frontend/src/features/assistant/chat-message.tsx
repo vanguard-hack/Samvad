@@ -3,6 +3,7 @@ import { CircleAlert, CornerDownRight, RotateCcw, Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
+import { AnswerContent, CopyAnswer } from "@/features/assistant/answer-content"
 import { AssistantOrb } from "@/features/assistant/assistant-orb"
 import { FilterChips, ReplyBlockView } from "@/features/assistant/reply-blocks"
 import { RevealText } from "@/features/assistant/reveal-text"
@@ -96,19 +97,26 @@ export function AssistantMessage({ reply, at, animate, latest, pending, onPick }
             {t("assistant.carried")}
           </p>
         )}
-        <div className="flex flex-col gap-1.5 text-sm leading-relaxed">
-          {reply.text.map((m, i) => (
-            <p key={i}>
-              <RevealText text={text(m)} animate={animate} delay={i * 0.25} />
-            </p>
-          ))}
-        </div>
+        {reply.content ? (
+          <AnswerContent blocks={reply.content} animate={animate} />
+        ) : (
+          <div className="flex flex-col gap-1.5 text-sm leading-relaxed">
+            {reply.text.map((m, i) => (
+              <p key={i} className="break-words whitespace-pre-wrap">
+                <RevealText text={text(m)} animate={animate} delay={i * 0.25} />
+              </p>
+            ))}
+          </div>
+        )}
         {reply.filters && <FilterChips filters={reply.filters} />}
         {reply.blocks.map((b, i) => (
           <ReplyBlockView key={`${b.type}-${i}`} block={b} />
         ))}
         {latest && reply.suggestions.length > 0 && <Suggestions items={reply.suggestions} onPick={onPick} disabled={pending} />}
-        <Time at={at} />
+        <div className="flex items-center gap-1">
+          <Time at={at} />
+          {reply.content && <CopyAnswer blocks={reply.content} />}
+        </div>
       </div>
     </motion.article>
   )

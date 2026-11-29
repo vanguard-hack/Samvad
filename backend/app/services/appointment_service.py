@@ -230,7 +230,12 @@ async def _patient(patients: PatientRepository, patient_id: uuid.UUID) -> dict[s
 async def _booked_on(day: dt.date, calendar: GoogleCalendar) -> list[Appointment]:
     """Every Samvad appointment holding a slot on the clinic calendar that day (all doctors and
     users). Cancelled appointments free their slot."""
-    events = await calendar.list_events(*_day_bounds(day, day, calendar))
+    return await booked_between(day, day, calendar)
+
+
+async def booked_between(first: dt.date, last: dt.date, calendar: GoogleCalendar) -> list[Appointment]:
+    """Every Samvad appointment holding a slot from `first` to `last` (all doctors and users)."""
+    events = await calendar.list_events(*_day_bounds(first, last, calendar))
     parsed = (appointment_event.from_event(e, calendar.timezone) for e in events)
     return [a for a in parsed if a is not None and a.status != "cancelled"]
 

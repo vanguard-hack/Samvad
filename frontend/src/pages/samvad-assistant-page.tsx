@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react"
-import { History, SquarePen } from "lucide-react"
+import { History, PanelLeftClose, PanelLeftOpen, SquarePen } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -25,6 +25,17 @@ import { openCalendar } from "@/features/consultations/calendar-focus"
 
 /** Focus the composer on arrival with a mouse or pen, not on touch screens where it would pop the keyboard. */
 const FINE_POINTER = typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches
+
+/** Whether the history panel is hidden on wide screens (remembered on this device). */
+const HISTORY_HIDDEN_KEY = "samvad.assistant.historyHidden"
+
+function readHistoryHidden() {
+  try {
+    return localStorage.getItem(HISTORY_HIDDEN_KEY) === "1"
+  } catch {
+    return false // storage blocked: start with the panel shown
+  }
+}
 
 export function SamvadAssistantPage() {
   const { t, i18n } = useTranslation()
@@ -52,6 +63,16 @@ export function SamvadAssistantPage() {
 
   // History: open a saved chat (its messages, cards and context) or start over.
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyHidden, setHistoryHidden] = useState(readHistoryHidden)
+  const toggleHistory = () => {
+    const hidden = !historyHidden
+    setHistoryHidden(hidden)
+    try {
+      localStorage.setItem(HISTORY_HIDDEN_KEY, hidden ? "1" : "0")
+    } catch {
+      // Storage blocked: the choice still holds for this visit.
+    }
+  }
   const [historyError, setHistoryError] = useState<string | null>(null)
   const [opening, setOpening] = useState<string | null>(null)
   const activeChat = chat.context.sessionId ?? null
@@ -128,8 +149,18 @@ export function SamvadAssistantPage() {
   return (
     <AssistantContext.Provider value={value}>
       <div className="flex h-full min-h-0">
-      {/* Chat history: a side panel on wide screens, a sheet on narrow ones. */}
-      <div className="hidden w-64 shrink-0 border-e lg:flex lg:flex-col">{history}</div>
+      {/* Chat history: a retractable side panel on wide screens, a sheet on narrow ones. */}
+      <div
+        id="assistant-history"
+        inert={historyHidden}
+        className={cn(
+          "hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-out motion-reduce:transition-none lg:block",
+          historyHidden ? "w-0" : "w-64 border-e",
+        )}
+      >
+        {/* Fixed width, so the list slides away instead of reflowing. */}
+        <div className="flex h-full w-64 flex-col">{history}</div>
+      </div>
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
         <SheetContent side="left" className="w-72 p-0">
           <SheetTitle className="sr-only">{t("assistant.history.title")}</SheetTitle>
@@ -138,9 +169,23 @@ export function SamvadAssistantPage() {
       </Sheet>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 pb-2">
+          <div className="flex items-start gap-2">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="hidden lg:inline-flex"
+            onClick={toggleHistory}
+            aria-expanded={!historyHidden}
+            aria-controls="assistant-history"
+            aria-label={t(historyHidden ? "assistant.history.show" : "assistant.history.hide")}
+            title={t(historyHidden ? "assistant.history.show" : "assistant.history.hide")}
+          >
+            {historyHidden ? <PanelLeftOpen className="rtl:-scale-x-100" /> : <PanelLeftClose className="rtl:-scale-x-100" />}
+          </Button>
           <div className="flex flex-col gap-0.5">
             <h1 className="text-base font-semibold">{t("assistant.title")}</h1>
             <p className="text-xs text-muted-foreground">{t("assistant.subtitle")}</p>
+          </div>
           </div>
           <div className="flex items-center gap-1.5">
             <Button variant="outline" size="xs" className="lg:hidden" onClick={() => setHistoryOpen(true)}>

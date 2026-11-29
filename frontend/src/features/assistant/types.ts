@@ -94,7 +94,29 @@ export type ReplyBlock =
   | { type: "patient"; patientId: string; nextAppointmentId?: string; total: number }
   | { type: "doctors"; rows: { doctorId: string; count: number }[] }
 
+/** One entry of a list, facts, stats, timeline or tasks block. */
+export interface AnswerItem {
+  label?: string
+  text: string
+  meta?: string
+}
+
+/** A formatted piece of a model answer (backend AnswerBlock). Text may hold **bold**, nothing else. */
+export interface AnswerBlock {
+  type: "text" | "heading" | "list" | "facts" | "stats" | "table" | "timeline" | "tasks" | "quote" | "note"
+  title?: string
+  text: string
+  label?: string
+  items?: AnswerItem[]
+  columns?: string[]
+  rows?: string[][]
+  ordered?: boolean
+  tone?: "info" | "success" | "warning"
+}
+
 export interface AssistantReply {
+  /** The formatted answer; when present it is shown instead of `text`. */
+  content?: AnswerBlock[]
   /** Paragraphs, in order. */
   text: (Message | PlainText)[]
   /** Filters the answer used, shown as chips so the doctor sees the context. */

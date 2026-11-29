@@ -1,5 +1,5 @@
 import type { SampleAppointment } from "@/data/appointments"
-import type { ChatMessage } from "@/features/assistant/types"
+import type { AnswerBlock, ChatMessage } from "@/features/assistant/types"
 import { api } from "@/lib/api"
 
 /** GET /api/samvad-agent/chats (backend/app/schemas/samvad_agent.py: AgentChatsOut). */
@@ -22,6 +22,8 @@ interface AgentChatMessage {
   text: string
   created_at: string
   paragraphs: string[]
+  /** Empty for chats saved before answers were formatted. */
+  blocks?: AnswerBlock[]
   appointment_ids: string[]
   appointments: SampleAppointment[]
   suggestions: string[]
@@ -59,6 +61,7 @@ export function toChatMessages(chat: AgentChat): { messages: ChatMessage[]; appo
       role: "assistant",
       at,
       reply: {
+        content: m.blocks?.length ? m.blocks : undefined,
         text: (m.paragraphs.length ? m.paragraphs : [m.text]).map((plain) => ({ plain })),
         blocks: m.appointment_ids.length ? [{ type: "appointments", ids: m.appointment_ids }] : [],
         suggestions: m.suggestions.map((q) => ({ label: { plain: q }, query: q })),

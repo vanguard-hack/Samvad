@@ -197,6 +197,25 @@ def test_open_a_chat_with_its_messages(fakes):
     assert answer["suggestions"] == ["And tomorrow?"]
 
 
+def test_a_formatted_answer_is_saved_and_reopens_the_same(fakes, monkeypatch):
+    blocks = [{"type": "text", "text": "**One** visit."}, {"type": "table", "columns": ["A"], "rows": [["1"]]}]
+
+    async def formatted(user_id, token, body):
+        return AgentQueryOut(
+            session_id=body.session_id, response="One visit.", paragraphs=["One visit.", "A\n1"], blocks=blocks,
+            appointment_ids=[], appointments=[], suggestions=[],
+        )
+
+    monkeypatch.setattr(wispr_agent, "query", formatted)
+    sent = ask("What's on today?").json()["blocks"]
+    saved = fakes.messages.rows[1]["details"]
+    assert saved["blocks"] == blocks and saved["paragraphs"] == []
+    saved["blocks"].append({"type": "from a newer version"})  # skipped, the rest still shows
+
+    answer = client.get(f"/api/samvad-agent/chats/{CHAT}").json()["messages"][1]
+    assert answer["blocks"] == sent and answer["paragraphs"] == ["One visit.", "A\n1"]
+
+
 def test_missing_chats_are_404(fakes):
     assert client.get(f"/api/samvad-agent/chats/{CHAT}").json() == {"detail": "Chat not found"}
     r = client.delete(f"/api/samvad-agent/chats/{CHAT}")
