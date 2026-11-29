@@ -59,7 +59,6 @@
     "consultations": "Consultations",
     "patients": "Patients",
     "settings": "Settings",
-    "help": "Help & support",
     "groups": {
       "workspace": "Workspace"
     },
@@ -67,7 +66,7 @@
     "interpreter": "Interpreter",
     "profile": "Profile",
     "conversations": "Conversations",
-    "assistant": "Samvad Assistant"
+    "assistant": "Assistant"
   },
   "topbar": {
     "search": "Search patients, IDs…"
@@ -554,12 +553,11 @@
     "menu": "Assistant options",
     "viewConversations": "View conversations",
     "end": "End conversation",
-    "title": "Samvad Assistant",
-    "name": "Samvad Assistant",
+    "title": "Assistant",
+    "name": "Assistant",
     "you": "You",
-    "subtitle": "Ask about appointments in plain words. Follow-up questions keep the context.",
     "newChat": "New chat",
-    "conversation": "Conversation with Samvad Assistant",
+    "conversation": "Conversation with the assistant",
     "disclaimer": "Answers come from your schedule, patient records and meeting notes. Check the appointment before acting on it.",
     "thinking": "Looking through the schedule…",
     "stopped": "Stopped. Ask again whenever you're ready.",
@@ -586,7 +584,7 @@
       "body": "Ask about a patient, a doctor, a date or a status. I remember the conversation, so you can keep narrowing it down."
     },
     "composer": {
-      "label": "Message Samvad Assistant",
+      "label": "Message the assistant",
       "placeholder": "Ask about appointments, e.g. “Who needs review today?”",
       "hint": "Enter to send · Shift+Enter for a new line",
       "send": "Send",
@@ -687,7 +685,6 @@
       "title": "Chat history",
       "today": "Today",
       "yesterday": "Yesterday",
-      "refresh": "Refresh chat history",
       "empty": "Your chats will appear here.",
       "error": "Couldn't load chats: {{message}}",
       "messages_one": "{{count}} message",
@@ -710,7 +707,6 @@
   },
   "conversations": {
     "title": "Conversations",
-    "subtitle": "Every voice conversation as a chat: assistant sessions (Ctrl+Space until closed) and New patient voice intakes.",
     "loadError": "Couldn’t load conversations.",
     "empty": "No conversations yet. Press Ctrl+Space to talk to the assistant.",
     "sessions": "Sessions",
@@ -797,7 +793,7 @@
     "approve": "Approve",
     "freeze": "Freeze report",
     "regenerateTitle": "Regenerate the report?",
-    "regenerateBody": "Samvad Assistant drafts the report again from the consultation and replaces the text below. Unsaved edits are lost, and an approved report returns to draft.",
+    "regenerateBody": "The assistant drafts the report again from the consultation and replaces the text below. Unsaved edits are lost, and an approved report returns to draft.",
     "notes": "Notes for the assistant (optional)",
     "notesPlaceholder": "Anything not in the recording, or a pasted transcript",
     "cancel": "Cancel",
@@ -806,14 +802,14 @@
     "freezeAcknowledge": "I have reviewed this report and accept the disclaimer.",
     "freezeConfirm": "Freeze permanently",
     "translation": {
-      "bilingual": "Bilingual report: English and {{language}}, the patient’s registered language. You edit the English; Samvad Assistant translates it into {{language}} each time you save. Both appear in the record and the PDF.",
+      "bilingual": "Bilingual report: English and {{language}}, the patient’s registered language. You edit the English; the assistant translates it into {{language}} each time you save. Both appear in the record and the PDF.",
       "missing": "This patient registered {{language}}, but the report has no {{language}} translation yet.",
       "pending": "Save to update the {{language}} translation.",
       "retry": "Translate into {{language}}",
       "working": "Saving and translating into {{language}}…"
     },
     "loader": {
-      "title": "Samvad Assistant is writing the report",
+      "title": "The assistant is writing the report",
       "read": "Reading the consultation recording…",
       "write": "Writing each section of the report…",
       "check": "Checking every line against the record…",

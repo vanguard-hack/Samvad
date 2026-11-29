@@ -1,4 +1,4 @@
-import { Headset, KeyRound, Settings, UserRound } from "lucide-react"
+import { KeyRound, Settings, UserRound } from "lucide-react"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -41,7 +41,6 @@ export function AccountMenu({ showName = false, className }: { showName?: boolea
         { label: t("nav.settings"), icon: <Settings size={16} />, onSelect: () => navigate("/settings") },
         { label: t("nav.profile"), icon: <UserRound size={16} />, onSelect: () => navigate("/profile") },
         { label: t("auth.changePassword"), icon: <KeyRound size={16} />, onSelect: () => navigate("/reset-password") },
-        { label: t("nav.help"), icon: <Headset size={16} />, onSelect: () => navigate("/help") },
       ]}
       onSignOut={() => signOut().then(() => navigate("/sign-in", { replace: true }))}
       labels={{

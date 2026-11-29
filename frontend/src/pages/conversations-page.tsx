@@ -101,10 +101,7 @@ export function ConversationsPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-4">
-      <div className="flex flex-col gap-0.5">
-        <h1 className="text-base font-semibold">{t("conversations.title")}</h1>
-        <p className="text-xs text-muted-foreground">{t("conversations.subtitle")}</p>
-      </div>
+      <h1 className="text-base font-semibold">{t("conversations.title")}</h1>
 
       {error && (
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">

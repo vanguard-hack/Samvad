@@ -1,4 +1,4 @@
-import { History, Loader2, MessageSquare, RefreshCw, Trash2 } from "lucide-react"
+import { Loader2, MessageSquare, PanelLeftClose, Trash2 } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -18,6 +18,8 @@ type Props = {
   onOpen: (chat: AgentChatSummary) => void
   /** A chat was deleted (the page starts a new chat if it was the open one). */
   onDeleted: (id: string) => void
+  /** Collapses the panel (a button beside the title); the page shows a button to expand it again. */
+  onHide?: () => void
   className?: string
 }
 
@@ -32,7 +34,7 @@ const localTime = (iso: string) => {
 }
 
 /** The Samvad Assistant's saved chats, grouped by day (most recent first), scrollable and paged. */
-export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, className }: Props) {
+export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onHide, className }: Props) {
   const { t, i18n } = useTranslation()
   const lang = i18n.language
   const [chats, setChats] = useState<AgentChatSummary[]>([])
@@ -115,19 +117,19 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, class
 
   return (
     <aside aria-label={t("assistant.history.title")} className={cn("flex min-h-0 flex-col", className)}>
-      <div className="flex items-center gap-1.5 px-3 pt-3 pb-2 text-xs font-medium text-muted-foreground">
-        <History className="size-3.5" />
+      <div className="flex h-12 items-center justify-between gap-1.5 ps-4 pe-2 text-xs font-medium text-muted-foreground">
         {t("assistant.history.title")}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="ms-auto"
-          disabled={loading}
-          onClick={() => void load(null)}
-          aria-label={t("assistant.history.refresh")}
-        >
-          <RefreshCw className={cn(loading && "animate-spin")} />
-        </Button>
+        {onHide && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={onHide}
+            aria-label={t("assistant.history.hide")}
+            title={t("assistant.history.hide")}
+          >
+            <PanelLeftClose className="rtl:-scale-x-100" />
+          </Button>
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">

@@ -15,7 +15,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Samvad — Medical Interpreter',
+        name: 'Samvad | Medical Interpreter',
         short_name: 'Samvad',
         description: 'Voice-first two-way medical interpreter for Indian clinics.',
         theme_color: '#0066cc',

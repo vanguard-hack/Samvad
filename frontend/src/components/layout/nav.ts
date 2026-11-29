@@ -1,7 +1,6 @@
 import {
   AudioLinesIcon,
   BotMessageSquareIcon,
-  HeadsetIcon,
   MessagesSquareIcon,
   SettingsIcon,
   UserRoundIcon,
@@ -38,15 +37,13 @@ export const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
-export const NAV_FOOTER: NavItem[] = [{ key: "help", to: "/help", icon: HeadsetIcon, phase: 6 }]
-
 /** Reached from the account menu only, not the sidebar. */
 export const ACCOUNT_ITEMS: NavItem[] = [
   { key: "profile", to: "/profile", icon: UserRoundIcon },
   { key: "settings", to: "/settings", icon: SettingsIcon },
 ]
 
-export const ALL_NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...NAV_FOOTER, ...ACCOUNT_ITEMS]
+export const ALL_NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...ACCOUNT_ITEMS]
 
 export function isActivePath(pathname: string, to: string) {
   // "/" is the Patients home; a patient record (/patients/:id) belongs to it too.
@@ -69,6 +66,6 @@ export function breadcrumbFor(pathname: string): { label: string; literal?: bool
     const item = group.items.find((i) => isActivePath(pathname, i.to))
     if (item) return [{ label: `nav.groups.${group.key}` }, { label: `nav.${item.key}` }]
   }
-  const footer = [...NAV_FOOTER, ...ACCOUNT_ITEMS].find((i) => isActivePath(pathname, i.to))
-  return footer ? [{ label: `nav.${footer.key}` }] : []
+  const account = ACCOUNT_ITEMS.find((i) => isActivePath(pathname, i.to))
+  return account ? [{ label: `nav.${account.key}` }] : []
 }

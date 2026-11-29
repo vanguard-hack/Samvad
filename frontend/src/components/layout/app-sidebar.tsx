@@ -38,6 +38,7 @@ function NavItems({ items }: { items: NavItem[] }) {
             <SidebarMenuButton
               isActive={active}
               tooltip={label}
+              className="rounded-[5px]"
               aria-current={active ? "page" : undefined}
               render={<Link to={item.to} onClick={() => setOpenMobile(false)} />}
             >
