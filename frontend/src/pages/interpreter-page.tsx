@@ -9,11 +9,10 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
 import { LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
-import { HEARD_AS, soundAlike, type Role } from "@/features/interpreter/speaker"
+import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
 import { IDLE_MINUTES, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { getLanguage, LANGUAGES } from "@/i18n/languages"
-import { fromSarvamCode } from "@/lib/api"
 
 const DOCTOR_LANGUAGE_KEY = "samvad.interpreter.doctorLanguage"
 
@@ -104,11 +103,6 @@ export function InterpreterPage() {
     if (code) localStorage.setItem(DOCTOR_LANGUAGE_KEY, code)
   }
 
-  // What is being said right now, on the side of whoever's language it sounds like.
-  const partialLang = fromSarvamCode(interp.partial?.language)
-  const partialSpeaker: Role | null = partialLang === doctorLang ? "doctor" : partialLang === patientLang ? "patient" : null
-  const partial = interp.partial?.text ? { text: interp.partial.text, speaker: partialSpeaker } : null
-
   const orbState: VoiceOrbState = interp.phase === "listening" && interp.translating ? "thinking" : interp.phase
   const statusText =
     interp.phase === "error"
@@ -142,7 +136,7 @@ export function InterpreterPage() {
       </div>
     </div>
   )
-  const hasChat = interp.turns.length > 0 || !!partial
+  const hasChat = interp.turns.length > 0
 
   const page = (
     <div className="flex h-full flex-col gap-3 p-4 md:p-6">
@@ -180,7 +174,6 @@ export function InterpreterPage() {
       <section aria-label={t("interpreter.emptyTitle")} className="flex min-h-0 flex-1 flex-col rounded-lg border bg-background">
         <InterpreterChat
           turns={interp.turns}
-          partial={partial}
           speakingId={interp.speakingId}
           empty={empty}
           onReplay={interp.replay}
@@ -219,7 +212,6 @@ export function InterpreterPage() {
           )}
         </div>
       </footer>
-      <p className="-mt-1 text-[11px] text-muted-foreground">{t("interpreter.privacy")}</p>
     </div>
   )
 

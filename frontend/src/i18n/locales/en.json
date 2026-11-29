@@ -246,7 +246,6 @@
     "next": "Next"
   },
   "interpreter": {
-    "privacy": "Speech is sent to Sarvam AI to transcribe and speak, and to Claude to translate. Nothing is stored: the chat is gone when you leave this page.",
     "micHelp": "Allow microphone access in your browser’s address bar, then try again.",
     "doctorSpeaks": "Doctor speaks",
     "patientSpeaks": "Patient speaks",
@@ -274,7 +273,7 @@
       "speaking": "Speaking…"
     },
     "hint": {
-      "listening": "Take turns. Samvad tells you apart by the language you speak.",
+      "listening": "Take turns, and pause when you finish: Samvad speaks after about 2 seconds of quiet.",
       "speaking": "Samvad doesn’t listen while it speaks. Stop voice to talk now."
     },
     "mic": {

@@ -98,7 +98,7 @@ function TurnBubble({ turn, speaking, onReplay, onSwap, onRetry }: { turn: Turn;
         </div>
         <div className={cn("flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground", doctor && "flex-row-reverse")}>
           <span>
-            {who} · {from.englishName} → {to.englishName} · {time}
+            {who} · {time}
             {turn.status === "silent" && ` · ${t("interpreter.notPlayed")}`}
             {turn.status === "shown" && ` · ${t("interpreter.textOnly")}`}
           </span>
@@ -130,31 +130,29 @@ function TurnBubble({ turn, speaking, onReplay, onSwap, onRetry }: { turn: Turn;
 }
 
 /**
- * The conversation as a chat: the doctor on the right, the patient on the left, and what is
- * being said right now (before it is final) as a faint bubble on the speaker's side.
+ * The conversation as a chat: the doctor on the right, the patient on the left. Only finished
+ * utterances are shown: Sarvam's in-progress text is often in the wrong language (it starts out
+ * guessing English), so it would only distract.
  */
 export function InterpreterChat({
   turns,
-  partial,
   speakingId,
   empty,
   ...actions
 }: {
   turns: Turn[]
-  partial: { text: string; speaker: Role | null } | null
   speakingId: number | null
   empty: ReactNode
 } & Actions) {
   const scroller = useRef<HTMLDivElement>(null)
   // Follow the conversation unless the doctor has scrolled up to read.
   const stick = useRef(true)
-  const live = partial?.text ?? ""
   useEffect(() => {
     const el = scroller.current
     if (el && stick.current) el.scrollTop = el.scrollHeight
-  }, [turns, live])
+  }, [turns])
 
-  if (turns.length === 0 && !live) return <>{empty}</>
+  if (turns.length === 0) return <>{empty}</>
 
   return (
     <div
@@ -170,12 +168,6 @@ export function InterpreterChat({
       {turns.map((turn) => (
         <TurnBubble key={turn.id} turn={turn} speaking={turn.id === speakingId} {...actions} />
       ))}
-      {live && (
-        <div className={cn("flex items-end gap-2", partial?.speaker === "doctor" && "flex-row-reverse", !partial?.speaker && "justify-center")}>
-          {partial?.speaker && <Avatar role={partial.speaker} />}
-          <p className="max-w-[78%] rounded-2xl border border-dashed px-3 py-2 text-sm break-words text-muted-foreground">{live}…</p>
-        </div>
-      )}
     </div>
   )
 }

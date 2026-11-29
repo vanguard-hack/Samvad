@@ -44,8 +44,14 @@ export type InterpreterPhase = "idle" | "connecting" | "listening" | "speaking" 
 
 /** After Samvad stops talking, the room may still carry its voice for a moment. */
 const ECHO_TAIL_MS = 400
-/** Samvad waits for a pause before speaking, but no longer than this. */
-const FLOOR_WAIT_MS = 6000
+/**
+ * Samvad speaks only after the person has been quiet for about 2 seconds, so it never cuts in
+ * while they pause mid-thought: Sarvam ends an utterance after 1 s of silence (its default), then
+ * Samvad waits this much longer. Speech that picks up again within it continues the same turn.
+ */
+const QUIET_MS = 1000
+/** ...but never longer than this, e.g. when background noise keeps the voice detection busy. */
+const MAX_WAIT_MS = 15_000
 /** A forgotten session stops listening (and streaming to Sarvam) after this much silence. */
 export const IDLE_MINUTES = 3
 
@@ -64,12 +70,12 @@ function waitUntil(ready: () => boolean, maxMs: number) {
 /**
  * Live two-way interpreting between a doctor and a patient on one device.
  *
- * Both are heard through one microphone. Each finished utterance is transcribed, its speaker
- * worked out from the language it was spoken in, translated into the other person's language
- * and spoken aloud, in the order things were said. Samvad waits for a pause before speaking,
- * and the microphone sends silence while it speaks: its translation is a valid sentence in the
- * listener's language, so hearing it would translate it straight back, in a loop. The doctor
- * can stop the voice at any time to talk.
+ * Both are heard through one microphone. Each utterance is transcribed and its speaker worked
+ * out from the language it was spoken in. Everything one person says until they have been quiet
+ * for about 2 seconds is one turn: it is translated as a whole into the other person's language
+ * and spoken aloud then, in the order things were said. The microphone sends silence while
+ * Samvad speaks: its translation is a valid sentence in the listener's language, so hearing it
+ * would translate it straight back, in a loop. The doctor can stop the voice at any time to talk.
  *
  * The conversation lives in memory only and is gone when the page closes.
  */
@@ -104,6 +110,11 @@ export function useInterpreter(pair: LanguagePair) {
   const mutedUntil = useRef(0)
   /** Someone is speaking (Sarvam's voice activity): Samvad waits before talking over them. */
   const floorBusy = useRef(false)
+  /** When someone last stopped speaking, and whether the current utterance picked up within QUIET_MS. */
+  const lastVoiceAt = useRef(0)
+  const continuing = useRef(false)
+  /** The latest turn while it can still grow: the same person went on before Samvad spoke. */
+  const openTurn = useRef<Turn | null>(null)
   /** Bumped to drop every voice still waiting (stop voice, replay, end). */
   const epoch = useRef(0)
   const queue = useRef<Promise<void>>(Promise.resolve())
@@ -132,6 +143,7 @@ export function useInterpreter(pair: LanguagePair) {
         setStatusIf(id, ["queued"], "silent")
         return
       }
+      if (openTurn.current?.id === id) openTurn.current = null // being said: more speech is a new turn
       const me = Symbol(id)
       voiceOwner.current = me
       setSpeakingId(id)
@@ -173,7 +185,13 @@ export function useInterpreter(pair: LanguagePair) {
         .then(async () => {
           const blob = await voice
           if (!blob) return
-          if (waitFloor) await waitUntil(() => !floorBusy.current || !activeRef.current, FLOOR_WAIT_MS)
+          if (waitFloor) {
+            // Until the person has finished: nobody speaking, and quiet for a moment.
+            await waitUntil(
+              () => !activeRef.current || (!floorBusy.current && Date.now() - lastVoiceAt.current >= QUIET_MS),
+              MAX_WAIT_MS,
+            )
+          }
           if (valid && !valid()) return // swapped or retried meanwhile: the newer translation plays instead
           await playTurn(id, blob, mine)
         })
@@ -237,9 +255,22 @@ export function useInterpreter(pair: LanguagePair) {
       if (!activeRef.current) return
       resetIdle()
       floorBusy.current = false
+      lastVoiceAt.current = Date.now()
       const langs = pairRef.current
       const who = attributeSpeaker(language, confidence, langs, lastSpeaker.current)
       lastSpeaker.current = who.speaker
+      const resumed = continuing.current
+      continuing.current = false
+      // The same person went on before Samvad spoke: one turn, translated again as a whole
+      // (the newer translation replaces the older one, which is never spoken).
+      const open = openTurn.current
+      if (open && resumed && open.speaker === who.speaker) {
+        const merged: Turn = { ...open, text: `${open.text} ${text}`, sure: open.sure && who.sure }
+        openTurn.current = merged
+        update(merged.id, { text: merged.text, sure: merged.sure })
+        translateTurn(merged, true)
+        return
+      }
       const turn: Turn = {
         id: nextId.current++,
         speaker: who.speaker,
@@ -255,16 +286,22 @@ export function useInterpreter(pair: LanguagePair) {
         status: "translating",
         at: Date.now(),
       }
+      openTurn.current = turn
       setTurns((ts) => [...ts, turn])
       translateTurn(turn, true)
     },
-    [resetIdle, translateTurn],
+    [resetIdle, translateTurn, update],
   )
 
   const onSpeech = useCallback(
     (speaking: boolean) => {
+      if (speaking) {
+        continuing.current = Date.now() - lastVoiceAt.current < QUIET_MS
+        if (activeRef.current) resetIdle()
+      } else {
+        lastVoiceAt.current = Date.now()
+      }
       floorBusy.current = speaking
-      if (speaking && activeRef.current) resetIdle()
     },
     [resetIdle],
   )
@@ -285,6 +322,9 @@ export function useInterpreter(pair: LanguagePair) {
     setStartedAt(Date.now())
     floorBusy.current = false
     mutedUntil.current = 0
+    lastVoiceAt.current = 0
+    continuing.current = false
+    openTurn.current = null
     startTranscription(stream)
     resetIdle()
   }, [mic, resetIdle, startTranscription, unlock])
@@ -299,6 +339,7 @@ export function useInterpreter(pair: LanguagePair) {
       if (reason !== "failed") stopTranscription() // a failed transcription has stopped already
       mic.stop()
       floorBusy.current = false
+      openTurn.current = null
       if (reason === "idle") setPausedIdle(true)
     },
     [dropVoices, mic, stopTranscription],
@@ -346,6 +387,7 @@ export function useInterpreter(pair: LanguagePair) {
       const turn = turnsRef.current.find((t) => t.id === id)
       if (!turn) return
       if (speakingIdRef.current === id) stopPlayback() // only this turn: the rest still play
+      if (openTurn.current?.id === id) openTurn.current = null // swapped: no longer collecting words
       const speaker = otherRole(turn.speaker)
       const swapped: Turn = { ...turn, speaker, sure: true, language: swappedLanguage(turn, speaker), target: turn.langs[turn.speaker] }
       if (turnsRef.current.at(-1)?.id === id) lastSpeaker.current = speaker
@@ -372,6 +414,7 @@ export function useInterpreter(pair: LanguagePair) {
     setTurns([])
     audio.current.clear()
     lastSpeaker.current = null
+    openTurn.current = null
     setPausedIdle(false)
   }, [dropVoices])
 
@@ -407,7 +450,6 @@ export function useInterpreter(pair: LanguagePair) {
     phase,
     active,
     turns,
-    partial: active ? { text: transcription.partial, language: transcription.partialLanguage } : null,
     translating: turns.some((t) => t.status === "translating"),
     speakingId,
     startedAt,
