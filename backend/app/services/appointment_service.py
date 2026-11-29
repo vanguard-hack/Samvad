@@ -12,6 +12,7 @@ import asyncio
 import datetime as dt
 import logging
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -175,6 +176,27 @@ async def _create(
     return appointment
 
 
+async def get_appointment(
+    appointment_id: str, *, calendar: Callable[[], GoogleCalendar], repo: AppointmentRepository
+) -> Appointment:
+    """One of the doctor's appointments, with the Meet link and guests from its calendar event.
+
+    The saved row is returned without those when the calendar cannot be read."""
+    row = await repo.get(appointment_id)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Appointment not found")
+    appointment = from_row(row)
+    if not appointment.calendar_event_id:
+        return appointment
+    try:
+        client = calendar()
+        event = await client.get_event(appointment.calendar_event_id)
+        return appointment_event.from_event(event, client.timezone) or appointment
+    except HTTPException as exc:
+        log.warning("%s shown without its calendar event: %s", appointment_id, exc.detail)
+        return appointment
+
+
 async def update_status(
     appointment_id: str, new_status: AppointmentStatus, *, calendar: GoogleCalendar, repo: AppointmentRepository
 ) -> Appointment:
@@ -230,7 +252,12 @@ async def _patient(patients: PatientRepository, patient_id: uuid.UUID) -> dict[s
 async def _booked_on(day: dt.date, calendar: GoogleCalendar) -> list[Appointment]:
     """Every Samvad appointment holding a slot on the clinic calendar that day (all doctors and
     users). Cancelled appointments free their slot."""
-    events = await calendar.list_events(*_day_bounds(day, day, calendar))
+    return await booked_between(day, day, calendar)
+
+
+async def booked_between(first: dt.date, last: dt.date, calendar: GoogleCalendar) -> list[Appointment]:
+    """Every Samvad appointment holding a slot from `first` to `last` (all doctors and users)."""
+    events = await calendar.list_events(*_day_bounds(first, last, calendar))
     parsed = (appointment_event.from_event(e, calendar.timezone) for e in events)
     return [a for a in parsed if a is not None and a.status != "cancelled"]
 

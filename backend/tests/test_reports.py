@@ -175,6 +175,15 @@ class FakeTranslations(FakeTable):
         return dict(row)
 
 
+class FakePrescriptionStates(FakeTable):
+    error = None
+
+    async def statuses(self, uuids):
+        if self.error:
+            raise self.error
+        return {uuid_of("APT-2020"): "approved"}
+
+
 class FakeStorage(FakeTable):
     async def upload(self, path, data, content_type):
         self.db.objects[path] = data
@@ -206,7 +215,7 @@ class FakeDb:
         self.store = ReportStore(
             reports=FakeReports(self), links=FakeLinks(self), files=FakeFiles(self),
             appointments=FakeAppointments(self), patients=FakePatients(self), storage=FakeStorage(self),
-            translations=FakeTranslations(self),
+            translations=FakeTranslations(self), prescriptions=FakePrescriptionStates(self),
         )
 
 
@@ -450,7 +459,13 @@ def test_patient_history_lists_appointments_newest_first_with_report_state(db):
     by_id = {a["id"]: a for a in rows}
     assert by_id["APT-2020"]["reportStatus"] == "draft" and by_id["APT-2020"]["start"] == "09:00"
     assert by_id["APT-2005"]["status"] == "cancelled" and by_id["APT-2030"]["reportStatus"] is None
+    assert by_id["APT-2020"]["prescriptionStatus"] == "approved" and by_id["APT-2030"]["prescriptionStatus"] is None
     assert client.get(f"/api/patients/{uuid.uuid4()}/history").status_code == 404
+
+    # Prescriptions unavailable (e.g. their migration is not applied): the history still loads.
+    db.store.prescriptions.error = HTTPException(503, "The prescriptions table is missing")
+    rows = client.get(f"/api/patients/{PATIENT}/history").json()["appointments"]
+    assert len(rows) == 6 and all(a["prescriptionStatus"] is None for a in rows)
 
 
 # ---- the patient's language ----

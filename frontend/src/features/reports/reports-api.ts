@@ -45,6 +45,7 @@ export interface PatientAppointment {
   visit: number
   status: AppointmentStatus
   reportStatus: ReportStatus | null
+  prescriptionStatus: "draft" | "approved" | null
   reportSummary: string | null
   followUpDate: string | null
 }
@@ -190,7 +191,7 @@ export function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
-/** Where the patient page opens a report: /patients/<patient uuid>?report=APT-####. */
+/** Where the patient page opens a report: /patients/<patient uuid>?report=APT-####&tab=report. */
 export function reportLink(report: Report): string | null {
-  return report.patient.id ? `/patients/${report.patient.id}?report=${encodeURIComponent(report.appointment.id)}` : null
+  return report.patient.id ? `/patients/${report.patient.id}?report=${encodeURIComponent(report.appointment.id)}&tab=report` : null
 }

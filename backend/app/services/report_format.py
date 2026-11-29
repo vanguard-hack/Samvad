@@ -39,7 +39,7 @@ TEXT_MARKERS: dict[str, tuple[str, int]] = {
 ORDER = [*(n.upper() for n in SECTIONS), "FOLLOW_UP_NEEDED", "FOLLOW_UP_DATE", "FOLLOW_UP_INSTRUCTIONS", "SOURCES"]
 # The fields that are translated, and their markers (the same names as in the report).
 TRANSLATED_FIELDS = [*SECTIONS, "follow_up_instructions"]
-MARKER = re.compile(r"^[ \t]*<<<[ \t]*([A-Z_]+)[ \t]*>>>[ \t]*$", re.MULTILINE)
+MARKER = re.compile(r"^[ \t]*<<<[ \t]*([A-Z][A-Z0-9_]*)[ \t]*>>>[ \t]*$", re.MULTILINE)
 NOT_RECORDED = "Not recorded in the consultation."
 NONE_WORDS = {"", "none", "no", "n/a", "na", "-", "nil"}
 

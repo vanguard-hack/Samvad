@@ -23,7 +23,9 @@ from app.schemas.samvad_agent import (
     AgentChatSummary,
     AgentQueryIn,
     AgentQueryOut,
+    AnswerBlock,
 )
+from app.services.answer_blocks import plain
 from app.services.samvad_agent_service import MAX_TURNS, WisprAgent
 
 log = logging.getLogger("samvad.agent.history")
@@ -47,7 +49,9 @@ async def ask(
     out = await agent.query(user_id, token, body)
 
     details = {
-        "paragraphs": out.paragraphs,
+        "blocks": [b.model_dump(exclude_defaults=True) for b in out.blocks],
+        # Only answers without blocks need them: the blocks already hold the text.
+        "paragraphs": [] if out.blocks else out.paragraphs,
         "appointment_ids": out.appointment_ids,
         "appointments": [a.model_dump(mode="json", by_alias=True) for a in out.appointments],
         "suggestions": out.suggestions,
@@ -121,12 +125,20 @@ def _message(row: dict[str, Any]) -> AgentChatMessage:
             appointments.append(Appointment.model_validate(raw))
         except ValidationError:
             continue  # an old or edited snapshot: show the text without that card
+    blocks: list[AnswerBlock] = []
+    for raw in details.get("blocks") or []:
+        try:
+            blocks.append(AnswerBlock.model_validate(raw))
+        except ValidationError:
+            continue  # saved by another version: the rest of the answer still shows
+    paragraphs = details.get("paragraphs") or [plain(b) for b in blocks]
     return AgentChatMessage(
         id=row["id"],
         role=row["role"],
         text=row["text"],
         created_at=row["created_at"],
-        paragraphs=details.get("paragraphs") or ([row["text"]] if row["role"] == "assistant" else []),
+        paragraphs=paragraphs or ([row["text"]] if row["role"] == "assistant" else []),
+        blocks=blocks,
         appointment_ids=[a.id for a in appointments],
         appointments=appointments,
         suggestions=details.get("suggestions") or [],

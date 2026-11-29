@@ -15,12 +15,35 @@ class AgentQueryIn(BaseModel):
     language: str = Field(default="en", pattern=r"^[a-z]{2,3}$")
 
 
+class AnswerItem(BaseModel):
+    """One entry of a list, facts, stats, timeline or tasks block."""
+
+    label: str = Field(default="", description="Field name, time, or task owner")
+    text: str
+    meta: str = Field(default="", description="Small extra detail, e.g. a due date")
+
+
+class AnswerBlock(BaseModel):
+    """One piece of an answer, by how it should look. Text may contain **bold**, nothing else."""
+
+    type: Literal["text", "heading", "list", "facts", "stats", "table", "timeline", "tasks", "quote", "note"]
+    title: str = ""
+    text: str = ""
+    label: str = ""
+    items: list[AnswerItem] = Field(default_factory=list)
+    columns: list[str] = Field(default_factory=list)
+    rows: list[list[str]] = Field(default_factory=list)
+    ordered: bool = False
+    tone: Literal["info", "success", "warning"] = "info"
+
+
 class AgentQueryOut(BaseModel):
     """What the Samvad Assistant page renders. Internal tool names are never included."""
 
     session_id: uuid.UUID
     response: str = Field(description="The whole answer as plain text (paragraphs joined by blank lines)")
-    paragraphs: list[str] = Field(description="The answer, one plain-text paragraph per item")
+    paragraphs: list[str] = Field(description="The answer as plain text, one entry per block")
+    blocks: list[AnswerBlock] = Field(default_factory=list, description="The answer, formatted for display")
     appointment_ids: list[str] = Field(description="Appointments to show as cards, in order")
     appointments: list[Appointment] = Field(description="Those appointments' details (camelCase, as /api/fetch-appointments)")
     suggestions: list[str] = Field(description="Up to 3 follow-up questions, in the doctor's language")
@@ -51,6 +74,7 @@ class AgentChatMessage(BaseModel):
     text: str
     created_at: dt.datetime
     paragraphs: list[str] = Field(default_factory=list)
+    blocks: list[AnswerBlock] = Field(default_factory=list)  # empty for chats saved before blocks existed
     appointment_ids: list[str] = Field(default_factory=list)
     appointments: list[Appointment] = Field(default_factory=list)
     suggestions: list[str] = Field(default_factory=list)

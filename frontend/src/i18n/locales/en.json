@@ -149,7 +149,14 @@
       "department": "Department",
       "setStatus": "Appointment status",
       "generateReport": "Generate report",
-      "cancelAppointment": "Cancel appointment"
+      "cancelAppointment": "Cancel appointment",
+      "loading": "Loading appointment…",
+      "loadError": "Couldn’t load all the details: {{message}}",
+      "notes": "Booking notes",
+      "guests": "Guests",
+      "links": "Links",
+      "join": "Join video call",
+      "openCalendar": "Open in Google Calendar"
     },
     "calendar": {
       "today": "Today",
@@ -220,6 +227,11 @@
       "body": "{{id}} for {{name}} will be marked cancelled and its slot freed for booking. The calendar event stays, marked as cancelled.",
       "keep": "Keep appointment",
       "confirm": "Cancel appointment"
+    },
+    "tab": {
+      "details": "Details",
+      "report": "Report",
+      "prescription": "Prescription"
     }
   },
   "section": {
@@ -693,8 +705,13 @@
       "deleteBody": "“{{title}}” and all its messages will be permanently deleted. This can't be undone.",
       "deleteError": "Couldn't delete the chat: {{message}}",
       "cancel": "Cancel",
-      "deleteAction": "Delete"
-    }
+      "deleteAction": "Delete",
+      "show": "Show chat history",
+      "hide": "Hide chat history"
+    },
+    "copy": "Copy answer",
+    "copied": "Copied",
+    "table": "Table"
   },
   "conversations": {
     "title": "Conversations",
@@ -822,5 +839,114 @@
     "range": "{{from}}–{{to}} of {{total}}",
     "previous": "Previous page",
     "next": "Next page"
+  },
+  "prescription": {
+    "title": "Prescription",
+    "loading": "Loading prescription…",
+    "loadError": "Couldn’t load the prescription: {{message}}",
+    "reload": "Reload",
+    "manual": "Written and approved by the doctor, never by AI.",
+    "qualifications": "Qualifications",
+    "noQualifications": "Not on record",
+    "cancelledHint": "This appointment was cancelled, so it cannot have a prescription.",
+    "languageHint": "The final prescription is printed in English and {{language}}, the patient’s registered language. Medicine names and doses stay exactly as written; your notes and instructions are machine translated for you to review.",
+    "medicineNumber": "Medicine {{number}}",
+    "add": "Add medicine",
+    "remove": "Remove medicine {{number}}",
+    "moveUp": "Move medicine {{number}} up",
+    "moveDown": "Move medicine {{number}} down",
+    "empty": "No medicines yet.",
+    "choose": "Choose",
+    "doctorNotes": "Doctor’s notes",
+    "incomplete": "Fill in the marked fields of each medicine.",
+    "noMedicines": "Add at least one medicine first.",
+    "saved": "Prescription saved.",
+    "save": "Save",
+    "generate": "Generate multilingual prescription",
+    "generateEnglish": "Generate prescription",
+    "generating": "Preparing the {{language}} prescription…",
+    "review": "Review and approve",
+    "view": "View prescription",
+    "approve": "Approve prescription",
+    "reopen": "Reopen to edit",
+    "download": "Download PDF",
+    "downloadDraft": "Download draft PDF",
+    "approvedBy": "Approved by {{initials}}, {{when}}",
+    "status": {
+      "none": "Not written",
+      "draft": "Draft",
+      "approved": "Approved"
+    },
+    "field": {
+      "name": "Medicine name",
+      "dosage": "Dosage",
+      "frequency": "Frequency",
+      "duration": "Duration",
+      "durationValue": "Number of days, weeks or months",
+      "route": "Route",
+      "instructions": "Instructions",
+      "notes": "Additional notes"
+    },
+    "placeholder": {
+      "name": "e.g. Metformin",
+      "dosage": "e.g. 500 mg",
+      "frequencyOther": "Describe how often",
+      "routeOther": "Describe the route"
+    },
+    "frequency": {
+      "once": "Once only",
+      "onceDaily": "Once a day",
+      "twiceDaily": "2 times a day",
+      "threeTimesDaily": "3 times a day",
+      "fourTimesDaily": "4 times a day",
+      "every4Hours": "Every 4 hours",
+      "every6Hours": "Every 6 hours",
+      "every8Hours": "Every 8 hours",
+      "every12Hours": "Every 12 hours",
+      "morning": "Every morning",
+      "bedtime": "Every night at bedtime",
+      "alternateDays": "Every other day",
+      "weekly": "Once a week",
+      "asNeeded": "Only when needed",
+      "other": "Other"
+    },
+    "durationUnit": {
+      "days": "days",
+      "weeks": "weeks",
+      "months": "months",
+      "singleDose": "Single dose",
+      "untilReview": "Until the next review",
+      "longTerm": "Long term"
+    },
+    "route": {
+      "oral": "By mouth",
+      "sublingual": "Under the tongue",
+      "topical": "On the skin",
+      "inhalation": "Inhaled",
+      "nasal": "In the nose",
+      "eye": "In the eye",
+      "ear": "In the ear",
+      "intravenous": "Into a vein (IV)",
+      "intramuscular": "Into a muscle (IM)",
+      "subcutaneous": "Under the skin (SC)",
+      "rectal": "Rectal",
+      "vaginal": "Vaginal",
+      "other": "Other"
+    },
+    "preview": {
+      "title": "Final prescription",
+      "hint": "Check every medicine, dose and translation before approving. Approving locks the prescription.",
+      "approvedHint": "Approved and locked. Print it, then sign and stamp it.",
+      "loading": "Preparing the PDF…",
+      "reviewed": "I have reviewed this prescription, including the translation.",
+      "initials": "Your initials",
+      "newTab": "Open in a new tab"
+    },
+    "discard": {
+      "title": "Discard unsaved changes?",
+      "body": "The prescription has changes that are not saved.",
+      "keep": "Keep editing",
+      "confirm": "Discard"
+    }
   }
 }
