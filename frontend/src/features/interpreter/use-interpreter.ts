@@ -1,0 +1,428 @@
+import { useTransform } from "motion/react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { useMicrophone } from "voice-glow"
+
+import { useLiveTranscription } from "@/features/speech/use-live-transcription"
+import { usePlayback } from "@/features/speech/use-playback"
+import { getLanguage } from "@/i18n/languages"
+import { speak } from "@/lib/api"
+import { interpret, type Engine } from "./interpreter-api"
+import { attributeSpeaker, otherRole, swappedLanguage, type LanguagePair, type Role } from "./speaker"
+import { useMicLevel } from "./use-mic-level"
+
+/**
+ * translating → queued (translation shown, voice waiting its turn) → speaking → spoken.
+ * silent = translated but not (fully) heard: voice stopped, session ended or voice failed.
+ * shown = translated into a language Samvad has no voice for: the listener reads it.
+ */
+export type TurnStatus = "translating" | "queued" | "speaking" | "spoken" | "silent" | "shown" | "failed"
+
+export type Turn = {
+  id: number
+  speaker: Role
+  /** False when the speaker was a guess (see attributeSpeaker): shown for the doctor to check. */
+  sure: boolean
+  /** Exactly what was heard, code-mixed English kept as spoken (Critical Rule 6). */
+  text: string
+  /** The language Sarvam detected (Samvad code), or null. */
+  detected: string | null
+  /** The language it is taken to be in (see attributeSpeaker): translated from, and labelled with. */
+  language: string
+  /** Both people's languages when this was said. */
+  langs: LanguagePair
+  /** The listener's language: the translation is in it and spoken in it. */
+  target: string
+  translation: string | null
+  /** The translation as it is read aloud (numbers in words). */
+  spoken: string | null
+  engine: Engine | null
+  status: TurnStatus
+  at: number
+}
+
+export type InterpreterPhase = "idle" | "connecting" | "listening" | "speaking" | "error"
+
+/** After Samvad stops talking, the room may still carry its voice for a moment. */
+const ECHO_TAIL_MS = 400
+/** Samvad waits for a pause before speaking, but no longer than this. */
+const FLOOR_WAIT_MS = 6000
+/** A forgotten session stops listening (and streaming to Sarvam) after this much silence. */
+export const IDLE_MINUTES = 3
+
+/** Clear speech for transcription in a noisy clinic (voice-glow turns these off by default). */
+const MIC_CONSTRAINTS: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+
+/** Resolves once `ready()` is true, or after `maxMs` at the latest. */
+function waitUntil(ready: () => boolean, maxMs: number) {
+  return new Promise<void>((resolve) => {
+    const until = Date.now() + maxMs
+    const check = () => (ready() || Date.now() > until ? resolve() : window.setTimeout(check, 100))
+    check()
+  })
+}
+
+/**
+ * Live two-way interpreting between a doctor and a patient on one device.
+ *
+ * Both are heard through one microphone. Each finished utterance is transcribed, its speaker
+ * worked out from the language it was spoken in, translated into the other person's language
+ * and spoken aloud, in the order things were said. Samvad waits for a pause before speaking,
+ * and the microphone sends silence while it speaks: its translation is a valid sentence in the
+ * listener's language, so hearing it would translate it straight back, in a loop. The doctor
+ * can stop the voice at any time to talk.
+ *
+ * The conversation lives in memory only and is gone when the page closes.
+ */
+export function useInterpreter(pair: LanguagePair) {
+  const mic = useMicrophone({ constraints: MIC_CONSTRAINTS })
+  const playback = usePlayback()
+  const [active, setActive] = useState(false)
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [turns, setTurns] = useState<Turn[]>([])
+  const [speakingId, setSpeakingId] = useState<number | null>(null)
+  const [voiceError, setVoiceError] = useState(false)
+  const [pausedIdle, setPausedIdle] = useState(false)
+
+  const activeRef = useRef(false)
+  const pairRef = useRef(pair)
+  const turnsRef = useRef<Turn[]>([])
+  const speakingIdRef = useRef<number | null>(null)
+  useEffect(() => {
+    pairRef.current = pair
+  }, [pair])
+  useEffect(() => {
+    turnsRef.current = turns
+  }, [turns])
+  useEffect(() => {
+    speakingIdRef.current = speakingId
+  }, [speakingId])
+
+  const nextId = useRef(1)
+  const lastSpeaker = useRef<Role | null>(null)
+  /** Which playback owns the microphone mute right now, and when the echo tail ends. */
+  const voiceOwner = useRef<symbol | null>(null)
+  const mutedUntil = useRef(0)
+  /** Someone is speaking (Sarvam's voice activity): Samvad waits before talking over them. */
+  const floorBusy = useRef(false)
+  /** Bumped to drop every voice still waiting (stop voice, replay, end). */
+  const epoch = useRef(0)
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  /** Spoken translations by turn, for replay. Memory only. */
+  const audio = useRef(new Map<number, Blob>())
+  /** Each turn's latest translation request: a newer one (swap, retry) replaces the older. */
+  const requests = useRef(new Map<number, AbortController>())
+  const idleTimer = useRef(0)
+
+  const { play, stop: stopPlayback, unlock } = playback
+
+  const update = useCallback((id: number, patch: Partial<Turn>) => {
+    setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)))
+  }, [])
+  /** Moves a turn to `to` only from one of `from`, so a late event can't undo a newer state. */
+  const setStatusIf = useCallback((id: number, from: TurnStatus[], to: TurnStatus) => {
+    setTurns((ts) => ts.map((t) => (t.id === id && from.includes(t.status) ? { ...t, status: to } : t)))
+  }, [])
+
+  const muted = useCallback(() => voiceOwner.current !== null || Date.now() < mutedUntil.current, [])
+
+  /** Plays one turn's translation with the microphone muted. */
+  const playTurn = useCallback(
+    async (id: number, blob: Blob, mine: number) => {
+      if (mine !== epoch.current) {
+        setStatusIf(id, ["queued"], "silent")
+        return
+      }
+      const me = Symbol(id)
+      voiceOwner.current = me
+      setSpeakingId(id)
+      setStatusIf(id, ["queued", "spoken", "silent"], "speaking")
+      let heard = true
+      try {
+        await play(blob) // returns early when the voice is stopped
+      } catch {
+        heard = false
+        setVoiceError(true)
+      } finally {
+        // A newer playback may own the mute already: only the owner hands it back.
+        if (voiceOwner.current === me) {
+          voiceOwner.current = null
+          mutedUntil.current = Date.now() + ECHO_TAIL_MS
+          setSpeakingId(null)
+        }
+      }
+      setStatusIf(id, ["speaking"], heard && mine === epoch.current ? "spoken" : "silent")
+    },
+    [play, setStatusIf],
+  )
+
+  /** Drops every voice still waiting and silences the current one. */
+  const dropVoices = useCallback(() => {
+    epoch.current += 1
+    queue.current = Promise.resolve()
+    stopPlayback()
+  }, [stopPlayback])
+
+  /**
+   * Plays after everything said before it. `voice` resolves to null when there is nothing to
+   * play; `valid` says whether this voice is still the turn's latest translation.
+   */
+  const enqueue = useCallback(
+    (id: number, voice: Promise<Blob | null>, { waitFloor, valid }: { waitFloor: boolean; valid?: () => boolean }) => {
+      const mine = epoch.current
+      queue.current = queue.current
+        .then(async () => {
+          const blob = await voice
+          if (!blob) return
+          if (waitFloor) await waitUntil(() => !floorBusy.current || !activeRef.current, FLOOR_WAIT_MS)
+          if (valid && !valid()) return // swapped or retried meanwhile: the newer translation plays instead
+          await playTurn(id, blob, mine)
+        })
+        .catch(() => {}) // one failed turn must never stop the voices after it
+    },
+    [playTurn],
+  )
+
+  /** Translates a turn (again) and, when `speakIt`, says it once everything before it was said. */
+  const translateTurn = useCallback(
+    (turn: Turn, speakIt: boolean) => {
+      // A newer translation of this turn (after a swap or retry) replaces the older one,
+      // which must never be shown or spoken.
+      requests.current.get(turn.id)?.abort()
+      const ctrl = new AbortController()
+      requests.current.set(turn.id, ctrl)
+      const current = () => requests.current.get(turn.id) === ctrl && !ctrl.signal.aborted
+      audio.current.delete(turn.id)
+      update(turn.id, { status: "translating", translation: null, spoken: null, engine: null })
+      // Never spoken in a stand-in voice: without a voice for the listener's language, it is read.
+      const voiced = getLanguage(turn.target).voice
+      const voice = (async (): Promise<Blob | null> => {
+        let spoken: string
+        try {
+          const out = await interpret(turn.text, turn.language, turn.target, turn.speaker, ctrl.signal)
+          if (!current()) return null
+          spoken = out.spoken || out.text
+          update(turn.id, { translation: out.text, spoken, engine: out.engine, status: voiced ? "queued" : "shown" })
+        } catch {
+          if (current()) update(turn.id, { status: "failed" })
+          return null
+        }
+        if (!voiced) return null
+        try {
+          const blob = await speak(spoken, turn.target, { preprocess: true })
+          if (!current()) return null
+          audio.current.set(turn.id, blob)
+          return blob
+        } catch {
+          if (current()) {
+            setVoiceError(true)
+            setStatusIf(turn.id, ["queued"], "silent")
+          }
+          return null
+        }
+      })()
+      if (speakIt) enqueue(turn.id, voice, { waitFloor: true, valid: current })
+      else void voice.then((blob) => blob && setStatusIf(turn.id, ["queued"], "silent"))
+    },
+    [enqueue, setStatusIf, update],
+  )
+
+  const endRef = useRef<(reason?: "idle" | "failed") => void>(() => {})
+  const resetIdle = useCallback(() => {
+    window.clearTimeout(idleTimer.current)
+    idleTimer.current = window.setTimeout(() => endRef.current("idle"), IDLE_MINUTES * 60_000)
+  }, [])
+
+  const onFinal = useCallback(
+    (text: string, language: string | null, confidence: number | null) => {
+      if (!activeRef.current) return
+      resetIdle()
+      floorBusy.current = false
+      const langs = pairRef.current
+      const who = attributeSpeaker(language, confidence, langs, lastSpeaker.current)
+      lastSpeaker.current = who.speaker
+      const turn: Turn = {
+        id: nextId.current++,
+        speaker: who.speaker,
+        sure: who.sure,
+        text,
+        detected: who.detected,
+        language: who.language,
+        langs,
+        target: langs[otherRole(who.speaker)],
+        translation: null,
+        spoken: null,
+        engine: null,
+        status: "translating",
+        at: Date.now(),
+      }
+      setTurns((ts) => [...ts, turn])
+      translateTurn(turn, true)
+    },
+    [resetIdle, translateTurn],
+  )
+
+  const onSpeech = useCallback(
+    (speaking: boolean) => {
+      floorBusy.current = speaking
+      if (speaking && activeRef.current) resetIdle()
+    },
+    [resetIdle],
+  )
+
+  // The connection is gone for good (reconnecting failed): end the session, keep the error shown.
+  const onError = useCallback(() => endRef.current("failed"), [])
+  const transcription = useLiveTranscription({ language: "auto", mode: "codemix", reconnect: true, onFinal, onSpeech, muted, onError })
+  const { start: startTranscription, stop: stopTranscription, state: transcriptionState } = transcription
+
+  const start = useCallback(async () => {
+    unlock() // inside the click, so the translations are allowed to play
+    setVoiceError(false)
+    setPausedIdle(false)
+    const stream = await mic.start()
+    if (!stream) return
+    activeRef.current = true
+    setActive(true)
+    setStartedAt(Date.now())
+    floorBusy.current = false
+    mutedUntil.current = 0
+    startTranscription(stream)
+    resetIdle()
+  }, [mic, resetIdle, startTranscription, unlock])
+
+  const end = useCallback(
+    (reason?: "idle" | "failed") => {
+      activeRef.current = false
+      setActive(false)
+      setStartedAt(null)
+      window.clearTimeout(idleTimer.current)
+      dropVoices()
+      if (reason !== "failed") stopTranscription() // a failed transcription has stopped already
+      mic.stop()
+      floorBusy.current = false
+      if (reason === "idle") setPausedIdle(true)
+    },
+    [dropVoices, mic, stopTranscription],
+  )
+  useEffect(() => {
+    endRef.current = end
+  }, [end])
+
+  /** Stops Samvad's voice now (and anything waiting to be said), so someone can talk. */
+  const stopVoice = useCallback(() => dropVoices(), [dropVoices])
+
+  /** Plays a turn's translation again, or stops it if it is playing. */
+  const replay = useCallback(
+    (id: number) => {
+      const turn = turnsRef.current.find((t) => t.id === id)
+      if (!turn?.translation || !getLanguage(turn.target).voice) return
+      if (speakingIdRef.current === id) {
+        dropVoices()
+        return
+      }
+      dropVoices()
+      setVoiceError(false)
+      unlock()
+      const cached = audio.current.get(id)
+      const voice = cached
+        ? Promise.resolve(cached)
+        : speak(turn.spoken ?? turn.translation, turn.target, { preprocess: true }).then(
+            (blob) => {
+              audio.current.set(id, blob)
+              return blob
+            },
+            () => {
+              setVoiceError(true)
+              return null
+            },
+          )
+      enqueue(id, voice, { waitFloor: false })
+    },
+    [dropVoices, enqueue, unlock],
+  )
+
+  /** The doctor says the other person said this: translate it the other way and say it. */
+  const swap = useCallback(
+    (id: number) => {
+      const turn = turnsRef.current.find((t) => t.id === id)
+      if (!turn) return
+      if (speakingIdRef.current === id) stopPlayback() // only this turn: the rest still play
+      const speaker = otherRole(turn.speaker)
+      const swapped: Turn = { ...turn, speaker, sure: true, language: swappedLanguage(turn, speaker), target: turn.langs[turn.speaker] }
+      if (turnsRef.current.at(-1)?.id === id) lastSpeaker.current = speaker
+      update(id, { speaker, sure: true, language: swapped.language, target: swapped.target })
+      translateTurn(swapped, activeRef.current)
+    },
+    [stopPlayback, translateTurn, update],
+  )
+
+  const retry = useCallback(
+    (id: number) => {
+      const turn = turnsRef.current.find((t) => t.id === id)
+      if (turn) translateTurn(turn, activeRef.current)
+    },
+    [translateTurn],
+  )
+
+  /** Clears the conversation from memory (only between sessions). */
+  const clear = useCallback(() => {
+    if (activeRef.current) return
+    dropVoices()
+    requests.current.forEach((c) => c.abort())
+    requests.current.clear()
+    setTurns([])
+    audio.current.clear()
+    lastSpeaker.current = null
+    setPausedIdle(false)
+  }, [dropVoices])
+
+  useEffect(() => {
+    const pending = requests.current
+    return () => {
+      activeRef.current = false
+      epoch.current += 1 // a translation that arrives after leaving the page is never spoken
+      window.clearTimeout(idleTimer.current)
+      pending.forEach((c) => c.abort())
+    }
+  }, [])
+
+  const micLevel = useMicLevel(active ? mic.stream : null)
+  // The orb follows whoever is talking: the room, or Samvad's own voice.
+  const level = useTransform([micLevel, playback.level], ([a, b]: number[]) => Math.max(a, b))
+
+  const micFailed = mic.state === "denied" || mic.state === "unsupported" || mic.state === "error"
+  const phase: InterpreterPhase =
+    micFailed || transcriptionState === "error"
+      ? "error"
+      : mic.state === "requesting"
+        ? "connecting"
+        : !active
+          ? "idle"
+          : speakingId !== null
+            ? "speaking"
+            : transcriptionState === "listening"
+              ? "listening"
+              : "connecting"
+
+  return {
+    phase,
+    active,
+    turns,
+    partial: active ? { text: transcription.partial, language: transcription.partialLanguage } : null,
+    translating: turns.some((t) => t.status === "translating"),
+    speakingId,
+    startedAt,
+    voiceError,
+    pausedIdle,
+    micState: mic.state,
+    micSupported: mic.supported,
+    stream: active ? mic.stream : null,
+    level,
+    start,
+    end: () => end(),
+    stopVoice,
+    replay,
+    swap,
+    retry,
+    clear,
+  }
+}

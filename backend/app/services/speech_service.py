@@ -27,8 +27,8 @@ async def transcribe(*, filename: str, data: bytes, content_type: str, mode: str
     }
 
 
-async def synthesize(*, text: str, language_code: str, pace: float) -> bytes:
-    """Spoken WAV bytes in Samvad's female voice."""
+async def synthesize(*, text: str, language_code: str, pace: float, preprocess: bool = False) -> bytes:
+    """Spoken WAV bytes in Samvad's female voice. `preprocess` normalises English words and numbers first."""
     try:
         r = await sarvam().text_to_speech.convert(
             text=text,
@@ -37,6 +37,7 @@ async def synthesize(*, text: str, language_code: str, pace: float) -> bytes:
             speaker=settings.tts_speaker,
             pace=pace,
             speech_sample_rate=22050,
+            enable_preprocessing=preprocess,
         )
     except ApiError as exc:
         raise upstream_error(exc) from None
