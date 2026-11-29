@@ -665,8 +665,13 @@
       "deleteBody": "“{{title}}” and all its messages will be permanently deleted. This can't be undone.",
       "deleteError": "Couldn't delete the chat: {{message}}",
       "cancel": "Cancel",
-      "deleteAction": "Delete"
-    }
+      "deleteAction": "Delete",
+      "show": "Show chat history",
+      "hide": "Hide chat history"
+    },
+    "copy": "Copy answer",
+    "copied": "Copied",
+    "table": "Table"
   },
   "conversations": {
     "title": "Conversations",

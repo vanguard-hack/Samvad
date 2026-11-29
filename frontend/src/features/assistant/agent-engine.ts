@@ -1,6 +1,6 @@
 import type { SampleAppointment } from "@/data/appointments"
 import { mergeAppointments } from "@/data/appointments-store"
-import type { AssistantEngine, AssistantReply, Message, Suggestion } from "@/features/assistant/types"
+import type { AnswerBlock, AssistantEngine, AssistantReply, Message, Suggestion } from "@/features/assistant/types"
 import { api } from "@/lib/api"
 
 /** POST /api/samvad-agent/query response (backend/app/schemas/samvad_agent.py: AgentQueryOut). */
@@ -8,6 +8,7 @@ interface AgentQueryOut {
   session_id: string
   response: string
   paragraphs: string[]
+  blocks?: AnswerBlock[]
   appointment_ids: string[]
   appointments: SampleAppointment[]
   suggestions: string[]
@@ -45,6 +46,7 @@ export function createAgentEngine(language: () => string, onAnswered?: (sessionI
       mergeAppointments(out.appointments)
 
       const reply: AssistantReply = {
+        content: out.blocks?.length ? out.blocks : undefined,
         text: out.paragraphs.map((plain) => ({ plain })),
         blocks: out.appointment_ids.length ? [{ type: "appointments", ids: out.appointment_ids }] : [],
         suggestions: out.suggestions.map((q) => ({ label: { plain: q }, query: q })),
