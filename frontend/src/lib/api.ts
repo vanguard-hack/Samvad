@@ -57,12 +57,15 @@ export function fromSarvamCode(code: string | null | undefined): string | null {
   return base === "od" ? "or" : base === "kok" ? "gom" : base
 }
 
-/** Speaks text in Samvad's voice. Returns WAV audio. */
-export async function speak(text: string, language: string): Promise<Blob> {
+/**
+ * Speaks text in Samvad's voice. Returns WAV audio. `preprocess` has Sarvam normalise English
+ * words and numbers before speaking (the interpreter turns it on).
+ */
+export async function speak(text: string, language: string, { preprocess = false }: { preprocess?: boolean } = {}): Promise<Blob> {
   const res = await api("/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, language }),
+    body: JSON.stringify({ text, language, preprocess }),
   })
   return res.blob()
 }
