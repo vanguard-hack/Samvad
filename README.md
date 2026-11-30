@@ -176,6 +176,29 @@ More backend detail (Wispr Flow and Google Calendar setup) is in [backend/README
 
 ## Getting Started
 
+### Quick start with Docker (one command)
+
+```bash
+docker compose up --build
+```
+
+Then open **http://localhost:3000**. No `.env` file or secret keys are needed: the app starts on its
+sign-in screen, and you can create an account (email code or password). `docker-compose.yml` passes
+the project's public Supabase values by default.
+
+Features that need a secret key report "not configured" until you add it: copy `.env.example` to
+`.env`, fill in only what you need, and run the command again.
+
+| Feature | Needs |
+| --- | --- |
+| Speech to text, text to speech, live interpreter voice | `SARVAM_API_KEY` |
+| Assistant, interpreter translation, report drafting | `AWS_*` and `BEDROCK_MODEL_ID` (Claude on Amazon Bedrock) |
+| Booking consultations (Google Meet) | `GOOGLE_OAUTH_*` |
+| Meeting notes in the assistant | `WISPR_OAUTH_JSON` |
+
+The microphone works on `http://localhost`. To develop with hot reload instead, follow the steps below.
+
+
 **Prerequisites:** Node.js 20.19+, Python 3.11+, a [Supabase](https://supabase.com) project, a
 [Sarvam AI](https://dashboard.sarvam.ai) API key, and AWS credentials with access to Claude on
 Amazon Bedrock. Booking consultations needs a Google account with the Calendar API; meeting notes

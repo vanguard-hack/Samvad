@@ -19,10 +19,9 @@ ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
 ENV VITE_SUPABASE_PUBLISHABLE_KEY=$VITE_SUPABASE_PUBLISHABLE_KEY
 
 COPY frontend/ ./
-# Fail loudly (without printing values) instead of shipping a build that
-# can't sign anyone in. On Railway, add the variables and apply/deploy them.
-RUN test -n "$VITE_SUPABASE_URL" || { echo "ERROR: VITE_SUPABASE_URL is not set for this build" >&2; exit 1; }
-RUN test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "ERROR: VITE_SUPABASE_PUBLISHABLE_KEY is not set for this build" >&2; exit 1; }
+# Without them the app still builds and starts, and shows a "Supabase settings missing" screen
+# (docker-compose.yml passes the project's public values by default, so it opens on sign-in).
+RUN test -n "$VITE_SUPABASE_URL" -a -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || echo "WARNING: VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY not set; the app will show a settings-missing screen" >&2
 RUN npm run build
 
 # ── Serve: Caddy (website, public $PORT) + FastAPI (/api, internal :8000) ──────

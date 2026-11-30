@@ -1,0 +1,37 @@
+# Samvad: one command starts the whole app (website + API) at http://localhost:3000
+#
+#   docker compose up --build
+#
+# No .env or secret keys are needed to start it: it opens on the sign-in screen. The two Supabase
+# values below are the project's PUBLIC browser values (they ship in the website's JavaScript and
+# are protected by row-level security); they are defaults, so a .env can point at another project.
+# Features that need a secret key (speech: Sarvam; assistant: Claude on Bedrock; booking: Google)
+# say "not configured" until you add it to a .env file (see .env.example).
+services:
+  samvad:
+    build:
+      context: .
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-https://lergppvhvmgeeujzcvet.supabase.co}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-sb_publishable_yKK7bPKwM1_8ywwa8YR0Ug_dHNrnSI3}
+    ports:
+      - "3000:8080"
+    environment:
+      PORT: "8080"
+      # The API checks sign-ins with the same public Supabase values.
+      VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-https://lergppvhvmgeeujzcvet.supabase.co}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-sb_publishable_yKK7bPKwM1_8ywwa8YR0Ug_dHNrnSI3}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      # Optional secrets: empty means that feature reports "not configured".
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_REGION: ${AWS_REGION:-}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
+      GOOGLE_OAUTH_REFRESH_TOKEN: ${GOOGLE_OAUTH_REFRESH_TOKEN:-}
+      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-}
+      GOOGLE_CALENDAR_TIMEZONE: ${GOOGLE_CALENDAR_TIMEZONE:-Asia/Kolkata}
+      WISPR_OAUTH_JSON: ${WISPR_OAUTH_JSON:-}
+    restart: unless-stopped
