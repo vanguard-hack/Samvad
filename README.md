@@ -28,6 +28,52 @@ voice assistant that can use the whole app.
 
 ---
 
+## For judges: run Samvad in 3 steps
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) running. No keys, no setup.
+
+```bash
+git clone https://github.com/vanguard-hack/Samvad.git
+cd Samvad
+docker compose up --build
+```
+
+Open **http://localhost:3000** and create an account (enter your email, then the code we email you).
+
+- The first build takes a few minutes.
+- No `.env` is needed. Features that need a paid API key show "not configured" until one is added.
+- Use Chrome or Edge, and allow the microphone when asked.
+
+**Optional keys.** To turn on speech, the assistant or booking, copy `.env.example` to `.env`, fill in
+the keys you have, and run `docker compose up --build` again:
+
+```bash
+# Optional. Samvad starts WITHOUT this file.
+# To turn on a feature: copy this file to .env, fill in its keys, run `docker compose up --build` again.
+# Leave a key empty and that feature shows "not configured".
+
+# Speech: transcription, read-aloud, interpreter voice (Sarvam AI)
+SARVAM_API_KEY=
+
+# Assistant, interpreter translation, report drafting (Claude on Amazon Bedrock)
+# e.g. AWS_REGION=eu-west-3 and BEDROCK_MODEL_ID=eu.anthropic.claude-sonnet-4-6
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_REGION=
+BEDROCK_MODEL_ID=
+
+# Booking consultations with Google Meet (Google Calendar)
+GOOGLE_OAUTH_CLIENT_ID=
+GOOGLE_OAUTH_CLIENT_SECRET=
+GOOGLE_OAUTH_REFRESH_TOKEN=
+
+# Only to use your own Supabase project (empty = Samvad's, already built in)
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+```
+
+---
+
 > **Prototype.** Speech, interpretation, the assistant, appointments, reports and prescriptions are
 > connected and working, but Samvad has not been clinically validated. Patient audio and text are
 > processed by Sarvam AI and by Claude on Amazon Bedrock (EU). Review data-protection requirements
@@ -176,33 +222,8 @@ More backend detail (Wispr Flow and Google Calendar setup) is in [backend/README
 
 ## Getting Started
 
-### Quick start with Docker (one command)
-
-```bash
-docker compose up --build
-```
-
-Then open **http://localhost:3000**. No `.env` file or secret keys are needed: the app starts on its
-sign-in screen, and you can create an account (email code or password). `docker-compose.yml` passes
-the project's public Supabase values by default.
-
-Features that need a secret key report "not configured" until you add it: copy `.env.example` to
-`.env`, fill in only what you need, and run the command again.
-
-| Feature | Needs |
-| --- | --- |
-| Speech to text, text to speech, live interpreter voice | `SARVAM_API_KEY` |
-| Assistant, interpreter translation, report drafting | `AWS_*` and `BEDROCK_MODEL_ID` (Claude on Amazon Bedrock) |
-| Booking consultations (Google Meet) | `GOOGLE_OAUTH_*` |
-| Meeting notes in the assistant | `WISPR_OAUTH_JSON` |
-
-The microphone works on `http://localhost`. To develop with hot reload instead, follow the steps below.
-
-
-**Prerequisites:** Node.js 20.19+, Python 3.11+, a [Supabase](https://supabase.com) project, a
-[Sarvam AI](https://dashboard.sarvam.ai) API key, and AWS credentials with access to Claude on
-Amazon Bedrock. Booking consultations needs a Google account with the Calendar API; meeting notes
-need a Wispr Flow account.
+**Docker:** see [For judges: run Samvad in 3 steps](#for-judges-run-samvad-in-3-steps) at the top.
+To develop with hot reload instead, follow the steps below.
 
 ### 1. Database
 
