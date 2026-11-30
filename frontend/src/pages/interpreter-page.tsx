@@ -10,7 +10,7 @@ import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
 import { LanguageSelect } from "@/features/interpreter/language-select"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
 import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
-import { demoKeep, IDLE_MINUTES, useInterpreter } from "@/features/interpreter/use-interpreter"
+import { demoKeep, IDLE_MINUTES, saveDemoKeep, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { getLanguage } from "@/i18n/languages"
@@ -57,6 +57,7 @@ export function InterpreterPage() {
   const [patientLang, setPatientLangState] = useState(() => demoKeep.patientLanguage)
   const setPatientLang = (code: string) => {
     demoKeep.patientLanguage = code
+    saveDemoKeep()
     setPatientLangState(code)
   }
   const pair = useMemo(() => ({ doctor: doctorLang, patient: patientLang }), [doctorLang, patientLang])

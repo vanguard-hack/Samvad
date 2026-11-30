@@ -17,12 +17,31 @@ import { useMicLevel } from "./use-mic-level"
  * shown = translated into a language Samvad has no voice for: the listener reads it.
  */
 /**
- * TEMPORARY (demo only; remove after the demo): keeps the interpreter's chat in memory while the
- * doctor visits other sections, so it is still there on coming back. A page reload or "Clear"
- * still empties it. To remove: delete DEMO_KEEP, settle() and the two lines that use them.
+ * TEMPORARY (demo only; remove after the demo): keeps the interpreter's chat, and the patient's
+ * language, in this browser's localStorage, so it survives other sections, sign-out, sign-in and
+ * reloads. Only "Clear" empties it. It stores patient conversation text on the device and anyone
+ * signing in on this browser sees it: never ship this for real patients. To remove: delete
+ * DEMO_KEEP, saveDemoKeep(), settle() and the lines that use them, and the
+ * "samvad.demo.interpreter" localStorage entry.
  */
-const DEMO_KEEP: { turns: Turn[]; patientLanguage: string } = { turns: [], patientLanguage: "" }
+const DEMO_KEY = "samvad.demo.interpreter"
+const DEMO_KEEP: { turns: Turn[]; patientLanguage: string } = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DEMO_KEY) ?? "null")
+    if (saved && Array.isArray(saved.turns)) return { turns: saved.turns, patientLanguage: String(saved.patientLanguage ?? "") }
+  } catch {
+    // nothing saved, or storage blocked
+  }
+  return { turns: [], patientLanguage: "" }
+})()
 export const demoKeep = DEMO_KEEP
+export function saveDemoKeep() {
+  try {
+    localStorage.setItem(DEMO_KEY, JSON.stringify(DEMO_KEEP))
+  } catch {
+    // storage full or blocked: the chat still lasts until a reload
+  }
+}
 
 /** A turn caught mid-way when the page closed is shown as finished, never stuck "translating". */
 function settle(t: Turn): Turn {
@@ -107,6 +126,7 @@ export function useInterpreter(pair: LanguagePair) {
   const [turns, setTurns] = useState<Turn[]>(() => DEMO_KEEP.turns.map(settle))
   useEffect(() => {
     DEMO_KEEP.turns = turns
+    saveDemoKeep()
   }, [turns])
   const [speakingId, setSpeakingId] = useState<number | null>(null)
   const [voiceError, setVoiceError] = useState(false)
