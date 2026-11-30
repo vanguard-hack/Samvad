@@ -10,7 +10,7 @@ import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
 import { LanguageSelect } from "@/features/interpreter/language-select"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
 import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
-import { IDLE_MINUTES, useInterpreter } from "@/features/interpreter/use-interpreter"
+import { demoKeep, IDLE_MINUTES, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { getLanguage } from "@/i18n/languages"
@@ -53,7 +53,12 @@ export function InterpreterPage() {
   // Opens with the doctor's language from Settings (else the interface language); a change here
   // lasts for this visit only. The patient's language is chosen for each patient.
   const [doctorLang, setDoctorLang] = useState(() => getLanguage(getSpeechSettings().doctorLanguage || i18n.language).code)
-  const [patientLang, setPatientLang] = useState("")
+  // TEMPORARY (demo): the patient's language is kept with the conversation (demoKeep). Remove after the demo.
+  const [patientLang, setPatientLangState] = useState(() => demoKeep.patientLanguage)
+  const setPatientLang = (code: string) => {
+    demoKeep.patientLanguage = code
+    setPatientLangState(code)
+  }
   const pair = useMemo(() => ({ doctor: doctorLang, patient: patientLang }), [doctorLang, patientLang])
   const interp = useInterpreter(pair)
   // How long a pause Samvad waits for before speaking (Settings), for the hint.

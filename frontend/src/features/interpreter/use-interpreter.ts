@@ -16,6 +16,21 @@ import { useMicLevel } from "./use-mic-level"
  * silent = translated but not (fully) heard: voice stopped, session ended or voice failed.
  * shown = translated into a language Samvad has no voice for: the listener reads it.
  */
+/**
+ * TEMPORARY (demo only; remove after the demo): keeps the interpreter's chat in memory while the
+ * doctor visits other sections, so it is still there on coming back. A page reload or "Clear"
+ * still empties it. To remove: delete DEMO_KEEP, settle() and the two lines that use them.
+ */
+const DEMO_KEEP: { turns: Turn[]; patientLanguage: string } = { turns: [], patientLanguage: "" }
+export const demoKeep = DEMO_KEEP
+
+/** A turn caught mid-way when the page closed is shown as finished, never stuck "translating". */
+function settle(t: Turn): Turn {
+  if (t.status === "translating") return { ...t, status: "failed" }
+  if (t.status === "queued" || t.status === "speaking") return { ...t, status: "silent" }
+  return t
+}
+
 export type TurnStatus = "translating" | "queued" | "speaking" | "spoken" | "silent" | "shown" | "failed"
 
 export type Turn = {
@@ -88,7 +103,11 @@ export function useInterpreter(pair: LanguagePair) {
   const playback = usePlayback()
   const [active, setActive] = useState(false)
   const [startedAt, setStartedAt] = useState<number | null>(null)
-  const [turns, setTurns] = useState<Turn[]>([])
+  // TEMPORARY (demo): the conversation survives leaving the page; see DEMO_KEEP below. Remove after the demo.
+  const [turns, setTurns] = useState<Turn[]>(() => DEMO_KEEP.turns.map(settle))
+  useEffect(() => {
+    DEMO_KEEP.turns = turns
+  }, [turns])
   const [speakingId, setSpeakingId] = useState<number | null>(null)
   const [voiceError, setVoiceError] = useState(false)
   const [pausedIdle, setPausedIdle] = useState(false)
@@ -107,7 +126,7 @@ export function useInterpreter(pair: LanguagePair) {
     speakingIdRef.current = speakingId
   }, [speakingId])
 
-  const nextId = useRef(1)
+  const nextId = useRef(DEMO_KEEP.turns.reduce((max, t) => Math.max(max, t.id), 0) + 1)
   const lastSpeaker = useRef<Role | null>(null)
   /** Which playback owns the microphone mute right now, and when the echo tail ends. */
   const voiceOwner = useRef<symbol | null>(null)
