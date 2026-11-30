@@ -28,9 +28,12 @@ voice assistant that can use the whole app.
 
 ---
 
-## For judges: run Samvad in 3 steps
+## For judges
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) running. No keys, no setup.
+**Fastest: use the live app** (nothing to install):
+**https://samvad-production-6a445ae6.up.railway.app**
+
+**Or run it locally in 3 steps.** You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) running.
 
 ```bash
 git clone https://github.com/vanguard-hack/Samvad.git
@@ -40,37 +43,18 @@ docker compose up --build
 
 Open **http://localhost:3000** and create an account (enter your email, then the code we email you).
 
+- **No `.env` and no keys needed.** Features that need API keys (speech, the assistant, booking) run
+  on Samvad's live server, so they work exactly as on the live app.
 - The first build takes a few minutes.
-- No `.env` is needed. Features that need a paid API key show "not configured" until one is added.
 - Use Chrome or Edge, and allow the microphone when asked.
 
-**Optional keys.** To turn on speech, the assistant or booking, copy `.env.example` to `.env`, fill in
-the keys you have, and run `docker compose up --build` again:
+<details>
+<summary>Optional: run with your own API keys instead</summary>
 
-```bash
-# Optional. Samvad starts WITHOUT this file.
-# To turn on a feature: copy this file to .env, fill in its keys, run `docker compose up --build` again.
-# Leave a key empty and that feature shows "not configured".
+Copy `.env.example` to `.env`, set `API_UPSTREAM=http://127.0.0.1:8000` and the keys you have, then
+run `docker compose up --build` again. Features without a key show "not configured".
 
-# Speech: transcription, read-aloud, interpreter voice (Sarvam AI)
-SARVAM_API_KEY=
-
-# Assistant, interpreter translation, report drafting (Claude on Amazon Bedrock)
-# e.g. AWS_REGION=eu-west-3 and BEDROCK_MODEL_ID=eu.anthropic.claude-sonnet-4-6
-AWS_ACCESS_KEY_ID=
-AWS_SECRET_ACCESS_KEY=
-AWS_REGION=
-BEDROCK_MODEL_ID=
-
-# Booking consultations with Google Meet (Google Calendar)
-GOOGLE_OAUTH_CLIENT_ID=
-GOOGLE_OAUTH_CLIENT_SECRET=
-GOOGLE_OAUTH_REFRESH_TOKEN=
-
-# Only to use your own Supabase project (empty = Samvad's, already built in)
-VITE_SUPABASE_URL=
-VITE_SUPABASE_PUBLISHABLE_KEY=
-```
+</details>
 
 ---
 
@@ -222,7 +206,7 @@ More backend detail (Wispr Flow and Google Calendar setup) is in [backend/README
 
 ## Getting Started
 
-**Docker:** see [For judges: run Samvad in 3 steps](#for-judges-run-samvad-in-3-steps) at the top.
+**Docker:** see [For judges](#for-judges) at the top.
 To develop with hot reload instead, follow the steps below.
 
 ### 1. Database

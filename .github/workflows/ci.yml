@@ -75,3 +75,22 @@ jobs:
 
       - if: failure()
         run: docker logs samvad || true
+
+  compose:
+    name: Judges' docker compose works
+    runs-on: ubuntu-latest
+    needs: [docker]
+    steps:
+      - uses: actions/checkout@v5
+      # Exactly what a judge runs: no .env, no keys.
+      - run: docker compose up --build -d
+      - name: The site opens and keyless features reach the live API
+        run: |
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://localhost:3000/ && break; sleep 2; done
+          curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+          # /api goes through API_UPSTREAM to the live server, which has the keys ("speech":true).
+          for i in $(seq 1 20); do curl -fsS http://localhost:3000/api/health && break; sleep 2; done
+          curl -fsS http://localhost:3000/api/health | grep -q '"speech":true'
+          echo "Compose OK"
+      - if: failure()
+        run: docker compose logs || true

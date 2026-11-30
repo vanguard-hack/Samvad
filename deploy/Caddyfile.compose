@@ -1,0 +1,48 @@
+# Caddyfile for `docker compose up` only (docker-compose.yml mounts it over deploy/Caddyfile;
+# Railway keeps using deploy/Caddyfile). Same site, one difference: /api goes to API_UPSTREAM,
+# which defaults to Samvad's live server, so speech, the assistant and booking work locally without
+# any keys. Set API_UPSTREAM=http://127.0.0.1:8000 to use this container's own API (and own keys).
+{
+	# Plain HTTP on localhost.
+	auto_https off
+	admin off
+}
+
+:{$PORT:8080} {
+	root * /srv
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		# Microphone is used by the Interpreter; everything else stays off.
+		Permissions-Policy "microphone=(self), camera=(), geolocation=()"
+		-Server
+	}
+
+	# Hashed build assets never change, so cache them for a year.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# The service worker, its manifest and the HTML shell must always be fresh,
+	# or users keep running an old version of the app.
+	@fresh path /sw.js /registerSW.js /workbox-*.js /manifest.webmanifest /index.html /
+	header @fresh Cache-Control "no-cache"
+
+	# API (FastAPI on 127.0.0.1:8000), including the live-transcription WebSocket.
+	# Patient audio and text pass through here: never cache it.
+	handle /api/* {
+		header Cache-Control "no-store"
+		reverse_proxy {$API_UPSTREAM:http://127.0.0.1:8000} {
+			# The live server is routed by its own host name, not localhost.
+			header_up Host {upstream_hostport}
+		}
+	}
+
+	# Single-page app: unknown paths (e.g. /patients/SMV-1001) serve index.html.
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

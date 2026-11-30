@@ -2,11 +2,11 @@
 #
 #   docker compose up --build
 #
-# No .env or secret keys are needed to start it: it opens on the sign-in screen. The two Supabase
+# No .env or secret keys are needed: it opens on the sign-in screen, and features that need a key
+# (speech, assistant, booking) run on Samvad's live server through API_UPSTREAM. The two Supabase
 # values below are the project's PUBLIC browser values (they ship in the website's JavaScript and
 # are protected by row-level security); they are defaults, so a .env can point at another project.
-# Features that need a secret key (speech: Sarvam; assistant: Claude on Bedrock; booking: Google)
-# say "not configured" until you add it to a .env file (see .env.example).
+# To use your own keys instead, set API_UPSTREAM=http://127.0.0.1:8000 and the keys in a .env file.
 services:
   samvad:
     build:
@@ -16,8 +16,14 @@ services:
         VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-sb_publishable_yKK7bPKwM1_8ywwa8YR0Ug_dHNrnSI3}
     ports:
       - "3000:8080"
+    volumes:
+      # Same site as production, but /api goes to API_UPSTREAM (see the file).
+      - ./deploy/Caddyfile.compose:/etc/caddy/Caddyfile:ro
     environment:
       PORT: "8080"
+      # Speech, the assistant and booking use Samvad's live server by default, so they work without
+      # any keys here. Set API_UPSTREAM=http://127.0.0.1:8000 to use this container's API and your keys.
+      API_UPSTREAM: ${API_UPSTREAM:-https://samvad-production-6a445ae6.up.railway.app}
       # The API checks sign-ins with the same public Supabase values.
       VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-https://lergppvhvmgeeujzcvet.supabase.co}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-sb_publishable_yKK7bPKwM1_8ywwa8YR0Ug_dHNrnSI3}
