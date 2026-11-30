@@ -13,7 +13,6 @@ import {
   type AssistantMessage,
   type AssistantSession,
 } from "@/features/assistant/conversations-api"
-import { intakeAudioUrls } from "@/features/patients/patients-api"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { SkeletonChat, SkeletonList } from "@/components/loading-skeletons"
@@ -33,8 +32,6 @@ export function ConversationsPage() {
   const [loading, setLoading] = useState(true)
   const [loadingChat, setLoadingChat] = useState(false)
   const [error, setError] = useState(false)
-  // Short-lived links for intake audio clips (private bucket).
-  const [audioUrls, setAudioUrls] = useState<Record<string, string>>({})
   const bottom = useRef<HTMLDivElement>(null)
 
   const loadSessions = useCallback(async () => {
@@ -81,17 +78,9 @@ export function ConversationsPage() {
     return () => window.removeEventListener(LOG_EVENT, onLog)
   }, [selected, loadSessions, loadChat])
 
+  // Conversations are read here, not played (recordings stay on the patient's record).
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" })
-    const paths = messages.map((m) => m.audio_path).filter((p): p is string => !!p)
-    if (!paths.length) return setAudioUrls({})
-    let live = true
-    intakeAudioUrls(paths)
-      .then((urls) => live && setAudioUrls(urls))
-      .catch(() => live && setAudioUrls({}))
-    return () => {
-      live = false
-    }
   }, [messages])
 
   const when = (iso: string) =>
@@ -187,7 +176,6 @@ export function ConversationsPage() {
                 messages.map((m) => {
                   const mine = m.role === "user"
                   const intake = current?.kind === "intake"
-                  const url = m.audio_path ? audioUrls[m.audio_path] : undefined
                   const l = m.language ? getLanguage(m.language) : null
                   return (
                     <div key={m.id} className={cn("flex items-end gap-2", mine && "flex-row-reverse")}>
@@ -211,7 +199,6 @@ export function ConversationsPage() {
                         >
                           {m.text}
                         </div>
-                        {url && <audio controls preload="none" src={url} className="h-7 w-48" aria-label={t("patientDetail.play")} />}
                         <span className="text-[10px] text-muted-foreground">
                           {mine ? (intake ? t("conversations.patient") : t("conversations.you")) : "Samvad"} · {time(m.created_at)}
                           {l && l.code !== "en" ? ` · ${l.englishName}` : ""}

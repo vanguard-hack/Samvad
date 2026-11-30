@@ -118,8 +118,9 @@ export function PatientDetailPage() {
           </Tab>
         </TabList>
 
-        <TabPanel value="details" className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-2">
+        {/* One continuous page, groups split by thin lines (no boxes). */}
+        <TabPanel value="details" className="divide-y">
+      <div className="divide-y">
         <Section title={t("newPatient.step.details")}>
           <Row label={t("auth.fullName")}>{patient.full_name}</Row>
           <Row label={t("newPatient.age")}>{patient.age}</Row>
@@ -180,7 +181,7 @@ export function PatientDetailPage() {
       </div>
 
       {patient.intake_log.length > 0 && (
-        <section className="flex flex-col gap-3 rounded-lg border bg-background p-4">
+        <section className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[11rem_1fr]">
           <div>
             <h2 className="text-sm font-semibold">{t("patientDetail.recording")}</h2>
             <p className="text-xs text-muted-foreground">{t("patientDetail.recordingHint")}</p>
@@ -245,23 +246,24 @@ export function PatientDetailPage() {
   )
 }
 
+/** A group of fields: its title on the left, the fields across the row (label above value). */
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2 rounded-lg border bg-background p-4">
+    <section className="grid gap-x-8 gap-y-3 py-5 first:pt-1 md:grid-cols-[11rem_1fr]">
       <div>
         <h2 className="text-sm font-semibold">{title}</h2>
-        {description && <p className="text-xs text-muted-foreground">{description}</p>}
+        {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
       </div>
-      <dl className="grid grid-cols-[minmax(8rem,40%)_1fr] gap-x-3 gap-y-1.5 text-sm">{children}</dl>
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">{children}</dl>
     </section>
   )
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
-    </>
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-sm break-words">{children}</dd>
+    </div>
   )
 }

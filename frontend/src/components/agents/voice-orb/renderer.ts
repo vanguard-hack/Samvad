@@ -67,8 +67,11 @@ void main() {
   color = mix(color, u_light, smoothstep(0.40, 0.82, pigment) * 0.34);
   float diffuse = max(0.0, dot(normal, normalize(vec3(-0.4, 0.65, 1.0))));
   color *= 0.64 + 0.46 * diffuse;
-  float shine = exp(-pow((fold + 0.06) * 8.0, 2.0)) * pow(normal.z, 0.65);
-  float innerLight = exp(-pow((fold - 0.28) * 4.0, 2.0)) * normal.z;
+  // Squares written out: pow() of a negative base is undefined in GLSL (NaN on Apple GPUs).
+  float s1 = (fold + 0.06) * 8.0;
+  float s2 = (fold - 0.28) * 4.0;
+  float shine = exp(-(s1 * s1)) * pow(normal.z, 0.65);
+  float innerLight = exp(-(s2 * s2)) * normal.z;
   color = mix(color, u_light, innerLight * (0.18 + u_activity * 0.16));
   color = mix(color, mix(u_light, vec3(1.0), 0.55), shine * 0.78);
   float gleam = pow(max(0.0, dot(normal, normalize(vec3(-0.45, 0.55, 1.0)))), 24.0);
@@ -102,12 +105,15 @@ export function createOrbRenderer(
   read: () => OrbFrame,
   onError: (error: Error) => void,
 ) {
-  const gl = canvas.getContext("webgl", {
+  const attributes: WebGLContextAttributes = {
     alpha: true,
     antialias: false,
     premultipliedAlpha: false,
     powerPreference: "low-power",
-  });
+  };
+  // Samvad: older Safari/WebKit builds only answer to "experimental-webgl".
+  const gl = (canvas.getContext("webgl", attributes) ??
+    canvas.getContext("experimental-webgl", attributes)) as WebGLRenderingContext | null;
   if (!gl) throw new Error("WebGL is unavailable in this browser.");
   let disposed = false;
   let frame = 0;
@@ -255,12 +261,16 @@ export function createOrbRenderer(
       onError(error instanceof Error ? error : new Error(String(error)));
     }
   };
-  try {
-    initialize();
-  } catch (error) {
-    destroy();
-    throw error;
-  }
+  // Samvad: a context that is already lost (macOS switching GPUs, too many WebGL contexts in
+  // Safari) is not a failure; build the program once the browser restores it.
+  if (gl.isContextLost()) lost = true;
+  else
+    try {
+      initialize();
+    } catch (error) {
+      destroy();
+      throw error;
+    }
   const resize = new ResizeObserver(([entry]) => {
     if (entry)
       size = {

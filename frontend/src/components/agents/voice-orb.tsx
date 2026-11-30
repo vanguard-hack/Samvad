@@ -192,18 +192,59 @@ export function VoiceOrb({
       className={cn("relative aspect-square w-64 shrink-0", className)}
       style={style}
     >
-      {error ? (
-        <div className="flex size-full items-center justify-center rounded-full border border-border bg-card p-8 text-center text-xs text-muted-foreground">
-          {t("unavailable")}
-        </div>
-      ) : (
-        <motion.div
-          className="size-full"
-          style={{ transform: reducedMotion ? "none" : transform }}
-        >
+      <motion.div
+        className="size-full"
+        style={{ transform: reducedMotion ? "none" : transform }}
+      >
+        {error ? (
+          // Samvad: without WebGL (hardware acceleration off, macOS GPU switching, Safari's
+          // context limit) draw the orb with CSS in the same colours, instead of an error.
+          <CssOrb colors={colors} moving={active && !reducedMotion && speed > 0} label={t("unavailable")} />
+        ) : (
           <canvas ref={canvas} className="block size-full" />
-        </motion.div>
-      )}
+        )}
+      </motion.div>
+    </div>
+  );
+}
+
+/** The orb drawn with CSS gradients, for browsers where WebGL is unavailable. */
+function CssOrb({
+  colors,
+  moving,
+  label,
+}: {
+  colors: readonly [string, string, string];
+  moving: boolean;
+  label: string;
+}) {
+  const [base, light, dark] = colors;
+  return (
+    <div
+      data-fallback="css"
+      title={label}
+      className="relative size-full overflow-hidden rounded-full"
+      style={{
+        background: `radial-gradient(circle at 34% 30%, ${light} 0%, ${base} 48%, ${dark} 100%)`,
+      }}
+    >
+      <div
+        className={cn(
+          "absolute -inset-1/4 opacity-55 blur-lg",
+          moving && "animate-spin [animation-duration:14s]",
+        )}
+        style={{
+          background: `conic-gradient(from 0deg, ${light}, ${base}, ${dark}, ${base}, ${light})`,
+          mixBlendMode: "soft-light",
+        }}
+      />
+      <div
+        className="absolute inset-0 rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle at 30% 24%, rgba(255,255,255,0.55), transparent 42%)",
+        }}
+      />
     </div>
   );
 }
