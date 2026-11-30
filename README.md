@@ -14,6 +14,10 @@ patients by voice in their own language, keeps a prioritized patient work queue,
 consultations, drafts reports and prescriptions in the patient's language, and gives the doctor a
 voice assistant that can use the whole app.
 
+**Powered by [Wispr Flow](https://wisprflow.ai).** The doctor's recorded consultations, meetings and
+notes in Wispr Flow feed straight into Samvad's consultation reports and its assistant.
+
+[![Powered by Wispr Flow](https://img.shields.io/badge/Powered%20by-Wispr%20Flow-111111?style=for-the-badge)](https://wisprflow.ai)
 ![Status](https://img.shields.io/badge/Status-Prototype-f59e0b?style=for-the-badge)
 ![React](https://img.shields.io/badge/React-19-61dafb?style=for-the-badge&logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?style=for-the-badge&logo=typescript&logoColor=white)
@@ -43,8 +47,10 @@ docker compose up --build
 
 Open **http://localhost:3000** and create an account (enter your email, then the code we email you).
 
-- **No `.env` and no keys needed.** Features that need API keys (speech, the assistant, booking) run
-  on Samvad's live server, so they work exactly as on the live app.
+- **`.env` is not required.** Start it as is: no file to create, no keys to fill in.
+- **AI requests go to the deployed app.** Speech, translation, the assistant, report drafting and
+  booking are sent from your local copy to **https://samvad-production-6a445ae6.up.railway.app**,
+  which holds the API keys. So they work exactly as on the live app.
 - The first build takes a few minutes.
 - Use Chrome or Edge, and allow the microphone when asked.
 
@@ -58,6 +64,29 @@ run `docker compose up --build` again. Features without a key show "not configur
 
 ---
 
+## Powered by Wispr Flow
+
+Doctors talk all day: to patients, to colleagues, into their own notes. **Wispr Flow** holds those
+conversations, and Samvad turns them into clinical work.
+
+| Where | What Wispr Flow does in Samvad |
+| --- | --- |
+| **Consultation reports** | Samvad finds the consultation's video call in Wispr Flow, reads its whole transcript and drafts the report from what was actually said. The report names its sources, such as "meeting transcript". |
+| **Assistant** | Ask *"What did we discuss with Mr. Rao last week?"* The assistant searches your Wispr Flow meetings and notes, recaps summaries and quotes transcript highlights, next to the schedule and patient records. |
+| **Dictation anywhere** | Wispr Flow's dictation types straight into any Samvad text box: notes, prescriptions and report sections. |
+
+**How it connects**
+
+- Samvad talks to the Wispr Flow MCP server (`api.wisprflow.ai/connect/mcp`) with OAuth sign-in. No API key.
+- **Read-only.** Samvad never changes your Wispr Flow data: any tool that writes is left out.
+- Claude calls the Wispr Flow tools in parallel, so an answer drawing on several meetings comes back fast.
+- Without a Wispr Flow connection Samvad still works; the assistant answers from the schedule and
+  patient records alone.
+
+Setup details: [backend/README.md](backend/README.md#samvad-agent-wispr-flow-mcp).
+
+---
+
 > **Prototype.** Speech, interpretation, the assistant, appointments, reports and prescriptions are
 > connected and working, but Samvad has not been clinically validated. Patient audio and text are
 > processed by Sarvam AI and by Claude on Amazon Bedrock (EU). Review data-protection requirements
@@ -65,15 +94,17 @@ run `docker compose up --build` again. Features without a key show "not configur
 
 ## Table of Contents
 
-1. [Features](#features)
-2. [Safety Principles](#safety-principles)
-3. [How It Works](#how-it-works)
-4. [Tech Stack](#tech-stack)
-5. [Project Structure](#project-structure)
-6. [Getting Started](#getting-started)
-7. [Deployment](#deployment)
-8. [Credits](#credits)
-9. [License](#license)
+1. [Powered by Wispr Flow](#powered-by-wispr-flow)
+2. [Features](#features)
+3. [Safety Principles](#safety-principles)
+4. [How It Works](#how-it-works)
+5. [Tech Stack](#tech-stack)
+6. [Project Structure](#project-structure)
+7. [Getting Started](#getting-started)
+8. [Deployment](#deployment)
+9. [Team](#team)
+10. [Credits](#credits)
+11. [License](#license)
 
 ---
 
@@ -87,10 +118,10 @@ run `docker compose up --build` again. Features without a key show "not configur
 | **New patient by voice** | Pick the patient's language, then press **Ctrl+Space**: Samvad asks every question aloud in that language (name, age, sex, phone, allergies, conditions, medicines, consent). Claude reads each answer and corrects speech-recognition slips (e.g. "Doro 650" becomes Dolo 650) before filling the field. An answer is read back only when Claude isn't sure. The patient's exact words are kept beside the answers. |
 | **Patient record** | Every detail from the form, the queue fields, the patient's own words, the full voice-intake recording with playback, and the reports from earlier consultations. |
 | **Consultations** | An event calendar (Month, Week, Day, Agenda) of the doctor's appointments, kept on Google Calendar and mirrored in Supabase. Booking picks a slot, a patient and a free doctor, and creates a Google Meet call. Each appointment opens its details, report and prescription. |
-| **Consultation reports** | Samvad drafts the report from the appointment, the patient record, earlier visits and (when connected) the recorded meeting. The doctor edits, approves, then freezes it as final, and can attach lab reports and scans. For patients registered in Hindi, Kannada or Tamil the report is bilingual. Download as PDF. |
+| **Consultation reports** | Samvad drafts the report from the consultation's **Wispr Flow** meeting transcript, the appointment, the patient record and earlier visits. The doctor edits, approves, then freezes it as final, and can attach lab reports and scans. For patients registered in Hindi, Kannada or Tamil the report is bilingual. Download as PDF. |
 | **Prescriptions** | Written by the doctor, never by AI. For Hindi, Kannada or Tamil patients only the doctor's free text is translated; medicine names and doses are never translated, and a translation that changes a number is refused. Approving locks it. Download as PDF. |
 | **Voice assistant** | **Ctrl+Space** on any page opens a draggable voice orb. Ask in any Indian language to open a patient, filter the queue, look up or update details, register a new patient, or find an appointment. The reply is spoken back. |
-| **Assistant chat** | Ask about the schedule, patients and meeting notes in plain words; answers come with appointment cards and follow-up suggestions. Chats are saved in a collapsible history panel. On this page Ctrl+Space dictates into the prompt bar. |
+| **Assistant chat** | Ask about the schedule, patients and your **Wispr Flow** meetings and notes in plain words; answers come with appointment cards and follow-up suggestions. Chats are saved in a collapsible history panel. On this page Ctrl+Space dictates into the prompt bar. |
 | **Conversations** | Every voice-assistant session (from Ctrl+Space until you close it) and every voice registration, shown as a chat. |
 | **Settings** | The doctor's language for the interpreter, the pause before Samvad speaks (presets or a custom 1–10 seconds), Samvad's voice (with a sample), speaking speed, volume, and a noisy-room mode for the microphone. Saved on each device. |
 | **Doctor sign-in** | Supabase Auth: email and password (with a strength meter), Google sign-in, or an 8-digit email code. Password reset and a Profile page. Only doctors have accounts. |
@@ -157,7 +188,8 @@ which the backend checks on each request.
 | **Backend** | FastAPI (Python 3.12), uvicorn, httpx |
 | **Auth and data** | Supabase Auth, Postgres with row-level security, Storage |
 | **Speech** | Sarvam AI (`sarvamai` SDK): saaras:v4, bulbul:v3, sarvam-translate:v1 |
-| **AI** | Claude Sonnet 4.6 on Amazon Bedrock (`anthropic[bedrock]`), MCP client for Wispr Flow |
+| **AI** | Claude Sonnet 4.6 on Amazon Bedrock (`anthropic[bedrock]`) |
+| **Meetings, transcripts and notes** | **Wispr Flow**, through its MCP server (read-only, OAuth sign-in) |
 | **Calendar** | Google Calendar API with Google Meet |
 | **Localisation** | react-i18next, Noto Sans fonts per script |
 | **Deployment** | Docker (Caddy + uvicorn in one image) on Railway, GitHub Actions CI |
@@ -290,7 +322,20 @@ and checks that the site and `/api/health` respond.
 
 ---
 
+## Team
+
+| Contributor | Role | GitHub |
+| --- | --- | --- |
+| **Deepu John** | Team Leader | [@deeppss](https://github.com/deeppss) |
+| **Aditya Namjoshi** | Contributor | [@gittcoder](https://github.com/gittcoder) |
+| **Riddhishwar S** | Contributor | [@Senthil-Riddhish](https://github.com/Senthil-Riddhish) |
+
+---
+
 ## Credits
+
+**[Wispr Flow](https://wisprflow.ai)**, this hackathon's sponsor, powers Samvad's meeting intelligence:
+every consultation report and every assistant answer about a meeting starts from Wispr Flow.
 
 Third-party UI components included in the source:
 
@@ -302,7 +347,7 @@ Third-party UI components included in the source:
 - [shadcn/ui](https://ui.shadcn.com) (MIT)
 
 Speech by [Sarvam AI](https://www.sarvam.ai). AI by [Claude](https://www.anthropic.com/claude) on
-Amazon Bedrock. Meeting notes by [Wispr Flow](https://wisprflow.ai). Calendar by Google Calendar.
+Amazon Bedrock. Meetings, transcripts and notes by [Wispr Flow](https://wisprflow.ai). Calendar by Google Calendar.
 
 ---
 
