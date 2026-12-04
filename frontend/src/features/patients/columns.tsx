@@ -88,7 +88,14 @@ export function useQueueColumns({ onUpdate, onEdit }: Actions) {
         id: "reason",
         header: t("queue.col.reason"),
         value: (p) => p.reason,
-        cell: (p) => <span className={cn("text-sm", !p.reason && "text-muted-foreground")}>{p.reason ?? t("queue.noReason")}</span>,
+        // Takes the leftover width and ends long text in an ellipsis, so the table never scrolls sideways.
+        className: "w-full max-w-0",
+        headerClassName: "w-full",
+        cell: (p) => (
+          <span title={p.reason ?? undefined} className={cn("block truncate text-sm", !p.reason && "text-muted-foreground")}>
+            {p.reason ?? t("queue.noReason")}
+          </span>
+        ),
       },
       {
         id: "priority",
