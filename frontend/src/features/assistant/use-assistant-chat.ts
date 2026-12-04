@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { useAuth } from "@/auth/auth-provider"
+
 import {
   EMPTY_CONTEXT,
   type AssistantEngine,
@@ -8,8 +10,12 @@ import {
   type ConversationContext,
 } from "@/features/assistant/types"
 
-/** Per tab: the conversation survives moving between pages, not closing the tab. */
+/**
+ * Per tab and per account: the conversation survives moving between pages, not closing the
+ * tab, and another doctor signing in on this tab never sees it.
+ */
 const STORAGE_KEY = "samvad.assistant.chat"
+const storageKey = (userId: string | undefined) => `${STORAGE_KEY}.${userId ?? "signed-out"}`
 
 interface ChatState {
   messages: ChatMessage[]
@@ -18,9 +24,10 @@ interface ChatState {
 
 const EMPTY_STATE: ChatState = { messages: [], context: EMPTY_CONTEXT }
 
-function restore(): ChatState {
+function restore(userId: string | undefined): ChatState {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null") as Partial<ChatState> | null
+    sessionStorage.removeItem(STORAGE_KEY) // the old entry shared by every account in this tab
+    const saved = JSON.parse(sessionStorage.getItem(storageKey(userId)) ?? "null") as Partial<ChatState> | null
     if (saved && Array.isArray(saved.messages) && saved.context && typeof saved.context === "object") {
       return { messages: saved.messages, context: { ...EMPTY_CONTEXT, ...saved.context } }
     }
@@ -39,7 +46,9 @@ const STOPPED_REPLY: AssistantReply = { text: [{ key: "stopped" }], blocks: [], 
  * context the engine carries between turns, and one question in flight at a time.
  */
 export function useAssistantChat(engine: AssistantEngine) {
-  const [state, setState] = useState(restore)
+  const userId = useAuth().user?.id
+  const [owner] = useState(userId) // the account this conversation was restored for
+  const [state, setState] = useState(() => restore(owner))
   const [pending, setPending] = useState(false)
   // Messages older than this were restored, so they appear without animating again.
   const [openedAt] = useState(() => Date.now())
@@ -48,11 +57,11 @@ export function useAssistantChat(engine: AssistantEngine) {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+      if (userId === owner) sessionStorage.setItem(storageKey(owner), JSON.stringify(state))
     } catch {
       // Storage full or blocked: the chat still works for this visit.
     }
-  }, [state])
+  }, [state, userId, owner])
 
   useEffect(() => () => inFlight.current?.abort(), [])
 

@@ -191,6 +191,9 @@ async def get_appointment(
     try:
         client = calendar()
         event = await client.get_event(appointment.calendar_event_id)
+        if not appointment_event.belongs_to(event, appointment.id, row.get("doctor_id")):
+            log.warning("%s: its calendar event is not this appointment's; shown without it", appointment_id)
+            return appointment
         return appointment_event.from_event(event, client.timezone) or appointment
     except HTTPException as exc:
         log.warning("%s shown without its calendar event: %s", appointment_id, exc.detail)
@@ -208,6 +211,8 @@ async def update_status(
     if appointment.calendar_event_id:
         # The calendar holds the latest details (it may have been edited there); keep them.
         event = await calendar.get_event(appointment.calendar_event_id)
+        if not appointment_event.belongs_to(event, appointment.id, row.get("doctor_id")):
+            raise HTTPException(status.HTTP_409_CONFLICT, "This appointment's calendar event does not match it")
         appointment = appointment_event.from_event(event, calendar.timezone) or appointment
         appointment = appointment.model_copy(update={"status": new_status})
         await calendar.patch_event(

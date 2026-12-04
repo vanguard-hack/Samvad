@@ -43,6 +43,15 @@ LABELS: dict[str, str] = {
 }
 
 
+def belongs_to(event: dict[str, Any], appointment_id: str, owner_id: str | None) -> bool:
+    """Whether a calendar event is this appointment's own (Samvad's private properties match).
+
+    The event id comes from the doctor's own row, which they can edit directly, while the
+    calendar is shared by the clinic: never read or change someone else's event through it."""
+    private = (event.get("extendedProperties") or {}).get("private") or {}
+    return private.get(PROP_APPOINTMENT_ID) == appointment_id and bool(owner_id) and private.get(PROP_OWNER) == owner_id
+
+
 def owner_filter(user_id: str) -> str:
     """events.list privateExtendedProperty value for one doctor's appointments."""
     return f"{PROP_OWNER}={user_id}"

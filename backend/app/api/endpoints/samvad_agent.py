@@ -1,8 +1,9 @@
 """Samvad agent: Claude with the Wispr Flow MCP tools (logic in services/samvad_agent_service.py).
 
 Mounted at /api/samvad-agent. All routes need the doctor's Supabase token except the
-OAuth callback, which Wispr Flow's sign-in page redirects the browser to; the MCP SDK
-checks its `state` against the sign-in it started.
+OAuth callback, which Wispr Flow's sign-in page redirects the browser to; it is ignored
+unless its `state` matches the sign-in in progress. The Wispr Flow connection is one
+account for the whole server, so /tools and /auth/* are for operators only (ADMIN_EMAILS).
 
   POST   /query            ask; the question and answer are saved to the chat's history
   GET    /chats            the user's saved chats, most recently active first (paged)
@@ -16,7 +17,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import HTMLResponse
 
-from app.api.dependencies import current_session, current_user
+from app.api.dependencies import current_admin, current_session
 from app.repositories.agent_chat_repository import AgentMessageRepository, AgentSessionRepository
 from app.schemas.samvad_agent import AgentChatOut, AgentChatsOut, AgentQueryIn, AgentQueryOut
 from app.services import agent_chat_service
@@ -76,27 +77,27 @@ async def delete_chat(
 
 
 @router.get("/tools")
-async def tools(_user: str = Depends(current_user)) -> dict:
+async def tools(_admin: str = Depends(current_admin)) -> dict:
     """Cached tool list from the Wispr Flow MCP server (no model call)."""
     await wispr_agent.wait_ready()
     return {"count": len(wispr_agent.tools), "tools": wispr_agent.tools}
 
 
 @router.get("/auth/status")
-async def auth_status(_user: str = Depends(current_user)) -> dict:
+async def auth_status(_admin: str = Depends(current_admin)) -> dict:
     wispr_agent.start()
     return wispr_agent.status()
 
 
 @router.post("/auth/retry")
-async def auth_retry(_user: str = Depends(current_user)) -> dict:
+async def auth_retry(_admin: str = Depends(current_admin)) -> dict:
     """Re-run the connection (e.g. after a timed-out sign-in)."""
     wispr_agent.start()
     return {"connected": wispr_agent.ready, "hint": "GET /api/samvad-agent/auth/status for the sign-in URL"}
 
 
 @router.post("/auth/reset")
-async def auth_reset(_user: str = Depends(current_user)) -> dict:
+async def auth_reset(_admin: str = Depends(current_admin)) -> dict:
     """Delete the stored Wispr Flow tokens and start a fresh sign-in."""
     removed = await wispr_agent.reset()
     return {"removed_tokens": removed, "hint": "GET /api/samvad-agent/auth/status for the sign-in URL"}
@@ -106,8 +107,9 @@ async def auth_reset(_user: str = Depends(current_user)) -> dict:
 async def oauth_callback(request: Request) -> HTMLResponse:
     params = request.query_params
     if "error" in params:
-        wispr_agent.bridge.fail(params.get("error_description") or params["error"])
-        return HTMLResponse("<h3>Wispr Flow sign-in failed.</h3>", status_code=400)  # never echo params (XSS)
+        # Only the sign-in in progress (matching state) can be failed; never echo params (XSS).
+        wispr_agent.bridge.fail(params.get("error_description") or params["error"], params.get("state"))
+        return HTMLResponse("<h3>Wispr Flow sign-in failed.</h3>", status_code=400)
     code = params.get("code")
     if not code:
         return HTMLResponse("<h3>Missing authorization code.</h3>", status_code=400)

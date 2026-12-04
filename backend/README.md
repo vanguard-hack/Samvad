@@ -69,7 +69,13 @@ turn run in parallel, each with a 60 s timeout.
 - Otherwise the first request returns 503 with an `auth_url`. Open it, sign in to Wispr Flow,
   and the browser is sent back to `PUBLIC_BASE_URL/api/samvad-agent/oauth/callback`.
 - `GET /api/samvad-agent/auth/status`, `POST .../auth/retry`, `POST .../auth/reset` (deletes
-  the tokens and starts a new sign-in), `GET .../tools`.
+  the tokens and starts a new sign-in), `GET .../tools`. The Wispr Flow account is shared by every
+  doctor, so these are for operators only: the signed-in email must be in `ADMIN_EMAILS`
+  (403 otherwise; with `ADMIN_EMAILS` unset nobody can use them). The OAuth callback is ignored
+  unless its `state` matches the sign-in in progress.
+- Only tools known to be read-only are offered to Claude: names starting with a read verb
+  (`search_`, `get_`, `list_`, ...) or marked `readOnlyHint` by the server, and never one marked
+  destructive. Anything else is skipped and logged.
 
 ### Wispr Flow on Railway
 
@@ -81,8 +87,8 @@ reaches GitHub or the image. Supply it at runtime instead:
 2. Either seed it: run `python make_railway_secret.py` in `wispr_agent` and paste the value into
    the secret variable `WISPR_OAUTH_JSON`. It is written to the volume only while the file has
    no tokens; after that the file wins. Then stop using that token file locally.
-3. Or sign in on Railway: set `PUBLIC_BASE_URL=https://<your-app>.up.railway.app`, sign in to
-   Samvad there, and in that tab's browser console run
+3. Or sign in on Railway: set `PUBLIC_BASE_URL=https://<your-app>.up.railway.app` and
+   `ADMIN_EMAILS=<your email>`, sign in to Samvad there with that email, and in that tab's browser console run
    `fetch('/api/samvad-agent/auth/status',{headers:{Authorization:'Bearer '+JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.endsWith('-auth-token'))]).access_token}}).then(r=>r.json()).then(console.log)`.
    Open the `auth_url` it prints within `WISPR_AUTH_TIMEOUT_S`; the tokens are saved to the volume.
 

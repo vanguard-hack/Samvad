@@ -1,6 +1,7 @@
 """The doctor's voice Settings (voice, speed, volume) reach Sarvam, and bad values are refused."""
 
 import base64
+from collections import OrderedDict
 from types import SimpleNamespace as NS
 
 from fastapi.testclient import TestClient
@@ -68,7 +69,7 @@ def test_intake_audio_follows_the_chosen_voice(monkeypatch):
 
     monkeypatch.setattr(intake_service, "to_language", to_language)
     monkeypatch.setattr(intake_service, "_sarvam", lambda: NS(text_to_speech=NS(convert=convert)))
-    monkeypatch.setattr(intake_service, "_audio_cache", {})
+    monkeypatch.setattr(intake_service, "_audio_cache", OrderedDict())
     monkeypatch.setattr(intake_service, "_prompt_cache", {})
     key = next(iter(intake_service.PROMPTS.keys() - {"confirm"}))
 
@@ -78,4 +79,7 @@ def test_intake_audio_follows_the_chosen_voice(monkeypatch):
     assert ask(speaker="ritu").status_code == 200  # another voice is not served from that cache
     assert len(calls) == 2
     assert calls[0]["speaker"] == "anand" and calls[0]["loudness"] == 1.5 and calls[0]["pace"] == 1.1
+    # Loudness is rounded, so near-identical values can't each add a cache entry.
+    assert ask(speaker="anand", pace=1.0, loudness=1.5000001).status_code == 200
+    assert len(calls) == 2
     assert calls[1]["speaker"] == "ritu"

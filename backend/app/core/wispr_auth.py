@@ -21,11 +21,12 @@ import json
 import logging
 import os
 import re
+import secrets
 import time
 import webbrowser
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import httpx
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
@@ -225,7 +226,9 @@ class StoredTokenAuth(httpx.Auth):
         prm_urls = []
         if www_authenticate:
             m = re.search(r'resource_metadata="([^"]+)"', www_authenticate)
-            if m:
+            # Only metadata on the MCP server's own origin is trusted: the refresh token and
+            # client secret are posted to whatever token endpoint this discovery finds.
+            if m and _origin(m.group(1)) == origin:
                 prm_urls.append(m.group(1))
         prm_urls += [f"{origin}/.well-known/oauth-protected-resource{path}", f"{origin}/.well-known/oauth-protected-resource"]
         issuer = origin
@@ -250,10 +253,22 @@ class StoredTokenAuth(httpx.Auth):
             try:
                 r = await http.get(url)
                 if r.status_code == 200 and r.json().get("token_endpoint"):
-                    return r.json()["token_endpoint"]
+                    endpoint = r.json()["token_endpoint"]
+                    # Never send the refresh token in clear text (plain http only for a local server).
+                    if urlparse(endpoint).scheme == "https" or urlparse(endpoint).scheme == u.scheme == "http":
+                        return endpoint
             except (httpx.HTTPError, ValueError):
                 continue
         raise StoredTokenError(f"Could not discover the token endpoint for {self.server_url}")
+
+
+def _origin(url: str) -> str:
+    u = urlparse(url)
+    return f"{u.scheme}://{u.netloc}"
+
+
+def _state_of(url: str) -> str | None:
+    return (parse_qs(urlparse(url).query).get("state") or [None])[0]
 
 
 class OAuthBridge:
@@ -263,10 +278,12 @@ class OAuthBridge:
         self.timeout_s = timeout_s
         self.open_browser = open_browser
         self.pending_auth_url: str | None = None
+        self._state: str | None = None  # the sign-in's `state`: callbacks without it are ignored
         self._future: asyncio.Future | None = None
 
     async def redirect_handler(self, authorization_url: str) -> None:
         self.pending_auth_url = authorization_url
+        self._state = _state_of(authorization_url)
         self._future = asyncio.get_running_loop().create_future()
         log.warning("Wispr Flow sign-in required. Open this URL:\n%s", authorization_url)
         if self.open_browser:
@@ -285,12 +302,20 @@ class OAuthBridge:
             return AuthorizationCodeResult(code=code, state=state)
         return code, state
 
-    def complete(self, code: str, state: str | None) -> bool:
-        if self._future and not self._future.done():
-            self._future.set_result((code, state))
-            return True
-        return False
+    def _pending(self, state: str | None) -> bool:
+        """A sign-in is waiting and `state` is the one it was started with."""
+        if not self._future or self._future.done():
+            return False
+        return self._state is None or (state is not None and secrets.compare_digest(state, self._state))
 
-    def fail(self, error: str) -> None:
-        if self._future and not self._future.done():
-            self._future.set_exception(RuntimeError(f"OAuth error: {error}"))
+    def complete(self, code: str, state: str | None) -> bool:
+        if not self._pending(state):
+            return False
+        self._future.set_result((code, state))
+        return True
+
+    def fail(self, error: str, state: str | None = None) -> bool:
+        if not self._pending(state):
+            return False
+        self._future.set_exception(RuntimeError(f"OAuth error: {error}"))
+        return True

@@ -30,7 +30,10 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-app = FastAPI(title="Samvad API", docs_url=None, redoc_url=None, openapi_url=None)
+# max_body_size: bodies are read before the auth dependency runs, so cap them for everyone.
+app = FastAPI(
+    title="Samvad API", docs_url=None, redoc_url=None, openapi_url=None, max_body_size=settings.max_body_bytes
+)
 
 if settings.cors_origins:
     app.add_middleware(

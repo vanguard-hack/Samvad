@@ -18,6 +18,7 @@ Safety:
 - Nothing is stored or logged here.
 """
 
+from collections import OrderedDict
 import re
 
 from fastapi import HTTPException, status
@@ -50,7 +51,9 @@ CONFIRM_FIELDS = {"age", "phone", "allergies", "medicines", "consent"}
 # Translated fixed prompts never change; cache them per language (no patient data).
 _prompt_cache: dict[tuple[str, str], str] = {}
 # ...and so is their spoken audio, which makes each question start almost instantly.
-_audio_cache: dict[tuple[str, str, str, float, float], str] = {}
+# Bounded (least recently used goes first): the key includes the doctor's voice settings.
+_audio_cache: OrderedDict[tuple[str, str, str, float, float], str] = OrderedDict()
+MAX_AUDIO_CACHE = 300
 
 
 async def to_language(text: str, lang: str) -> str:
@@ -97,6 +100,7 @@ async def build_prompt(
     speaker = speaker or s.tts_speaker
     # Intake runs a touch faster than the chosen speed (speed first, see Critical Rule 5 override).
     pace = min(2.0, round(pace * 1.1, 2))
+    loudness = round(loudness, 1)  # Settings uses steps of 0.1; any other value would only fill the cache
     audio_key = (key, language, speaker, pace, loudness)
     try:
         if key == "confirm":
@@ -111,6 +115,7 @@ async def build_prompt(
                 _prompt_cache[cache_key] = await to_language(english, language)
             text = _prompt_cache[cache_key]
             if audio_key in _audio_cache:
+                _audio_cache.move_to_end(audio_key)
                 return {"text": text, "english": english, "audio": _audio_cache[audio_key]}
         r = await _sarvam().text_to_speech.convert(
             text=text,
@@ -127,6 +132,8 @@ async def build_prompt(
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Speech service returned no audio")
     if key != "confirm":
         _audio_cache[audio_key] = r.audios[0]
+        while len(_audio_cache) > MAX_AUDIO_CACHE:
+            _audio_cache.popitem(last=False)
     return {"text": text, "english": english, "audio": r.audios[0]}
 
 

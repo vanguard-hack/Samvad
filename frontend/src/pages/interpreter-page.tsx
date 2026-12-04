@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { VoiceBeam } from "voice-glow"
 
+import { useAuth } from "@/auth/auth-provider"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -10,7 +11,7 @@ import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
 import { LanguageSelect } from "@/features/interpreter/language-select"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
 import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
-import { demoKeep, IDLE_MINUTES, saveDemoKeep, useInterpreter } from "@/features/interpreter/use-interpreter"
+import { demoKeepFor, IDLE_MINUTES, saveDemoKeep, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { getLanguage } from "@/i18n/languages"
@@ -53,10 +54,11 @@ export function InterpreterPage() {
   // Opens with the doctor's language from Settings (else the interface language); a change here
   // lasts for this visit only. The patient's language is chosen for each patient.
   const [doctorLang, setDoctorLang] = useState(() => getLanguage(getSpeechSettings().doctorLanguage || i18n.language).code)
-  // TEMPORARY (demo): the patient's language is kept with the conversation (demoKeep). Remove after the demo.
-  const [patientLang, setPatientLangState] = useState(() => demoKeep.patientLanguage)
+  // TEMPORARY (demo): the patient's language is kept with this account's conversation. Remove after the demo.
+  const { user } = useAuth()
+  const [patientLang, setPatientLangState] = useState(() => demoKeepFor(user?.id).patientLanguage)
   const setPatientLang = (code: string) => {
-    demoKeep.patientLanguage = code
+    demoKeepFor(user?.id).patientLanguage = code
     saveDemoKeep()
     setPatientLangState(code)
   }

@@ -46,6 +46,8 @@ docker compose up --build
 ```
 
 Open **http://localhost:3000** and create an account (enter your email, then the code we email you).
+Patient records are for clinic staff only, so a new account sees **Waiting for access** until the
+team adds it to the staff list: send us the email you signed up with.
 
 - **`.env` is not required.** Start it as is: no file to create, no keys to fill in.
 - **AI requests go to the deployed app.** Speech, translation, the assistant, report drafting and
@@ -272,6 +274,7 @@ cp .env.example .env                                    # then fill it in (see b
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN` | Google sign-in for booking consultations (Meet links, invites); see `backend/README.md` |
 | `GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_TIMEZONE` | Optional: which calendar (default `primary`) and its time zone (default `Asia/Kolkata`) |
 | `WISPR_OAUTH_JSON`, `WISPR_TOKEN_FILE` | Wispr Flow sign-in for meeting notes; see `backend/README.md` |
+| `ADMIN_EMAILS` | Comma-separated operator emails allowed to manage the shared Wispr Flow sign-in (`/api/samvad-agent/auth/*`). Unset: nobody can |
 | `PUBLIC_BASE_URL` | The app's public address, for the Wispr Flow sign-in callback |
 | `SARVAM_TTS_SPEAKER` | Optional: default voice (`ishita`); doctors can pick another in Settings |
 
@@ -315,7 +318,17 @@ Railway service variables:
 - **Run time:** `SARVAM_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `BEDROCK_MODEL_ID`,
   `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`
   (optional: `GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_TIMEZONE`), `WISPR_OAUTH_JSON`, `WISPR_TOKEN_FILE`,
-  `PUBLIC_BASE_URL`
+  `PUBLIC_BASE_URL`, `ADMIN_EMAILS`
+
+Who can use the app: only accounts on the clinic staff list (`public.clinic_staff`, created by
+`supabase/migrations/20261205090000_security_hardening.sql`). Anyone can create an account, but it
+sees "Waiting for access" and the API answers 403 until an operator adds it in the Supabase SQL editor:
+
+```sql
+insert into public.clinic_staff (user_id)
+select id from auth.users where email in ('doctor@example.com')
+on conflict do nothing;
+```
 
 GitHub Actions runs the frontend lint and build, the backend tests, then builds the Docker image
 and checks that the site and `/api/health` respond.

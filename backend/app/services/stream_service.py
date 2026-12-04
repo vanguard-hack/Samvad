@@ -17,6 +17,14 @@ log = logging.getLogger("samvad")
 
 # Pay-as-you-go allows 20 concurrent streaming sockets per account; stay under it.
 _streams = asyncio.Semaphore(settings.max_streams)
+# One doctor can't take every slot: a few sockets each (interpreter + intake + a reconnect).
+MAX_STREAMS_PER_USER = 3
+_per_user: dict[str, int] = {}
+# The browser sends audio (silence when muted) about every 100 ms, so a quiet socket is dead.
+IDLE_TIMEOUT_S = 60
+# Long consultations reconnect after this (the client reconnects on close); it also bounds how
+# long a stream outlives the sign-in token it started with.
+MAX_SESSION_S = 60 * 60
 
 
 async def run_live_transcription(ws: WebSocket) -> None:
@@ -41,7 +49,7 @@ async def run_live_transcription(ws: WebSocket) -> None:
         first = json.loads(await asyncio.wait_for(ws.receive_text(), timeout=10))
         if first.get("type") != "start":
             raise ValueError
-        await verify_token(str(first.get("token", "")))
+        user_id = await verify_token(str(first.get("token", "")))
     except HTTPException as exc:
         return await fail(str(exc.detail), 4401)
     except (asyncio.TimeoutError, ValueError, WebSocketDisconnect, KeyError, TypeError):
@@ -51,6 +59,19 @@ async def run_live_transcription(ws: WebSocket) -> None:
         return await fail("Speech service is not configured")
     if _streams.locked():
         return await fail("Too many live sessions, try again shortly", 4429)
+    if _per_user.get(user_id, 0) >= MAX_STREAMS_PER_USER:
+        return await fail("Too many live sessions open in your account; close one and try again", 4429)
+    _per_user[user_id] = _per_user.get(user_id, 0) + 1
+    try:
+        await _relay(ws, first)
+    finally:
+        _per_user[user_id] -= 1
+        if _per_user[user_id] <= 0:
+            del _per_user[user_id]
+
+
+async def _relay(ws: WebSocket, first: dict) -> None:
+    """Relays one authenticated live session to Sarvam (see run_live_transcription)."""
 
     mode = first.get("mode") if first.get("mode") in ("transcribe", "codemix") else "transcribe"
     language_code = languages.stt_stream_code(first.get("language"))
@@ -76,7 +97,7 @@ async def run_live_transcription(ws: WebSocket) -> None:
 
                 async def pump_audio() -> None:
                     while True:
-                        msg = await ws.receive()
+                        msg = await asyncio.wait_for(ws.receive(), timeout=IDLE_TIMEOUT_S)
                         if msg["type"] == "websocket.disconnect":
                             raise WebSocketDisconnect
                         if msg.get("bytes"):
@@ -122,7 +143,9 @@ async def run_live_transcription(ws: WebSocket) -> None:
 
                 audio_task = asyncio.create_task(pump_audio())
                 results_task = asyncio.create_task(pump_results())
-                done, pending = await asyncio.wait({audio_task, results_task}, return_when=asyncio.FIRST_COMPLETED)
+                done, pending = await asyncio.wait(
+                    {audio_task, results_task}, return_when=asyncio.FIRST_COMPLETED, timeout=MAX_SESSION_S
+                )
                 if audio_task in done and audio_task.exception() is None:
                     # Client said "end": wait (briefly) for Sarvam's final transcript.
                     with contextlib.suppress(asyncio.TimeoutError):

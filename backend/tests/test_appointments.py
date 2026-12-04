@@ -377,11 +377,34 @@ def test_fetch_reports_calendar_and_database_errors(fakes):
 # ---- status update ----
 
 ROW = {
-    "appointment_id": "APT-2021", "patient_number": "SMV-1001", "patient_name": "Lakshmi Narayan", "patient_age": 58,
+    "doctor_id": USER, "appointment_id": "APT-2021", "patient_number": "SMV-1001", "patient_name": "Lakshmi Narayan", "patient_age": 58,
     "patient_sex": "F", "patient_phone": None, "doctor_code": "DOC-03", "doctor_name": "Dr. Farah Siddiqui",
     "department": "endocrinology", "appointment_date": DAY, "start_time": "09:00:00", "end_time": "09:30:00",
     "language": "kn", "visit": 7, "status": "scheduled", "notes": None, "calendar_event_id": "evt123", "calendar_link": None,
 }
+
+
+def test_status_update_refuses_another_doctors_calendar_event(fakes):
+    """The row's calendar_event_id is editable by its owner; the shared calendar event must still be theirs."""
+    other = sample_event(sample_appointment(id="APT-2099"), owner="someone-else")
+    patched: list = []
+
+    async def get(appointment_id):
+        return dict(ROW)
+
+    async def get_event(event_id):
+        return other
+
+    async def patch_event(event_id, changes):
+        patched.append(event_id)
+        return other
+
+    fakes.repo.get = get
+    fakes.calendar.get_event, fakes.calendar.patch_event = get_event, patch_event
+
+    r = client.patch("/api/appointments/APT-2021", json={"status": "closed"})
+
+    assert r.status_code == 409 and patched == []
 
 
 def test_status_update_patches_the_event_and_the_row(fakes):
@@ -645,6 +668,8 @@ def test_user_email_comes_from_supabase_auth(monkeypatch):
 
     def handler(request):
         calls.append(request)
+        if request.url.path == "/rest/v1/rpc/is_clinic_staff":
+            return httpx.Response(200, json=True)
         return httpx.Response(200, json={"id": "u1", "email": "doctor@clinic.in"})
 
     monkeypatch.setattr(security, "_client", mock_http(handler))
@@ -652,7 +677,7 @@ def test_user_email_comes_from_supabase_auth(monkeypatch):
         sarvam_api_key="", supabase_url="https://db.example.supabase.co", supabase_publishable_key="pk", cors_origins=()
     ))
     assert asyncio.run(security.user_email("tok-email-test")) == "doctor@clinic.in"
-    assert len(calls) == 1  # one Supabase call gives both the id and the email
+    assert [c.url.path for c in calls] == ["/auth/v1/user", "/rest/v1/rpc/is_clinic_staff"]  # one auth call gives id and email
 
 
 def test_severity_is_set_and_cleared(fakes):

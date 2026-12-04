@@ -33,6 +33,11 @@ class Settings:
     # Comma-separated browser origins allowed to call the API directly (local dev).
     # In production the frontend and API share one origin behind Caddy.
     cors_origins: tuple[str, ...]
+    # Operators (lower-case emails) allowed to manage server-wide credentials such as the
+    # Wispr Flow sign-in. Empty: those routes are off for everyone (fail closed).
+    admin_emails: tuple[str, ...] = ()
+    # Largest request body the API reads (the 10 MB uploads plus form overhead).
+    max_body_bytes: int = 12 * 1024 * 1024
     # Samvad's voice: a female bulbul:v3 speaker that covers all 11 TTS languages.
     tts_model: str = "bulbul:v3"
     tts_speaker: str = "ishita"
@@ -83,6 +88,7 @@ def get_settings() -> Settings:
         supabase_url=(env("SUPABASE_URL") or env("VITE_SUPABASE_URL", "")).rstrip("/"),
         supabase_publishable_key=env("SUPABASE_PUBLISHABLE_KEY") or env("VITE_SUPABASE_PUBLISHABLE_KEY", ""),
         cors_origins=tuple(o.strip() for o in env("CORS_ORIGINS", "").split(",") if o.strip()),
+        admin_emails=tuple(e.strip().lower() for e in env("ADMIN_EMAILS", "").split(",") if e.strip()),
         tts_speaker=env("SARVAM_TTS_SPEAKER", "ishita"),
         # Accept LiteLLM-style ids ("bedrock/eu.anthropic...") as well as plain Bedrock ids.
         bedrock_model=env("BEDROCK_MODEL_ID", "").removeprefix("bedrock/"),

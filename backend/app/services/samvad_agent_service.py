@@ -18,8 +18,9 @@ the API needs only the `mcp` package on top of what it already has.
 - That MCP session stays open and is shared by every request (core/mcp_connection.py).
   If it breaks, the next call reopens it and retries once. Tool calls Claude makes in
   the same turn run in parallel, each with a timeout.
-- Wispr Flow access is read-only. One Wispr Flow account is connected for the whole
-  server, so every signed-in doctor queries the same account.
+- Wispr Flow access is read-only (an allowlist of read tools; see is_read_only). One
+  Wispr Flow account is connected for the whole server, so every signed-in doctor
+  queries the same account, and only operators (ADMIN_EMAILS) can change which one.
 - Conversation history is kept in memory only (never written to disk), per doctor
   and session id, capped in size and dropped after an hour without use.
 """
@@ -76,12 +77,18 @@ APPOINTMENT_ID = re.compile(r"\bAPT-\d{4,}\b")
 MARKDOWN = re.compile(r"(\*\*|__|`+|^#{1,6}\s+)", re.MULTILINE)
 
 
-WRITE_PREFIXES = ("edit_", "create_", "update_", "delete_", "add_", "remove_", "set_", "write_", "send_", "move_")
+# Samvad only reads Wispr Flow. A tool is offered only when its name starts with a read verb
+# and the server does not mark it as changing data, or the server marks it read-only. Anything
+# else (edit_memory, save_note, archiveMeeting, ...) is left out: unknown tools fail closed.
+READ_PREFIXES = ("search_", "get_", "list_", "read_", "find_", "fetch_", "lookup_", "query_")
 
 
-def is_read_only(tool_name: str) -> bool:
-    """Wispr Flow tools are named verb_noun; anything that writes is left out."""
-    return not tool_name.startswith(WRITE_PREFIXES)
+def is_read_only(tool_name: str, annotations: Any = None) -> bool:
+    """Whether a Wispr Flow tool may be offered to Claude (allowlist, never a denylist)."""
+    read_only_hint = getattr(annotations, "readOnlyHint", None)
+    if read_only_hint is False or getattr(annotations, "destructiveHint", None) is True:
+        return False
+    return read_only_hint is True or tool_name.startswith(READ_PREFIXES)
 
 
 def _tool_result_text(result: Any) -> str:
@@ -148,12 +155,12 @@ class WisprAgent:
             self.tools = [
                 {"name": t.name, "description": t.description or "", "input_schema": t.inputSchema or {"type": "object"}}
                 for t in listed.tools
-                if is_read_only(t.name)
+                if is_read_only(t.name, getattr(t, "annotations", None))
             ]
-            skipped = [t.name for t in listed.tools if not is_read_only(t.name)]
+            skipped = [t.name for t in listed.tools if not is_read_only(t.name, getattr(t, "annotations", None))]
             log.info("Loaded %d Wispr Flow MCP tools: %s", len(self.tools), ", ".join(t["name"] for t in self.tools))
             if skipped:
-                log.info("Skipped Wispr Flow tools that change data: %s", ", ".join(skipped))
+                log.info("Skipped Wispr Flow tools that are not known to be read-only: %s", ", ".join(skipped))
             self.error = None
             self.ready = True
         except BaseException as e:  # anyio wraps errors in ExceptionGroup
@@ -218,7 +225,7 @@ class WisprAgent:
     # ---- tools ----
     async def call_tool(self, name: str, args: dict) -> tuple[str, bool]:
         """(result text, is_error) for one MCP tool call. Errors go back to Claude as the result."""
-        if not is_read_only(name):  # never offered, but never run either
+        if name not in {t["name"] for t in self.tools}:  # only the read-only tools offered to Claude
             return f"{name} is not available.", True
         conn = self.conn
         if conn is None:
@@ -272,7 +279,9 @@ class WisprAgent:
             return False
         return True
 
-    async def _run_tool(self, name: str, args: dict, native: SamvadTools) -> tuple[str, bool]:
+    async def _run_tool(self, name: str, args: dict, native: SamvadTools, offered: set[str]) -> tuple[str, bool]:
+        if name not in offered:  # only tools offered this turn, e.g. no meeting tools while disconnected
+            return f"Unknown tool {name}", True
         if name in samvad_tools.NAMES:
             return await native.call(name, args)
         try:
@@ -328,7 +337,7 @@ class WisprAgent:
 
                 messages.append({"role": "assistant", "content": [b.model_dump(exclude_none=True) for b in response.content]})
                 # Lookups Claude asked for together run in parallel.
-                outcomes = await asyncio.gather(*(self._run_tool(c.name, c.input, native) for c in calls))
+                outcomes = await asyncio.gather(*(self._run_tool(c.name, c.input, native, tool_names) for c in calls))
                 messages.append({
                     "role": "user",
                     "content": [

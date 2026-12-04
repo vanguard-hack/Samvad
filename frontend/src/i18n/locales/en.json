@@ -324,6 +324,10 @@
     "account": "Account",
     "signOut": "Sign out",
     "signingOut": "Signing out",
+    "notStaff": {
+      "title": "Waiting for access",
+      "body": "You’re signed in as {{email}}, but this account isn’t on the clinic’s staff list yet. Ask a Samvad operator to add you, then sign in again."
+    },
     "errors": {
       "rateLimit": "Too many requests. Wait a minute and try again.",
       "badCode": "That code is wrong or has expired. Check it, or send a new one.",

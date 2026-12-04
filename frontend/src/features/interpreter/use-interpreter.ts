@@ -1,6 +1,7 @@
 import { useTransform } from "motion/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { useAuth } from "@/auth/auth-provider"
 import { useLiveTranscription } from "@/features/speech/use-live-transcription"
 import { usePlayback } from "@/features/speech/use-playback"
 import { getLanguage } from "@/i18n/languages"
@@ -19,25 +20,47 @@ import { useMicLevel } from "./use-mic-level"
 /**
  * TEMPORARY (demo only; remove after the demo): keeps the interpreter's chat, and the patient's
  * language, in this browser's localStorage, so it survives other sections, sign-out, sign-in and
- * reloads. Only "Clear" empties it. It stores patient conversation text on the device and anyone
- * signing in on this browser sees it: never ship this for real patients. To remove: delete
- * DEMO_KEEP, saveDemoKeep(), settle() and the lines that use them, and the
- * "samvad.demo.interpreter" localStorage entry.
+ * reloads. Only "Clear" empties it. It is kept per account (the key ends in the user id), so
+ * another doctor signing in on this browser never sees it. It still stores patient conversation
+ * text on the device: never ship this for real patients. To remove: delete DEMO_KEEP,
+ * demoKeepFor(), saveDemoKeep(), settle() and the lines that use them, and the
+ * "samvad.demo.interpreter.*" localStorage entries.
  */
 const DEMO_KEY = "samvad.demo.interpreter"
-const DEMO_KEEP: { turns: Turn[]; patientLanguage: string } = (() => {
-  try {
-    const saved = JSON.parse(localStorage.getItem(DEMO_KEY) ?? "null")
-    if (saved && Array.isArray(saved.turns)) return { turns: saved.turns, patientLanguage: String(saved.patientLanguage ?? "") }
-  } catch {
-    // nothing saved, or storage blocked
+const DEMO_KEEP: { userId: string | null; turns: Turn[]; patientLanguage: string } = { userId: null, turns: [], patientLanguage: "" }
+try {
+  localStorage.removeItem(DEMO_KEY) // the old entry shared by every account on this browser
+} catch {
+  // storage blocked
+}
+
+/** The kept chat of this account (loaded from storage when the account changes). */
+export function demoKeepFor(userId: string | null | undefined) {
+  const id = userId ?? null
+  if (DEMO_KEEP.userId !== id) {
+    DEMO_KEEP.userId = id
+    DEMO_KEEP.turns = []
+    DEMO_KEEP.patientLanguage = ""
+    if (id) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(`${DEMO_KEY}.${id}`) ?? "null")
+        if (saved && Array.isArray(saved.turns)) {
+          DEMO_KEEP.turns = saved.turns
+          DEMO_KEEP.patientLanguage = String(saved.patientLanguage ?? "")
+        }
+      } catch {
+        // nothing saved, or storage blocked
+      }
+    }
   }
-  return { turns: [], patientLanguage: "" }
-})()
-export const demoKeep = DEMO_KEEP
+  return DEMO_KEEP
+}
+
 export function saveDemoKeep() {
+  if (!DEMO_KEEP.userId) return
   try {
-    localStorage.setItem(DEMO_KEY, JSON.stringify(DEMO_KEEP))
+    const { turns, patientLanguage } = DEMO_KEEP
+    localStorage.setItem(`${DEMO_KEY}.${DEMO_KEEP.userId}`, JSON.stringify({ turns, patientLanguage }))
   } catch {
     // storage full or blocked: the chat still lasts until a reload
   }
@@ -122,12 +145,15 @@ export function useInterpreter(pair: LanguagePair) {
   const playback = usePlayback()
   const [active, setActive] = useState(false)
   const [startedAt, setStartedAt] = useState<number | null>(null)
-  // TEMPORARY (demo): the conversation survives leaving the page; see DEMO_KEEP below. Remove after the demo.
-  const [turns, setTurns] = useState<Turn[]>(() => DEMO_KEEP.turns.map(settle))
+  // TEMPORARY (demo): the conversation survives leaving the page; see DEMO_KEEP above. Remove after the demo.
+  const userId = useAuth().user?.id ?? null
+  const [owner] = useState(userId) // the account these turns were loaded for
+  const [turns, setTurns] = useState<Turn[]>(() => demoKeepFor(owner).turns.map(settle))
   useEffect(() => {
-    DEMO_KEEP.turns = turns
+    if (userId !== owner) return // another account signed in: never save these turns under it
+    demoKeepFor(owner).turns = turns
     saveDemoKeep()
-  }, [turns])
+  }, [turns, userId, owner])
   const [speakingId, setSpeakingId] = useState<number | null>(null)
   const [voiceError, setVoiceError] = useState(false)
   const [pausedIdle, setPausedIdle] = useState(false)

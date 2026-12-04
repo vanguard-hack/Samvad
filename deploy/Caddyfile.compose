@@ -34,6 +34,9 @@
 	# Patient audio and text pass through here: never cache it.
 	handle /api/* {
 		header Cache-Control "no-store"
+		request_body {
+			max_size 12MB
+		}
 		reverse_proxy {$API_UPSTREAM:http://127.0.0.1:8000} {
 			# The live server is routed by its own host name, not localhost.
 			header_up Host {upstream_hostport}

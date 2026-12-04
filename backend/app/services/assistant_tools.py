@@ -47,11 +47,10 @@ TOOLS: list[dict] = [
     ),
     _tool(
         "update_patient",
-        "Save changes to a patient's queue details. Only include fields the doctor asked to change. Priority only on the doctor's explicit instruction.",
+        "Save changes to a patient's queue details (status, reason, clinic, due time). Only include fields the doctor asked to change. Priority (risk) cannot be changed here: the doctor sets it in the queue.",
         {
             "patient_id": {"type": "string"},
             "status": {"type": "string", "enum": STATUSES},
-            "priority": {"type": "string", "enum": PRIORITIES, "description": "none = not triaged"},
             "reason": {"type": "string", "maxLength": 200},
             "clinic": {"type": "string", "maxLength": 80},
             "due_at": {"type": "string", "description": "ISO 8601 date-time with timezone, e.g. 2026-11-28T15:30:00+05:30. Empty string clears it."},
@@ -135,25 +134,47 @@ def _summary(p: dict) -> dict:
     }
 
 
-def _uuid(value: str) -> str:
-    if not re.fullmatch(r"[0-9a-fA-F-]{36}", value or ""):
+UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+
+
+def _uuid(value: Any) -> str:
+    if not isinstance(value, str) or not UUID.fullmatch(value):
         raise ToolError("patient_id must be the uuid returned by search_patients")
     return value
 
 
+def _choice(args: dict, key: str, allowed: list[str]) -> str | None:
+    """An optional enum argument, checked here too (model output is not trusted to follow the schema)."""
+    value = args.get(key)
+    if value in (None, ""):
+        return None
+    if value not in allowed:
+        raise ToolError(f"{key} must be one of: {', '.join(allowed)}")
+    return value
+
+
+def _like(value: Any) -> str:
+    """Free text for a PostgREST ilike/or filter: no filter syntax or wildcards."""
+    return re.sub(r"[,()*%\\.:]", " ", str(value or "")).strip()[:80]
+
+
 async def run_data_tool(db: Db, name: str, args: dict) -> Any:
     if name == "search_patients":
-        params: dict[str, str] = {"select": LIST_COLUMNS, "order": "last_event_at.desc", "limit": str(args.get("limit") or 10)}
-        if args.get("status"):
-            params["queue_status"] = f"eq.{args['status']}"
-        if args.get("priority"):
-            params["priority"] = "is.null" if args["priority"] == "none" else f"eq.{args['priority']}"
-        if args.get("clinic"):
-            params["clinic"] = f"ilike.*{args['clinic']}*"
-        q = (args.get("query") or "").strip()
+        try:
+            limit = min(25, max(1, int(args.get("limit") or 10)))
+        except (TypeError, ValueError):
+            raise ToolError("limit must be a number from 1 to 25") from None
+        params: dict[str, str] = {"select": LIST_COLUMNS, "order": "last_event_at.desc", "limit": str(limit)}
+        if status_ := _choice(args, "status", STATUSES):
+            params["queue_status"] = f"eq.{status_}"
+        if priority := _choice(args, "priority", PRIORITIES):
+            params["priority"] = "is.null" if priority == "none" else f"eq.{priority}"
+        if clinic := _like(args.get("clinic")):
+            params["clinic"] = f"ilike.*{clinic}*"
+        q = str(args.get("query") or "").strip()
         if q:
-            number = re.sub(r"\D", "", q)
-            safe = re.sub(r"[,()*]", " ", q)
+            number = re.sub(r"\D", "", q)[:9]
+            safe = _like(q)
             ors = [f"full_name.ilike.*{safe}*", f"reason.ilike.*{safe}*", f"clinic.ilike.*{safe}*"]
             if number:
                 ors.append(f"patient_number.eq.{number}")
@@ -169,14 +190,16 @@ async def run_data_tool(db: Db, name: str, args: dict) -> Any:
         return {**_summary(p), **{k: p[k] for k in ("phone", "can_read", "companion", "allergies", "conditions", "medicines", "patient_words", "visits", "last_visit", "created_at")}}
 
     if name == "update_patient":
+        if "priority" in args:
+            # Samvad never sets risk (Critical Rule 4, README): only the doctor, in the queue UI.
+            # Enforced here, not just in the prompt, so text in a record can't make the model do it.
+            raise ToolError("Not saved: Samvad cannot change priority (risk). The doctor sets it in the queue.")
         patch: dict[str, Any] = {}
         if "status" in args:
-            patch["queue_status"] = args["status"]
-        if "priority" in args:
-            patch["priority"] = None if args["priority"] == "none" else args["priority"]
+            patch["queue_status"] = _choice(args, "status", STATUSES)
         for key in ("reason", "clinic"):
             if key in args:
-                patch[key] = args[key].strip() or None
+                patch[key] = str(args[key] or "").strip()[:200] or None
         if "due_at" in args:
             patch["due_at"] = args["due_at"] or None
         if not patch:
@@ -219,9 +242,12 @@ async def run_data_tool(db: Db, name: str, args: dict) -> Any:
 def ui_action(name: str, args: dict) -> tuple[dict, str]:
     """A page tool becomes an action for the browser, plus the result Claude sees."""
     if name == "navigate_to":
-        if args.get("page") == "patient" and not args.get("patient_id"):
-            raise ToolError("patient_id is required for page=patient")
-        return {"type": "navigate", **args}, "Opened on the doctor's screen."
+        page = _choice(args, "page", PAGES)
+        if not page:
+            raise ToolError(f"page must be one of: {', '.join(PAGES)}")
+        if page == "patient":
+            return {"type": "navigate", "page": page, "patient_id": _uuid(args.get("patient_id"))}, "Opened on the doctor's screen."
+        return {"type": "navigate", "page": page}, "Opened on the doctor's screen."
     if name == "show_queue":
         return {"type": "show_queue", **args}, "The queue is shown on screen with those filters."
     if name == "show_appointment":

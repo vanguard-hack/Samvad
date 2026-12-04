@@ -1,8 +1,10 @@
-"""Only signed-in doctors may use the speech APIs (they spend the Sarvam quota).
+"""Only signed-in clinic staff may use the API (it spends the Sarvam and Bedrock quota).
 
 The browser sends its Supabase access token; we ask Supabase Auth who it
-belongs to. Results are cached briefly so each audio request doesn't add a
-round trip. No secret key is needed for this check.
+belongs to, then ask the database whether that account is on the clinic staff
+list (public.is_clinic_staff(), see supabase/migrations). Anyone can create an
+account, so being signed in is not enough. Results are cached briefly so each
+audio request doesn't add a round trip. No secret key is needed for this check.
 """
 
 import hashlib
@@ -43,12 +45,35 @@ async def verify_token(token: str) -> str:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session expired, sign in again")
     user = r.json()
     user_id = user.get("id", "")
+    # Anonymous Supabase sessions are not doctors, even if anonymous sign-ins get switched on.
+    if not user_id or user.get("is_anonymous"):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in required")
+    await _require_staff(token, s.supabase_url, s.supabase_publishable_key)
     if len(_cache) > 1000:
         _cache.clear()
         _emails.clear()
     _cache[key] = (now + _CACHE_SECONDS, user_id)
     _emails[key] = user.get("email") or ""
     return user_id
+
+
+async def _require_staff(token: str, supabase_url: str, publishable_key: str) -> None:
+    """403 unless the account is on the clinic staff list (checked as the user, under RLS)."""
+    try:
+        r = await _client.post(
+            f"{supabase_url}/rest/v1/rpc/is_clinic_staff",
+            headers={"Authorization": f"Bearer {token}", "apikey": publishable_key},
+            json={},
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach the database") from exc
+    if r.status_code != 200:
+        # e.g. 404 before the security_hardening migration is applied: fail closed.
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not check clinic staff access")
+    if r.json() is not True:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "This account is not on the clinic staff list yet. Ask a Samvad operator to add you."
+        )
 
 
 async def user_email(token: str) -> str:

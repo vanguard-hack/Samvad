@@ -329,9 +329,16 @@ def test_free_times_skip_what_is_past_and_too_short():
     assert samvad_tools.free_times([(t("08:00"), t("09:30")), (t("16:30"), t("18:00"))], window, past_until=None, shortest=15)[1] == ["09:30-16:30"]
 
 
-def test_wispr_tools_that_change_data_are_never_offered_or_called():
-    assert samvad_agent_service.is_read_only("search_meetings") and samvad_agent_service.is_read_only("get_memory_files")
-    assert not samvad_agent_service.is_read_only("edit_memory")
+def test_wispr_tools_that_change_data_are_never_offered_or_called(monkeypatch):
+    ro = samvad_agent_service.is_read_only
+    assert ro("search_meetings") and ro("get_memory_files")
+    # Allowlist, not denylist: unknown verbs and odd casing fail closed.
+    assert not ro("edit_memory") and not ro("save_note") and not ro("archiveMeeting") and not ro("Search_meetings")
+    # The server's own annotations win both ways.
+    assert not ro("get_and_mark_read", SimpleNamespace(readOnlyHint=False, destructiveHint=None))
+    assert not ro("search_and_delete", SimpleNamespace(readOnlyHint=None, destructiveHint=True))
+    assert ro("summarize_meeting", SimpleNamespace(readOnlyHint=True, destructiveHint=False))
+    monkeypatch.setattr(wispr_agent, "tools", [{"name": "search_meetings"}])
     text, is_error = asyncio.run(wispr_agent.call_tool("edit_memory", {}))
     assert is_error and "not available" in text
 
@@ -370,6 +377,7 @@ class FakeConn:
 def test_broken_session_is_reopened_and_retried_once(monkeypatch):
     conn = FakeConn([httpx.ConnectError("dropped")])
     monkeypatch.setattr(wispr_agent, "conn", conn)
+    monkeypatch.setattr(wispr_agent, "tools", [{"name": "list_folders"}])
     assert asyncio.run(wispr_agent.call_tool("list_folders", {})) == ("list_folders ok", False)
     assert conn.calls == 2 and conn.closed == 1
 
@@ -377,6 +385,7 @@ def test_broken_session_is_reopened_and_retried_once(monkeypatch):
 def test_server_errors_and_timeouts_go_back_to_claude_without_retry(monkeypatch):
     conn = FakeConn([McpError(ErrorData(code=-32602, message="unknown tool: nope"))])
     monkeypatch.setattr(wispr_agent, "conn", conn)
+    monkeypatch.setattr(wispr_agent, "tools", [{"name": "nope"}, {"name": "get_meeting"}])
     text, is_error = asyncio.run(wispr_agent.call_tool("nope", {}))
     assert is_error and "unknown tool" in text and conn.calls == 1 and conn.closed == 0
 

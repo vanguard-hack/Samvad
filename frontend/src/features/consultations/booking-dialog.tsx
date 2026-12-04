@@ -150,7 +150,7 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
             : t("consultations.booking.notInvited")}
         </p>
         <DialogFooter>
-          {booked.meetingLink && (
+          {booked.meetingLink?.startsWith("https://") && (
             <Button variant="outline" render={<a href={booked.meetingLink} target="_blank" rel="noreferrer" />} nativeButton={false}>
               <Video />
               {t("consultations.booking.openMeet")}

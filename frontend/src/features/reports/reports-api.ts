@@ -176,6 +176,7 @@ export async function deleteReportFile(appointmentId: string, fileId: string): P
 export async function openReportFile(appointmentId: string, fileId: string): Promise<void> {
   // Open the tab first (in the click), so pop-up blockers allow it, then point it at the link.
   const tab = window.open("", "_blank")
+  if (tab) tab.opener = null // the file's page must not be able to steer this one
   try {
     const { url } = (await (await api(`${base(appointmentId)}/files/${encodeURIComponent(fileId)}/url`)).json()) as { url: string }
     if (tab) tab.location.href = url
