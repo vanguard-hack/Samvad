@@ -1,4 +1,7 @@
 fastapi==0.165.0
+# FastAPI and anthropic pull this in unpinned; 1.46.0 changed get_logger() and breaks
+# FastAPI 0.165's built-in telemetry on every request. Keep it at the tested version.
+opentelemetry-api==1.45.2
 uvicorn[standard]==0.54.0
 httpx==0.29.0
 sarvamai==0.1.50
