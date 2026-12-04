@@ -1,11 +1,10 @@
 // Choosing where Samvad listens, as in Google Meet's microphone menu: the system default, each
 // microphone by name, or this device's own audio (a tab or the screen, shared with its sound).
-// Two forms of the same choice: a dropdown beside the interpreter's mic button, and a dialog
-// opened from the user menu.
-import { Check, Mic, MonitorSpeaker } from "lucide-react"
+// Two forms of the same choice: a dropdown beside the interpreter's mic button, and a select on
+// the Settings page (Microphone section).
+import { Mic, MonitorSpeaker } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { setSpeechSettings, useSpeechSettings } from "@/features/settings/speech-settings"
 import { DEVICE_AUDIO, useAudioInputs } from "@/features/speech/audio-input"
 import { cn } from "@/lib/utils"
@@ -78,51 +78,38 @@ export function AudioInputMenu({ trigger, disabled }: { trigger: React.ReactElem
   )
 }
 
-/** The same choice as a dialog, for the user menu. */
-export function AudioInputDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { t } = useTranslation()
+/** "" (system default) can't be a Select value, so the list uses this key for it. */
+const DEFAULT_KEY = "default"
+
+/** The same choice as a dropdown on the Settings page. */
+export function AudioInputSelect({ id, className }: { id?: string; className?: string }) {
   const { options, value, choose, reveal } = useOptions()
+  const items = options.map((o) => ({ ...o, value: o.value || DEFAULT_KEY }))
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next)
-        if (next) void reveal()
-      }}
+    <Select
+      value={value || DEFAULT_KEY}
+      onValueChange={(v) => v && choose(v === DEFAULT_KEY ? "" : (v as string))}
+      // Device names appear once the browser has allowed the microphone.
+      onOpenChange={(open) => open && void reveal()}
+      items={items}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("audioInput.title")}</DialogTitle>
-          <DialogDescription>{t("audioInput.dialogHint")}</DialogDescription>
-        </DialogHeader>
-        <div role="radiogroup" aria-label={t("audioInput.title")} className="flex flex-col gap-1">
-          {options.map((o) => {
-            const chosen = o.value === value
-            const Icon = o.device ? MonitorSpeaker : Mic
-            return (
-              <button
-                key={o.value || "default"}
-                type="button"
-                role="radio"
-                aria-checked={chosen}
-                onClick={() => choose(o.value)}
-                className={cn(
-                  "flex items-start gap-3 rounded-md border px-3 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
-                  chosen && "border-primary/50 bg-primary/5",
-                )}
-              >
-                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate">{o.label}</span>
-                  {o.hint && <span className="text-xs text-muted-foreground">{o.hint}</span>}
-                </span>
-                <Check className={cn("mt-0.5 size-4 shrink-0 text-primary", !chosen && "invisible")} aria-hidden="true" />
-              </button>
-            )
-          })}
-        </div>
-        <p className="text-xs text-muted-foreground">{t("audioInput.interpreterOnly")}</p>
-      </DialogContent>
-    </Dialog>
+      <SelectTrigger id={id} size="sm" className={cn("w-60", className)}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="max-h-72 w-72">
+        {items.map((o) => {
+          const Icon = o.device ? MonitorSpeaker : Mic
+          return (
+            <SelectItem key={o.value} value={o.value} className="items-start">
+              <Icon className="mt-0.5 text-muted-foreground" aria-hidden="true" />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate">{o.label}</span>
+                {o.hint && <span className="text-xs whitespace-normal text-muted-foreground">{o.hint}</span>}
+              </span>
+            </SelectItem>
+          )
+        })}
+      </SelectContent>
+    </Select>
   )
 }

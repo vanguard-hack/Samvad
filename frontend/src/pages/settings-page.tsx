@@ -22,8 +22,37 @@ import { getLanguage } from "@/i18n/languages"
 import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { VoicePicker } from "@/features/settings/voice-picker"
 import { ShortcutRecorder } from "@/features/settings/shortcut-recorder"
+import { AudioInputSelect } from "@/features/speech/audio-input-menu"
+import { useAuth } from "@/auth/auth-provider"
+import { APP_LANGUAGES, preferredLanguage, savePreferredLanguage } from "@/features/settings/app-language"
+import { toast } from "@/lib/toast"
 
 type Option = { value: string; label: string }
+
+/** "" (no preference) can't be a Select value, so the list uses this key for it. */
+const NO_PREFERENCE = "none"
+
+/** The doctor's preferred app language, saved on their account and used at every sign-in. */
+function AppLanguageChoice({ id }: { id: string }) {
+  const { t } = useTranslation()
+  const { user } = useAuth()
+  const saved = preferredLanguage(user)
+  // Shown at once; the account catches up when Supabase confirms.
+  const [picked, setPicked] = useState<string | null>(null)
+  const value = picked ?? saved
+  const options = [
+    { value: NO_PREFERENCE, label: t("settings.appLanguageNone") },
+    ...APP_LANGUAGES.map((l) => ({ value: l.code, label: l.englishName })),
+  ]
+  const choose = (next: string) => {
+    const code = next === NO_PREFERENCE ? "" : next
+    setPicked(code)
+    savePreferredLanguage(code)
+      .catch(() => toast.error(t("settings.appLanguageError")))
+      .finally(() => setPicked(null))
+  }
+  return <Choice id={id} value={value || NO_PREFERENCE} options={options} onChange={choose} />
+}
 
 /** One setting: label and help text on the left, its control on the right. */
 function Setting({ id, label, hint, children }: { id: string; label: string; hint: string; children: React.ReactNode }) {
@@ -119,9 +148,11 @@ function Section({ legend, hint, children }: { legend: string; hint: string; chi
 
 
 /**
- * The few settings a doctor needs to adjust (Sarvam has many more): the doctor's language for the
+ * The few settings a doctor needs to adjust (Sarvam has many more): the app language the doctor
+ * signs in to (saved on their account); the doctor's language for the
  * interpreter and how long it waits before speaking; Samvad's voice, speed and volume;
- * noisy-room mode for the microphone; and the voice assistant's keyboard shortcut. Saved on this device.
+ * where Samvad listens and noisy-room mode for the microphone; and the voice assistant's keyboard shortcut.
+ * Everything but the app language is saved on this device.
  */
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
@@ -152,6 +183,12 @@ export function SettingsPage() {
         </Button>
       </div>
 
+      <Section legend={t("settings.appLanguageSection")} hint={t("settings.appLanguageSectionHint")}>
+        <Setting id="settings-app-language" label={t("settings.appLanguage")} hint={t("settings.appLanguageHint")}>
+          <AppLanguageChoice id="settings-app-language" />
+        </Setting>
+      </Section>
+
       <Section legend={t("settings.interpreterSection")} hint={t("settings.interpreterSectionHint")}>
         <Setting id="settings-doctor-language" label={t("settings.doctorLanguage")} hint={t("settings.doctorLanguageHint")}>
           <LanguageSelect id="settings-doctor-language" value={doctorLanguage} onChange={(code) => code && update({ doctorLanguage: code })} />
@@ -176,6 +213,9 @@ export function SettingsPage() {
       </Section>
 
       <Section legend={t("settings.micSection")} hint={t("settings.micSectionHint")}>
+        <Setting id="settings-input" label={t("settings.input")} hint={t("audioInput.interpreterOnly")}>
+          <AudioInputSelect id="settings-input" />
+        </Setting>
         <Setting id="settings-noise" label={t("settings.noise")} hint={t("settings.noiseHint")}>
           <Choice id="settings-noise" value={settings.noise} options={noises} onChange={(v) => update({ noise: v as SpeechSettings["noise"] })} />
         </Setting>

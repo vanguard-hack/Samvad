@@ -49,7 +49,7 @@ export function DotSelect<T extends string>({
 }) {
   return (
     <Select value={value} onValueChange={(v) => v && v !== value && onChange(v as T)} items={options} disabled={disabled}>
-      <SelectTrigger size="sm" aria-label={label} className={cn("w-[148px] shrink-0 rounded-[6px]", className)}>
+      <SelectTrigger size="sm" aria-label={label} className={cn("w-[148px] shrink-0 rounded-[6px] data-[size=sm]:rounded-[6px]", className)}>
         <SelectValue>
           {(v: T) => (
             <span className="flex min-w-0 items-center gap-2">

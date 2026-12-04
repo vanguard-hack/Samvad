@@ -3,7 +3,7 @@
 // Samvad additions: a `labels` prop, so its built-in text can be translated, and a controllable
 // search (`search` / `onSearchChange`, like `sort`), so the voice assistant can search the table,
 // and `fill`, which stretches the frame to its container's height with the pages at the bottom.
-// Samvad also uses a shorter search box (h-7, was h-9) to match the toolbar's filter buttons.
+// Samvad also uses a shorter, squarer search box (h-7, was h-9; 6px corners, was rounded-xl) to match the toolbar's filter buttons.
 
 import * as React from 'react';
 import {
@@ -1308,7 +1308,7 @@ export function DataTable<T>({
                     placeholder={placeholder}
                     aria-label={placeholder}
                     className={cn(
-                      'h-7 w-full rounded-xl border border-neutral-200 bg-white ps-8 pe-8 text-base text-neutral-900 placeholder:text-neutral-400 sm:text-sm dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:placeholder:text-neutral-500',
+                      'h-7 w-full rounded-[6px] border border-neutral-200 bg-white ps-8 pe-8 text-base text-neutral-900 placeholder:text-neutral-400 sm:text-sm dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100 dark:placeholder:text-neutral-500',
                       'transition-[border-color] duration-150 ease-out',
                       'focus:border-neutral-400 dark:focus:border-neutral-500',
                       '[&::-webkit-search-cancel-button]:hidden',

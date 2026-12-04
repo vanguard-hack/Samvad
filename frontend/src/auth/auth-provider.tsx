@@ -1,6 +1,7 @@
 import type { Session, User } from "@supabase/supabase-js"
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
+import { applyPreferredLanguageOnSignIn } from "@/features/settings/app-language"
 import { supabase } from "@/lib/supabase"
 
 interface AuthState {
@@ -25,10 +26,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cancelled) return
       setSession(data.session)
       setIsLoaded(true)
+      applyPreferredLanguageOnSignIn(data.session?.user ?? null)
     })
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next)
       setIsLoaded(true)
+      // Each sign-in opens the app in the doctor's preferred language (Settings).
+      applyPreferredLanguageOnSignIn(next?.user ?? null)
     })
     return () => {
       cancelled = true
