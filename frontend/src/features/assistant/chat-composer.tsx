@@ -7,6 +7,7 @@ import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useChatDictation } from "./use-chat-dictation"
+import { useVoiceShortcutLabel } from "@/features/settings/speech-settings"
 
 const MAX_LENGTH = 500
 
@@ -57,6 +58,7 @@ type Props = {
  */
 export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props) {
   const { t } = useTranslation()
+  const shortcut = useVoiceShortcutLabel()
   const isDark = useIsDark()
   const [value, setValue] = useState("")
   const area = useRef<HTMLTextAreaElement>(null)
@@ -167,10 +169,10 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
               )}
               onClick={toggleVoice}
               aria-pressed={listening}
-              title={listening ? t("assistant.composer.voiceStop") : t("assistant.composer.voice")}
+              title={listening ? t("assistant.composer.voiceStop") : t("assistant.composer.voice", { shortcut })}
             >
               <Mic />
-              <span className="sr-only">{listening ? t("assistant.composer.voiceStop") : t("assistant.composer.voice")}</span>
+              <span className="sr-only">{listening ? t("assistant.composer.voiceStop") : t("assistant.composer.voice", { shortcut })}</span>
             </Button>
             {pending ? (
               <Button type="button" size="icon-sm" variant="secondary" className="rounded-full" onClick={onStop}>

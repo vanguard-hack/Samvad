@@ -21,6 +21,7 @@ import {
 import { getLanguage } from "@/i18n/languages"
 import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { VoicePicker } from "@/features/settings/voice-picker"
+import { ShortcutRecorder } from "@/features/settings/shortcut-recorder"
 
 type Option = { value: string; label: string }
 
@@ -119,8 +120,8 @@ function Section({ legend, hint, children }: { legend: string; hint: string; chi
 
 /**
  * The few settings a doctor needs to adjust (Sarvam has many more): the doctor's language for the
- * interpreter and how long it waits before speaking; Samvad's voice, speed and volume; and
- * noisy-room mode for the microphone. Saved on this device.
+ * interpreter and how long it waits before speaking; Samvad's voice, speed and volume;
+ * noisy-room mode for the microphone; and the voice assistant's keyboard shortcut. Saved on this device.
  */
 export function SettingsPage() {
   const { t, i18n } = useTranslation()
@@ -177,6 +178,12 @@ export function SettingsPage() {
       <Section legend={t("settings.micSection")} hint={t("settings.micSectionHint")}>
         <Setting id="settings-noise" label={t("settings.noise")} hint={t("settings.noiseHint")}>
           <Choice id="settings-noise" value={settings.noise} options={noises} onChange={(v) => update({ noise: v as SpeechSettings["noise"] })} />
+        </Setting>
+      </Section>
+
+      <Section legend={t("settings.shortcutSection")} hint={t("settings.shortcutSectionHint")}>
+        <Setting id="settings-shortcut" label={t("settings.shortcut")} hint={t("settings.shortcutHint")}>
+          <ShortcutRecorder id="settings-shortcut" value={settings.voiceShortcut} onChange={(voiceShortcut) => update({ voiceShortcut })} />
         </Setting>
       </Section>
     </section>

@@ -23,6 +23,7 @@ import { toast } from "@/lib/toast"
 import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { maskPhone, type NewPatient } from "./patients-api"
 import { useVoiceIntake, type IntakeField, type IntakeTurn, type IntakeValue } from "./use-voice-intake"
+import { useVoiceShortcutLabel } from "@/features/settings/speech-settings"
 
 // Language comes first: choosing a voice language starts the spoken questions.
 const STEPS = ["language", "details", "health", "review"] as const
@@ -100,6 +101,7 @@ type Props = {
 
 export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = null }: Props) {
   const { t } = useTranslation()
+  const shortcut = useVoiceShortcutLabel()
   const [step, setStep] = useState(0)
   const [reached, setReached] = useState(0)
   const [draft, setDraft] = useState<Draft>(EMPTY)
@@ -216,7 +218,7 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
     stepRefs.current[i]?.focus()
   }
 
-  const err = (key: keyof Draft) => (errors[key] ? t(`newPatient.errors.${errors[key]}`) : undefined)
+  const err = (key: keyof Draft) => (errors[key] ? t(`newPatient.errors.${errors[key]}`, { shortcut }) : undefined)
   // A fixed two-line slot so the dialog doesn't jump when a message appears.
   const said = (key: keyof Draft) =>
     heard[key as IntakeField] ? t("newPatient.voice.patientSaid", { text: heard[key as IntakeField] }) : undefined
@@ -326,7 +328,7 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
                   “{intake.partial}”
                 </p>
               )}
-              <p className="mt-1.5 text-[10px] text-muted-foreground">{t("newPatient.voice.stopHint")}</p>
+              <p className="mt-1.5 text-[10px] text-muted-foreground">{t("newPatient.voice.stopHint", { shortcut })}</p>
             </>
           )}
         </div>
@@ -519,7 +521,7 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
                     ))}
                   </SelectContent>
                 </Select>
-                {slot("language", t("newPatient.languageHint"))}
+                {slot("language", t("newPatient.languageHint", { shortcut }))}
               </Field>
 
               {/* Languages without voice coverage are never offered for voice interpretation. */}

@@ -16,6 +16,7 @@ import {
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { SkeletonChat, SkeletonList } from "@/components/loading-skeletons"
+import { useVoiceShortcutLabel } from "@/features/settings/speech-settings"
 
 /**
  * Every voice conversation as a chat: assistant sessions and New patient voice
@@ -25,6 +26,7 @@ import { SkeletonChat, SkeletonList } from "@/components/loading-skeletons"
  */
 export function ConversationsPage() {
   const { t, i18n } = useTranslation()
+  const shortcut = useVoiceShortcutLabel()
   const lang = i18n.language
   const [sessions, setSessions] = useState<AssistantSession[]>([])
   const [selected, setSelected] = useState<string | null>(null)
@@ -109,7 +111,7 @@ export function ConversationsPage() {
       ) : sessions.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
           <MessagesSquare className="size-8" aria-hidden="true" />
-          <p>{t("conversations.empty")}</p>
+          <p>{t("conversations.empty", { shortcut })}</p>
         </div>
       ) : (
         <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-[16rem_1fr]">

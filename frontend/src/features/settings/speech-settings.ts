@@ -3,6 +3,7 @@
 // live microphone stream, and the interpreter's starting language for the doctor.
 import { useSyncExternalStore } from "react"
 
+import { DEFAULT_VOICE_SHORTCUT, shortcutLabel, validShortcut } from "@/features/settings/voice-shortcut"
 import { LANGUAGES } from "@/i18n/languages"
 
 /** Sarvam bulbul:v3 voices; the backend accepts exactly these. "ishita" is Samvad's default. */
@@ -40,6 +41,8 @@ export type SpeechSettings = {
   /** Where Samvad listens: "" = the system default microphone, a microphone's deviceId, or
    *  "device-audio" = this device's own audio (interpreter only; see features/speech/audio-input). */
   inputDevice: string
+  /** Keys that open the voice assistant, e.g. "Ctrl+Space" (see features/settings/voice-shortcut). */
+  voiceShortcut: string
 }
 
 export const DEFAULT_SPEECH_SETTINGS: SpeechSettings = {
@@ -51,6 +54,7 @@ export const DEFAULT_SPEECH_SETTINGS: SpeechSettings = {
   customPause: CUSTOM_PAUSE.fallback,
   noise: "normal",
   inputDevice: "",
+  voiceShortcut: DEFAULT_VOICE_SHORTCUT,
 }
 
 const KEY = "samvad.speechSettings"
@@ -96,6 +100,7 @@ function read(): SpeechSettings {
     customPause: validCustomPause(saved.customPause) ?? d.customPause,
     noise: pick(saved.noise, Object.keys(NOISE) as SpeechSettings["noise"][], d.noise),
     inputDevice: typeof saved.inputDevice === "string" && saved.inputDevice.length <= 256 ? saved.inputDevice : d.inputDevice,
+    voiceShortcut: saved.voiceShortcut === undefined ? d.voiceShortcut : validShortcut(saved.voiceShortcut),
   }
   cache = { raw, value }
   return value
@@ -143,6 +148,11 @@ export function quietMs() {
 /** The whole pause in seconds, as the interpreter's hint states it (presets to the nearest half second). */
 export function pauseSeconds(s: SpeechSettings) {
   return s.pause === "custom" ? s.customPause : Math.round((1000 + PAUSES[s.pause]) / 500) / 2
+}
+
+/** The voice assistant's shortcut as the doctor sees it, e.g. "Ctrl+Space"; follows Settings. */
+export function useVoiceShortcutLabel(): string {
+  return shortcutLabel(useSpeechSettings().voiceShortcut)
 }
 
 /** Added to the live microphone stream's start message. */

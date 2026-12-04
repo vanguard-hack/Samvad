@@ -421,7 +421,7 @@
     "optional": "(optional)",
     "language": "Preferred language",
     "languagePlaceholder": "Choose a language",
-    "languageHint": "Then press Ctrl+Space: Samvad asks the patient each question aloud in this language and fills in the answers.",
+    "languageHint": "Then press {{shortcut}}: Samvad asks the patient each question aloud in this language and fills in the answers.",
     "noVoice": "Voice interpretation isn’t available in {{language}}. The visit will use picture mode, and a human interpreter should be arranged.",
     "pictureMode": "Picture mode + human interpreter",
     "communication": "Communication",
@@ -457,7 +457,7 @@
       "phoneInvalid": "Enter a 10-digit Indian mobile number.",
       "languageRequired": "Choose the patient’s language.",
       "consentRequired": "Record the patient’s answer before adding.",
-      "languageFirst": "Choose the patient’s language first, then press Ctrl+Space.",
+      "languageFirst": "Choose the patient’s language first, then press {{shortcut}}.",
       "noVoiceLanguage": "Samvad can’t speak this language, so voice questions aren’t available. Fill the form by hand."
     },
     "voice": {
@@ -481,7 +481,7 @@
         "medicines": "medicines",
         "consent": "consent"
       },
-      "stopHint": "Press Ctrl+Space to stop"
+      "stopHint": "Press {{shortcut}} to stop"
     },
     "savedNote": "Saved to your patient records.",
     "addedUnsaved": "{{name}} added for this session.",
@@ -575,7 +575,7 @@
   "assistant": {
     "error": "Something went wrong while answering.",
     "close": "Close",
-    "stop": "Click, press Esc or Ctrl+Space to stop",
+    "stop": "Click, press Esc or {{shortcut}} to stop",
     "phase": {
       "idle": "Assistant",
       "listening": "Listening…",
@@ -622,7 +622,7 @@
       "hint": "Enter to send · Shift+Enter for a new line",
       "send": "Send",
       "stop": "Stop",
-      "voice": "Dictate (Ctrl+Space)",
+      "voice": "Dictate ({{shortcut}})",
       "voiceStop": "Stop listening",
       "voiceError": "Couldn’t use the microphone. Check permission and try again.",
       "listening": "Listening…"
@@ -743,7 +743,7 @@
   "conversations": {
     "title": "Conversations",
     "loadError": "Couldn’t load conversations.",
-    "empty": "No conversations yet. Press Ctrl+Space to talk to the assistant.",
+    "empty": "No conversations yet. Press {{shortcut}} to talk to the assistant.",
     "sessions": "Sessions",
     "chat": "Conversation",
     "untitled": "Conversation",
@@ -1028,6 +1028,19 @@
       "noisy": "Noisy room"
     },
     "reset": "Reset to defaults",
+    "shortcutSection": "Keyboard",
+    "shortcutSectionHint": "Shortcuts that work anywhere in Samvad.",
+    "shortcut": "Voice assistant shortcut",
+    "shortcutHint": "Opens the voice assistant. In the New patient form it starts the voice questions, and on the Assistant page it dictates.",
+    "shortcutChange": "Change",
+    "shortcutRecording": "Press the new keys…",
+    "shortcutRecordingHint": "Press the keys together, or Esc to cancel.",
+    "shortcutReset": "Use {{shortcut}}",
+    "shortcutSaved": "Voice assistant shortcut set to {{shortcut}}.",
+    "shortcutErrors": {
+      "needsModifier": "Add Ctrl, Alt or Cmd, or use a function key (F1–F12), so it doesn’t fire while you type.",
+      "reserved": "{{shortcut}} is used by the browser or by Samvad. Choose another."
+    },
     "interpreterSection": "Interpreter",
     "interpreterSectionHint": "How the interpreter starts and when it speaks.",
     "doctorLanguage": "Your language",

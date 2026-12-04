@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils"
 import { calendarDigest, loadMonth } from "@/data/appointments-store"
 import { openCalendar } from "@/features/consultations/calendar-focus"
 import { openAudioInput } from "@/features/speech/audio-input"
+import { getSpeechSettings } from "@/features/settings/speech-settings"
+import { isRecordingShortcut, matchesShortcut } from "@/features/settings/voice-shortcut"
 import { emitPageAction, runClaimedShortcut, type AssistantAction } from "./assistant-bus"
 import { ConversationRecorder } from "./conversations-api"
 
@@ -60,9 +62,9 @@ type Bubble = { kind: "question" | "reply" | "error"; text: string }
 type Turn = { role: "user" | "assistant"; text: string }
 type Reply = { reply: string; actions: AssistantAction[]; ended: boolean }
 
-/** Ctrl+Space toggles the assistant (Fn and Ctrl+Tab never reach a web page). */
+/** The doctor's shortcut (Ctrl+Space unless changed in Settings) toggles the assistant. */
 function isShortcut(e: KeyboardEvent) {
-  return e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && e.code === "Space"
+  return !isRecordingShortcut() && matchesShortcut(e, getSpeechSettings().voiceShortcut)
 }
 
 function savedPosition() {
