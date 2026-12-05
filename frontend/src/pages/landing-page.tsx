@@ -59,7 +59,8 @@ export function LandingPage() {
         </nav>
       </header>
 
-      <main id="main" tabIndex={-1} className="outline-none">
+      {/* On the dark page the section greys sit a shade apart, so a hairline marks each edge. */}
+      <main id="main" tabIndex={-1} className="outline-none [&>section:not(:first-child)]:border-t [&>section:not(:first-child)]:border-border">
         <DemoHero />
         <HowItWorks />
         <Languages />

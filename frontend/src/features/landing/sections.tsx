@@ -75,7 +75,7 @@ function VoiceModeSpecimen() {
               transition={reduced ? { duration: 0.15 } : { type: "spring", stiffness: 420, damping: 30 }}
               className={cn(
                 "max-w-[92%] rounded-[14px] px-3 py-2",
-                turn.speaker === "doctor" ? "ms-auto rounded-br-[4px] bg-primary text-primary-foreground" : "rounded-bl-[4px] bg-background",
+                turn.speaker === "doctor" ? "ms-auto rounded-br-[4px] bg-primary text-primary-foreground" : "rounded-bl-[4px] bg-muted ring-1 ring-border",
               )}
             >
               <span className={cn("block text-[11px] font-semibold", turn.speaker === "doctor" ? "text-primary-foreground/75" : "text-muted-foreground")}>
