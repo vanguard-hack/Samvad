@@ -316,6 +316,7 @@
     "codeHint": "We sent an email to {{email}}. Enter the code from it, or open its sign-in link in this browser.",
     "email": "Email",
     "code": "Sign-in code",
+    "codeCount": "{{n}} of {{total}} digits entered",
     "sendCode": "Send code",
     "verify": "Sign in",
     "resend": "Resend code",

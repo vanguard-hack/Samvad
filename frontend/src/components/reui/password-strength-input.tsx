@@ -63,7 +63,7 @@ export function PasswordStrengthInput({ value, onValueChange, minLength, label: 
         aria-valuemin={0}
         aria-valuemax={RULES.length}
         aria-valuenow={score}
-        className="mt-3 mb-3 flex gap-1"
+        className="mt-2 mb-1.5 flex gap-1"
       >
         {RULES.map((r, i) => (
           <div
@@ -73,14 +73,14 @@ export function PasswordStrengthInput({ value, onValueChange, minLength, label: 
         ))}
       </div>
 
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-1 flex items-center justify-between gap-2">
         <p id={`${inputId}-strength`} className="text-sm font-medium text-foreground">
           {label}
         </p>
         <span className="text-xs text-muted-foreground">{t("password.met", { n: score, total: RULES.length })}</span>
       </div>
 
-      <ul aria-label={t("password.requirements")} className="space-y-1.5">
+      <ul aria-label={t("password.requirements")} className="grid grid-cols-2 gap-x-2 gap-y-0.5">
         {results.map((r) => (
           <li key={r.key} className="flex items-center gap-1">
             {r.met ? (

@@ -1,11 +1,14 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { useAuth } from '@/auth/auth-provider'
 import { RedirectIfSignedIn, RequireAuth } from '@/auth/require-auth'
+import { FullPageLoader } from '@/components/full-page-loader'
 import { AppLayout } from '@/components/layout/app-layout'
 import { Toaster } from '@/components/toaster'
 import { ALL_NAV_ITEMS } from '@/components/layout/nav'
 import { ConversationsPage } from '@/pages/conversations-page'
 import { ConsultationsPage } from '@/pages/consultations-page'
 import { InterpreterPage } from '@/pages/interpreter-page'
+import { LandingPage } from '@/pages/landing-page'
 import { PatientDetailPage } from '@/pages/patient-detail-page'
 import { PatientsPage } from '@/pages/patients-page'
 import { ProfilePage } from '@/pages/profile-page'
@@ -18,6 +21,24 @@ import { StepPlaceholderPage } from '@/pages/step-placeholder-page'
 
 /** Sidebar sections that are still placeholders (they carry a delivery phase). */
 const PLACEHOLDER_SECTIONS = ALL_NAV_ITEMS.filter((i) => i.phase !== undefined)
+
+/**
+ * "/" is the landing page for signed-out visitors and the patient queue for doctors.
+ * Every other app route still sends a signed-out visitor to /sign-in.
+ */
+function LandingOrApp() {
+  const { isLoaded, user } = useAuth()
+  const { pathname } = useLocation()
+  if (pathname === '/') {
+    if (!isLoaded) return <FullPageLoader />
+    if (!user) return <LandingPage />
+  }
+  return (
+    <RequireAuth>
+      <AppLayout />
+    </RequireAuth>
+  )
+}
 
 export default function App() {
   return (
@@ -42,13 +63,7 @@ export default function App() {
       {/* Signed in by the reset link itself, or from the account menu. */}
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-      <Route
-        element={
-          <RequireAuth>
-            <AppLayout />
-          </RequireAuth>
-        }
-      >
+      <Route element={<LandingOrApp />}>
         {/* Patients is the home screen; /patients kept as an alias. */}
         <Route index element={<PatientsPage />} />
         <Route path="patients" element={<Navigate to="/" replace />} />
