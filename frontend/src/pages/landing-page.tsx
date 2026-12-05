@@ -20,7 +20,9 @@ export function LandingPage() {
   }, [])
 
   return (
-    <div className="landing min-h-svh bg-background text-foreground">
+    // Always dark, whatever theme the visitor's app setting or system asks for: `dark` here
+    // switches every token inside the page without touching the app's own theme.
+    <div className="landing dark min-h-svh bg-background text-foreground [color-scheme:dark]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
