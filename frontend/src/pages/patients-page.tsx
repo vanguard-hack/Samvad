@@ -255,9 +255,10 @@ export function PatientsPage() {
               </button>
             ))}
           </div>
-          <Button size="xs" onClick={() => setAdding(true)}>
+          {/* Phones: just the +, square; the label stays for screen readers. */}
+          <Button size="xs" className="max-md:w-6 max-md:px-0" onClick={() => setAdding(true)} title={t("patients.add")}>
             <Plus />
-            {t("patients.add")}
+            <span className="max-md:sr-only">{t("patients.add")}</span>
           </Button>
         </div>
       </div>
