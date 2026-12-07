@@ -178,13 +178,15 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
       <div className="flex min-h-0 shrink-0 flex-col" style={{ width }}>
         {/* Top row: the Assistant, and collapse (or close, in the phone sheet). */}
         <div className="relative mb-2.5 h-10 shrink-0">
-          <div className="sidebar-workspace-control absolute start-2 top-1 flex h-8 items-center rounded-[8px] px-2" style={{ width: width - 60 }} aria-hidden={collapsed}>
-            <span className="sidebar-logo flex size-5 shrink-0 items-center justify-center text-foreground">
-              <DoctorIcon className="size-[18px]" />
-            </span>
-            {/* The phone panel leaves the label out: the page already says where you are. */}
-            {!onClose && <span className="sidebar-copy ms-1.5 min-w-0 flex-1 truncate text-[14px] font-medium text-foreground/80">{t("assistant.title")}</span>}
-          </div>
+          {/* The phone panel leaves the Assistant icon and label out: the page already says where you are. */}
+          {!onClose && (
+            <div className="sidebar-workspace-control absolute start-2 top-1 flex h-8 items-center rounded-[8px] px-2" style={{ width: width - 60 }} aria-hidden={collapsed}>
+              <span className="sidebar-logo flex size-5 shrink-0 items-center justify-center text-foreground">
+                <DoctorIcon className="size-[18px]" />
+              </span>
+              <span className="sidebar-copy ms-1.5 min-w-0 flex-1 truncate text-[14px] font-medium text-foreground/80">{t("assistant.title")}</span>
+            </div>
+          )}
           {onClose ? (
             <button
               type="button"
