@@ -191,6 +191,8 @@ export function useInterpreter(pair: LanguagePair) {
   const audio = useRef(new Map<number, Blob>())
   /** Each turn's latest translation request: a newer one (swap, retry) replaces the older. */
   const requests = useRef(new Map<number, AbortController>())
+  /** Turns whose speaker the doctor set by hand: Claude never re-attributes them. */
+  const manual = useRef(new Set<number>())
   const idleTimer = useRef(0)
 
   const { play, stop: stopPlayback, unlock } = playback
@@ -269,9 +271,14 @@ export function useInterpreter(pair: LanguagePair) {
     [playTurn],
   )
 
-  /** Translates a turn (again) and, when `speakIt`, says it once everything before it was said. */
+  /**
+   * Translates a turn (again) and, when `speakIt`, says it once everything before it was said.
+   * With `detect`, Claude also decides which of the two languages it is in: a turn that speech
+   * recognition put under the wrong person (Hindi heard as English) moves to the right one and is
+   * translated for the other.
+   */
   const translateTurn = useCallback(
-    (turn: Turn, speakIt: boolean) => {
+    (turn: Turn, speakIt: boolean, detect = true) => {
       // A newer translation of this turn (after a swap or retry) replaces the older one,
       // which must never be shown or spoken.
       requests.current.get(turn.id)?.abort()
@@ -280,22 +287,37 @@ export function useInterpreter(pair: LanguagePair) {
       const current = () => requests.current.get(turn.id) === ctrl && !ctrl.signal.aborted
       audio.current.delete(turn.id)
       update(turn.id, { status: "translating", translation: null, spoken: null, engine: null })
-      // Never spoken in a stand-in voice: without a voice for the listener's language, it is read.
-      const voiced = getLanguage(turn.target).voice
+      // Only when the turn is taken to be in one of the two people's languages (not a third one heard).
+      const detecting = detect && !manual.current.has(turn.id) && (turn.language === turn.langs.doctor || turn.language === turn.langs.patient)
+      let target = turn.target
+      let voiced = false
       const voice = (async (): Promise<Blob | null> => {
         let spoken: string
         try {
-          const out = await interpret(turn.text, turn.language, turn.target, turn.speaker, ctrl.signal)
+          const out = await interpret(turn.text, turn.language, turn.target, turn.speaker, ctrl.signal, detecting)
           if (!current()) return null
           spoken = out.spoken || out.text
-          update(turn.id, { translation: out.text, spoken, engine: out.engine, status: voiced ? "queued" : "shown" })
+          let moved: Partial<Turn> = {}
+          if (detecting && out.language && out.language !== turn.language) {
+            const speaker: Role | null = turn.langs.doctor === out.language ? "doctor" : turn.langs.patient === out.language ? "patient" : null
+            if (speaker) {
+              target = turn.langs[otherRole(speaker)]
+              // Still flagged: language says who spoke only as far as each person sticks to their own.
+              moved = { speaker, language: out.language, target, sure: false }
+              if (openTurn.current?.id === turn.id) openTurn.current = { ...openTurn.current, ...moved }
+              if (turnsRef.current.at(-1)?.id === turn.id) lastSpeaker.current = speaker
+            }
+          }
+          // Never spoken in a stand-in voice: without a voice for the listener's language, it is read.
+          voiced = getLanguage(target).voice
+          update(turn.id, { ...moved, translation: out.text, spoken, engine: out.engine, status: voiced ? "queued" : "shown" })
         } catch {
           if (current()) update(turn.id, { status: "failed" })
           return null
         }
         if (!voiced) return null
         try {
-          const blob = await speak(spoken, turn.target, { preprocess: true })
+          const blob = await speak(spoken, target, { preprocess: true })
           if (!current()) return null
           audio.current.set(turn.id, blob)
           return blob
@@ -459,8 +481,9 @@ export function useInterpreter(pair: LanguagePair) {
       const speaker = otherRole(turn.speaker)
       const swapped: Turn = { ...turn, speaker, sure: true, language: swappedLanguage(turn, speaker), target: turn.langs[turn.speaker] }
       if (turnsRef.current.at(-1)?.id === id) lastSpeaker.current = speaker
+      manual.current.add(id) // the doctor's word: never re-attributed by Claude
       update(id, { speaker, sure: true, language: swapped.language, target: swapped.target })
-      translateTurn(swapped, activeRef.current)
+      translateTurn(swapped, activeRef.current, false)
     },
     [stopPlayback, translateTurn, update],
   )
@@ -481,6 +504,7 @@ export function useInterpreter(pair: LanguagePair) {
     requests.current.clear()
     setTurns([])
     audio.current.clear()
+    manual.current.clear()
     lastSpeaker.current = null
     openTurn.current = null
     setPausedIdle(false)

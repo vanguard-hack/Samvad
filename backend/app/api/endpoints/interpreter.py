@@ -17,4 +17,6 @@ async def translate(body: InterpretIn, _user: str = Depends(current_user)) -> di
     """
     if body.source not in languages.NAMES or body.target not in languages.NAMES:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Unsupported language")
-    return await interpreter_service.interpret(text=body.text, source=body.source, target=body.target, speaker=body.speaker)
+    return await interpreter_service.interpret(
+        text=body.text, source=body.source, target=body.target, speaker=body.speaker, detect=body.detect
+    )
