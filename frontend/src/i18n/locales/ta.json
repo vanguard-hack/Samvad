@@ -615,6 +615,7 @@
     "composer": {
       "label": "சம்வாத் உதவியாளருக்குச் செய்தி",
       "placeholder": "சந்திப்புகளைப் பற்றிக் கேளுங்கள், எ.கா. “Who needs review today?”",
+      "placeholderShort": "சந்திப்புகள் பற்றிக் கேளுங்கள்…",
       "hint": "அனுப்ப Enter · புதிய வரிக்கு Shift+Enter",
       "send": "அனுப்பு",
       "stop": "நிறுத்து",

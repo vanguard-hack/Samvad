@@ -615,6 +615,7 @@
     "composer": {
       "label": "सहायक को संदेश",
       "placeholder": "अपॉइंटमेंट के बारे में पूछें, जैसे “Who needs review today?”",
+      "placeholderShort": "अपॉइंटमेंट के बारे में पूछें…",
       "hint": "भेजने के लिए Enter · नई पंक्ति के लिए Shift+Enter",
       "send": "भेजें",
       "stop": "रोकें",

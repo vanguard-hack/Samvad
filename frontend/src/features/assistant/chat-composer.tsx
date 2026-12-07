@@ -4,6 +4,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type
 import { useTranslation } from "react-i18next"
 
 import { useTheme } from "@/components/theme-provider"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useChatDictation } from "./use-chat-dictation"
@@ -58,6 +59,7 @@ type Props = {
  */
 export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props) {
   const { t } = useTranslation()
+  const isMobile = useIsMobile()
   const shortcut = useVoiceShortcutLabel()
   const isDark = useIsDark()
   const [value, setValue] = useState("")
@@ -138,8 +140,8 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
             }
           }}
           aria-label={t("assistant.composer.label")}
-          placeholder={t("assistant.composer.placeholder")}
-          className="block max-h-32 min-h-10 w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-sm outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+          placeholder={t(isMobile ? "assistant.composer.placeholderShort" : "assistant.composer.placeholder")}
+          className="block max-h-32 min-h-10 w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-sm outline-none placeholder:text-xs placeholder:text-muted-foreground focus-visible:outline-none"
         />
         <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5">
           {/* Says the microphone is open; the words themselves are already in the bar. */}
@@ -164,7 +166,7 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
               size="icon-sm"
               variant="ghost"
               className={cn(
-                "rounded-full",
+                "rounded-full max-md:size-9 max-md:[&_svg:not([class*='size-'])]:size-5",
                 listening && "bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive",
               )}
               onClick={toggleVoice}
@@ -175,12 +177,17 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
               <span className="sr-only">{listening ? t("assistant.composer.voiceStop") : t("assistant.composer.voice", { shortcut })}</span>
             </Button>
             {pending ? (
-              <Button type="button" size="icon-sm" variant="secondary" className="rounded-full" onClick={onStop}>
-                <Square className="size-3 fill-current" />
+              <Button type="button" size="icon-sm" variant="secondary" className="rounded-full max-md:size-9" onClick={onStop}>
+                <Square className="size-3 fill-current max-md:size-4" />
                 <span className="sr-only">{t("assistant.composer.stop")}</span>
               </Button>
             ) : (
-              <Button type="submit" size="icon-sm" className="rounded-full" disabled={!value.trim()}>
+              <Button
+                type="submit"
+                size="icon-sm"
+                className="rounded-full max-md:size-9 max-md:[&_svg:not([class*='size-'])]:size-5"
+                disabled={!value.trim()}
+              >
                 <ArrowUp />
                 <span className="sr-only">{t("assistant.composer.send")}</span>
               </Button>

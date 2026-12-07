@@ -615,6 +615,7 @@
     "composer": {
       "label": "ಸಹಾಯಕನಿಗೆ ಸಂದೇಶ",
       "placeholder": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳ ಬಗ್ಗೆ ಕೇಳಿ, ಉದಾ. “Who needs review today?”",
+      "placeholderShort": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳ ಬಗ್ಗೆ ಕೇಳಿ…",
       "hint": "ಕಳುಹಿಸಲು Enter · ಹೊಸ ಸಾಲಿಗೆ Shift+Enter",
       "send": "ಕಳುಹಿಸಿ",
       "stop": "ನಿಲ್ಲಿಸಿ",

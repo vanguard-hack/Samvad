@@ -173,24 +173,44 @@ export function SamvadAssistantPage() {
         </SheetContent>
       </Sheet>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 pb-2">
-          <div className="flex items-center gap-2">
-          <h1 className="text-base font-semibold">{t("assistant.title")}</h1>
-          </div>
+        {/* Phones: no title (the top bar names the page), just a history icon on the left and a new chat icon on the right. */}
+        <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2 max-md:px-2 max-md:pt-2 max-md:pb-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden [&_svg:not([class*='size-'])]:size-5"
+            onClick={() => setHistoryOpen(true)}
+            aria-label={t("assistant.history.title")}
+            title={t("assistant.history.title")}
+          >
+            <History />
+          </Button>
+          <h1 className="text-base font-semibold max-md:sr-only">{t("assistant.title")}</h1>
           <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="xs" className="lg:hidden" onClick={() => setHistoryOpen(true)}>
+            <Button variant="outline" size="xs" className="max-md:hidden lg:hidden" onClick={() => setHistoryOpen(true)}>
               <History />
               {t("assistant.history.title")}
             </Button>
             <Button
               variant="outline"
               size="xs"
-              className={historyHidden ? undefined : "lg:hidden"}
+              className={historyHidden ? "max-md:hidden" : "max-md:hidden lg:hidden"}
               disabled={count === 0}
               onClick={newChat}
             >
               <SquarePen />
               {t("assistant.newChat")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden [&_svg:not([class*='size-'])]:size-5"
+              disabled={count === 0}
+              onClick={newChat}
+              aria-label={t("assistant.newChat")}
+              title={t("assistant.newChat")}
+            >
+              <SquarePen />
             </Button>
           </div>
         </div>

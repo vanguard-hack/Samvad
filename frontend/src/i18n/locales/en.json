@@ -620,6 +620,7 @@
     "composer": {
       "label": "Message the assistant",
       "placeholder": "Ask about appointments, e.g. “Who needs review today?”",
+      "placeholderShort": "Ask about appointments…",
       "hint": "Enter to send · Shift+Enter for a new line",
       "send": "Send",
       "stop": "Stop",
