@@ -1,4 +1,4 @@
-import { KeyRound, Settings, UserRound } from "lucide-react"
+import { Compass, KeyRound, Settings, UserRound } from "lucide-react"
 import { flushSync } from "react-dom"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -7,6 +7,7 @@ import { useAuth } from "@/auth/auth-provider"
 import { displayName } from "@/auth/display-name"
 import { UserMenu, type ThemePreference } from "@/components/arc/user-menu/user-menu"
 import { useTheme } from "@/components/theme-provider"
+import { replayTour } from "@/features/onboarding/tour-events"
 
 /** uiarc User menu at the sidebar bottom: account links, theme, sign out. Bottom sheet on phones. */
 export function AccountMenu({ showName = false, className }: { showName?: boolean; className?: string }) {
@@ -41,6 +42,7 @@ export function AccountMenu({ showName = false, className }: { showName?: boolea
         { label: t("nav.settings"), icon: <Settings size={16} />, onSelect: () => navigate("/settings") },
         { label: t("nav.profile"), icon: <UserRound size={16} />, onSelect: () => navigate("/profile") },
         { label: t("auth.changePassword"), icon: <KeyRound size={16} />, onSelect: () => navigate("/reset-password") },
+        { label: t("tour.replay"), icon: <Compass size={16} />, onSelect: replayTour },
       ]}
       onSignOut={() => signOut().then(() => navigate("/sign-in", { replace: true }))}
       labels={{
