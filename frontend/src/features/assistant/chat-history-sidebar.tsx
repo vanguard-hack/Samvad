@@ -53,12 +53,12 @@ function RailButton({ icon, label, active = false, onClick }: { icon: ReactNode;
       onClick={onClick}
       title={label}
       className={cn(
-        "sidebar-row relative z-10 mx-2 flex h-8 items-center rounded-[8px] px-2 text-start transition-[width,background-color,color,transform] duration-150 active:scale-[0.98]",
+        "sidebar-row relative z-10 mx-2 flex h-8 items-center max-md:h-10 rounded-[8px] px-2 text-start transition-[width,background-color,color,transform] duration-150 active:scale-[0.98]",
         active && "bg-accent group-hover/glide:bg-transparent",
       )}
     >
       <span className={cn("flex size-5 shrink-0 items-center justify-center", active ? "text-foreground" : "text-foreground/80")}>{icon}</span>
-      <span className={cn("sidebar-copy ms-1.5 min-w-0 flex-1 truncate text-[14px] font-medium", active ? "text-foreground" : "text-foreground/80")}>{label}</span>
+      <span className={cn("sidebar-copy ms-1.5 min-w-0 flex-1 truncate text-[14px] font-medium max-md:text-[16px]", active ? "text-foreground" : "text-foreground/80")}>{label}</span>
     </button>
   )
 }
@@ -182,7 +182,8 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
             <span className="sidebar-logo flex size-5 shrink-0 items-center justify-center text-foreground">
               <DoctorIcon className="size-[18px]" />
             </span>
-            <span className="sidebar-copy ms-1.5 min-w-0 flex-1 truncate text-[14px] font-medium text-foreground/80">{t("assistant.title")}</span>
+            {/* The phone panel leaves the label out: the page already says where you are. */}
+            {!onClose && <span className="sidebar-copy ms-1.5 min-w-0 flex-1 truncate text-[14px] font-medium text-foreground/80">{t("assistant.title")}</span>}
           </div>
           {onClose ? (
             <button
@@ -236,7 +237,7 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
             <div
               aria-hidden={searchOpen}
               className={cn(
-                "absolute inset-0 flex items-center gap-1.5 px-2 text-[12.5px] font-medium text-muted-foreground transition-[opacity,transform]",
+                "absolute inset-0 flex items-center gap-1.5 px-2 text-[12.5px] max-md:text-[15px] font-medium text-muted-foreground transition-[opacity,transform]",
                 searchOpen ? "pointer-events-none -translate-x-1 opacity-0" : "translate-x-0 opacity-100",
               )}
               style={{ transitionDuration: `${CHAT_SEARCH_MOTION.duration}ms`, transitionTimingFunction: CHAT_SEARCH_MOTION.easing }}
@@ -279,7 +280,7 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
                 placeholder={t("assistant.history.search")}
                 aria-label={t("assistant.history.search")}
                 tabIndex={searchOpen ? 0 : -1}
-                className="ms-1.5 min-w-0 flex-1 bg-transparent text-[13px] font-medium text-foreground outline-none placeholder:text-muted-foreground"
+                className="ms-1.5 min-w-0 flex-1 bg-transparent text-[13px] font-medium max-md:text-[16px] text-foreground outline-none placeholder:text-muted-foreground"
               />
               <button
                 type="button"
@@ -300,7 +301,7 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
           )}
           {loading && chats.length === 0 && <SkeletonList rows={6} className="sidebar-copy px-4 py-2" />}
           {!loading && !error && chats.length === 0 && (
-            <p className="sidebar-copy mx-2 px-2 py-2 text-[12.5px] text-muted-foreground">{t("assistant.history.empty")}</p>
+            <p className="sidebar-copy mx-2 px-2 py-2 text-[12.5px] max-md:text-[15px] text-muted-foreground">{t("assistant.history.empty")}</p>
           )}
 
           <GlideGroup>
@@ -317,11 +318,11 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
                       onClose?.()
                     }}
                     className={cn(
-                      "sidebar-row flex h-8 w-full items-center rounded-[8px] px-2 pe-8 text-start transition-[width,background-color,color,transform] duration-150 active:scale-[0.98]",
+                      "sidebar-row flex h-8 w-full items-center max-md:h-10 rounded-[8px] px-2 pe-8 text-start transition-[width,background-color,color,transform] duration-150 active:scale-[0.98]",
                       active && "bg-accent group-hover/glide:bg-transparent",
                     )}
                   >
-                    <span className={cn("sidebar-copy min-w-0 flex-1 truncate text-[14px] font-medium", active ? "text-foreground" : "text-foreground/80")}>
+                    <span className={cn("sidebar-copy min-w-0 flex-1 truncate text-[14px] font-medium max-md:text-[16px]", active ? "text-foreground" : "text-foreground/80")}>
                       {chat.title}
                     </span>
                   </button>
@@ -329,14 +330,14 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
                     type="button"
                     onClick={() => setToDelete(chat)}
                     aria-label={t("assistant.history.delete", { title: chat.title })}
-                    className="sidebar-copy absolute end-1 top-1 flex size-6 items-center justify-center rounded-[6px] text-muted-foreground opacity-0 transition-[opacity,color] group-hover/row:opacity-100 hover:text-danger focus-visible:opacity-100"
+                    className="sidebar-copy absolute end-1 top-1 flex size-6 items-center max-md:top-2 justify-center rounded-[6px] text-muted-foreground opacity-0 transition-[opacity,color] group-hover/row:opacity-100 hover:text-danger focus-visible:opacity-100"
                   >
                     <Trash2 className="size-3.5" />
                   </button>
                 </div>
               )
             })}
-            {query && visible.length === 0 && <div className="sidebar-copy mx-2 px-2 py-2 text-[12.5px] text-muted-foreground">{t("assistant.history.noMatches")}</div>}
+            {query && visible.length === 0 && <div className="sidebar-copy mx-2 px-2 py-2 text-[12.5px] max-md:text-[15px] text-muted-foreground">{t("assistant.history.noMatches")}</div>}
           </GlideGroup>
         </div>
 
@@ -346,7 +347,7 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
               type="button"
               onClick={() => void loadOlder()}
               disabled={loading}
-              className="flex h-8 w-full items-center justify-center gap-1.5 rounded-[8px] bg-accent text-[12.5px] font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-accent/70 active:scale-[0.98] disabled:opacity-60"
+              className="flex h-8 w-full items-center justify-center gap-1.5 rounded-[8px] bg-accent text-[12.5px] max-md:text-[15px] font-medium text-foreground transition-[background-color,transform] duration-150 hover:bg-accent/70 active:scale-[0.98] disabled:opacity-60"
             >
               {loading && <Spinner size={null} className="size-3.5 text-current" />}
               {t("assistant.history.more")}
