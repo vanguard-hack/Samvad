@@ -177,7 +177,20 @@
       "loading": "Syncing consultations…",
       "loadError": "Couldn't load consultations: {{message}}",
       "retry": "Try again",
-      "statusError": "Couldn't save the status: {{message}}"
+      "statusError": "Couldn't save the status: {{message}}",
+      "mobile": {
+        "thisMonth": "This month",
+        "otherMonth": "Month",
+        "pickMonth": "Choose a month",
+        "search": "Search patients",
+        "closeSearch": "Close search",
+        "searchPlaceholder": "Patient name",
+        "results": "Results",
+        "count_one": "{{count}} consultation",
+        "count_other": "{{count}} consultations",
+        "dayEmpty": "Nothing booked this day.",
+        "noMatches": "No patient by that name this month."
+      }
     },
     "booking": {
       "button": "Book",
@@ -278,6 +291,7 @@
     "patient": "Patient",
     "emptyTitle": "Live interpreter",
     "emptyBody": "Choose both languages and press Start. Samvad listens to you both, says each sentence aloud in the other person’s language and shows the conversation here.",
+    "emptyBodyShort": "Pick both languages, tap the mic and talk. Samvad translates aloud.",
     "phase": {
       "idle": "Ready",
       "connecting": "Connecting…",

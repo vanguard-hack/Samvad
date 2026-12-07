@@ -138,9 +138,12 @@ export function InterpreterPage() {
   const empty = (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
       <LiveOrb level={interp.level} state={orbState} label={statusText} className="w-36 lg:w-44" />
-      <div className="max-w-md space-y-1">
-        <p className="text-sm font-medium">{t("interpreter.emptyTitle")}</p>
-        <p className="text-xs text-muted-foreground">{t("interpreter.emptyBody")}</p>
+      <div className="max-w-md space-y-1 max-md:space-y-2">
+        {/* Phones: a big title and one short line. */}
+        <p className="text-sm font-medium max-md:text-2xl max-md:font-semibold">{t("interpreter.emptyTitle")}</p>
+        <p className="text-xs text-muted-foreground max-md:text-base max-md:text-balance">
+          {t(isMobile ? "interpreter.emptyBodyShort" : "interpreter.emptyBody")}
+        </p>
       </div>
     </div>
   )
