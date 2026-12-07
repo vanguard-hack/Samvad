@@ -133,10 +133,10 @@ function CustomPause({ value, onChange }: { value: number; onChange: (seconds: n
   )
 }
 
-/** A card of related settings. */
+/** A card of related settings. Phones: no card, the section runs edge to edge with a full-width line under it. */
 function Section({ legend, hint, children }: { legend: string; hint: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border bg-card p-4">
+    <div className="rounded-xl border bg-card p-4 max-md:rounded-none max-md:border-0 max-md:border-b max-md:border-border max-md:bg-transparent max-md:px-4 max-md:py-6 max-md:last:border-b-0">
       <FieldSet>
         <FieldLegend>{legend}</FieldLegend>
         <FieldDescription className="-mt-3">{hint}</FieldDescription>
@@ -171,15 +171,24 @@ export function SettingsPage() {
   const doctorLanguage = getLanguage(settings.doctorLanguage || i18n.language).code
 
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6">
-      <div className="flex items-end justify-between gap-4">
+    // Phones: the whole page, no side margins; a big title and no subtitle, as on the other pages.
+    <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6 max-md:gap-0 max-md:px-0 max-md:pt-4 max-md:pb-8">
+      <div className="flex items-end justify-between gap-4 max-md:items-center max-md:border-b max-md:px-4 max-md:pb-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-lg font-semibold">{t("settings.title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("settings.hint")}</p>
+          <h1 className="text-lg font-semibold max-md:text-[32px] max-md:leading-tight max-md:font-bold max-md:tracking-tight">{t("settings.title")}</h1>
+          <p className="text-sm text-muted-foreground max-md:hidden">{t("settings.hint")}</p>
         </div>
-        <Button variant="ghost" size="xs" className="text-muted-foreground" disabled={isDefault} onClick={() => update(DEFAULT_SPEECH_SETTINGS)}>
+        {/* Phones: just the icon (the label stays for screen readers and as a tooltip). */}
+        <Button
+          variant="ghost"
+          size="xs"
+          className="text-muted-foreground max-md:size-10 max-md:rounded-full max-md:px-0 max-md:[&_svg:not([class*='size-'])]:size-5"
+          disabled={isDefault}
+          onClick={() => update(DEFAULT_SPEECH_SETTINGS)}
+          title={t("settings.reset")}
+        >
           <RotateCcw />
-          {t("settings.reset")}
+          <span className="max-md:sr-only">{t("settings.reset")}</span>
         </Button>
       </div>
 
