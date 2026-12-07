@@ -67,11 +67,11 @@ export async function listMessages(sessionId: string): Promise<AssistantMessage[
 }
 
 /**
- * Deletes a voice-assistant conversation and (by cascade) its messages. Patient intake
- * conversations belong to the patient's record and are not deleted here.
+ * Deletes a conversation and (by cascade) its messages. For a patient intake this removes only
+ * the conversation: the patient's record keeps its intake answers and audio (patients.intake_log).
  */
 export async function deleteSession(id: string): Promise<void> {
-  const { data, error } = await db().from("assistant_sessions").delete().eq("id", id).eq("kind", "assistant").select("id")
+  const { data, error } = await db().from("assistant_sessions").delete().eq("id", id).in("kind", ["assistant", "intake"]).select("id")
   if (error) throw error
   if (!data?.length) throw new Error("Conversation not found")
 }

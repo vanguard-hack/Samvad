@@ -208,13 +208,10 @@ export function ConversationsPage() {
                     <FileDown />
                     {t("conversations.exportPdf")}
                   </DropdownMenuItem>
-                  {/* A patient intake is part of the patient's record: it goes only with the patient. */}
-                  {s.kind !== "intake" && (
-                    <DropdownMenuItem variant="destructive" onClick={() => setToDelete(s)} className="max-md:py-2 max-md:text-base">
-                      <Trash2 />
-                      {t("conversations.delete")}
-                    </DropdownMenuItem>
-                  )}
+                  <DropdownMenuItem variant="destructive" onClick={() => setToDelete(s)} className="max-md:py-2 max-md:text-base">
+                    <Trash2 />
+                    {t("conversations.delete")}
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
               </div>
@@ -317,7 +314,10 @@ export function ConversationsPage() {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>{t("conversations.deleteTitle")}</DialogTitle>
-            <DialogDescription>{t("conversations.deleteBody", { title: toDelete?.title || t("conversations.untitled") })}</DialogDescription>
+            <DialogDescription>
+              {t("conversations.deleteBody", { title: toDelete?.title || t("conversations.untitled") })}
+              {toDelete?.kind === "intake" && ` ${t("conversations.deleteIntakeNote")}`}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" disabled={deleting} onClick={() => setToDelete(null)}>
