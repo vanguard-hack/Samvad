@@ -580,7 +580,12 @@
       "name": "ಹೆಸರು"
     },
     "severityFor": "{{name}} ತೀವ್ರತೆ",
-    "statusFor": "{{name}} ಸ್ಥಿತಿ"
+    "statusFor": "{{name}} ಸ್ಥಿತಿ",
+    "mobile": {
+      "filters": "ಫಿಲ್ಟರ್‌ಗಳು",
+      "show_one": "{{count}} ರೋಗಿಯನ್ನು ತೋರಿಸಿ",
+      "show_other": "{{count}} ರೋಗಿಗಳನ್ನು ತೋರಿಸಿ"
+    }
   },
   "assistant": {
     "error": "ಉತ್ತರಿಸುವಾಗ ಏನೋ ತಪ್ಪಾಯಿತು.",

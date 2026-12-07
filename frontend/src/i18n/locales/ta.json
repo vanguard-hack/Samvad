@@ -580,7 +580,12 @@
       "name": "பெயர்"
     },
     "severityFor": "{{name}} தீவிரம்",
-    "statusFor": "{{name}} நிலை"
+    "statusFor": "{{name}} நிலை",
+    "mobile": {
+      "filters": "வடிகட்டிகள்",
+      "show_one": "{{count}} நோயாளியைக் காட்டு",
+      "show_other": "{{count}} நோயாளிகளைக் காட்டு"
+    }
   },
   "assistant": {
     "error": "பதிலளிக்கும்போது ஏதோ தவறு நடந்தது.",

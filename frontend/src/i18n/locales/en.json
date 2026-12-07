@@ -585,7 +585,12 @@
       "name": "Name"
     },
     "severityFor": "Severity of {{name}}",
-    "statusFor": "Status of {{name}}"
+    "statusFor": "Status of {{name}}",
+    "mobile": {
+      "filters": "Filters",
+      "show_one": "Show {{count}} patient",
+      "show_other": "Show {{count}} patients"
+    }
   },
   "assistant": {
     "error": "Something went wrong while answering.",

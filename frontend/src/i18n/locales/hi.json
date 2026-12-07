@@ -580,7 +580,12 @@
       "name": "नाम"
     },
     "severityFor": "{{name}} की गंभीरता",
-    "statusFor": "{{name}} की स्थिति"
+    "statusFor": "{{name}} की स्थिति",
+    "mobile": {
+      "filters": "फ़िल्टर",
+      "show_one": "{{count}} मरीज़ दिखाएँ",
+      "show_other": "{{count}} मरीज़ दिखाएँ"
+    }
   },
   "assistant": {
     "error": "जवाब देते समय कुछ गड़बड़ हो गई।",
