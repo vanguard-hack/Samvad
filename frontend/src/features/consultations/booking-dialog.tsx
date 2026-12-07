@@ -5,7 +5,7 @@ import { useNavigate } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { SampleAppointment } from "@/data/appointments"
 import { daysAgo } from "@/data/sample"
@@ -15,12 +15,16 @@ import { listPatients, patientCode, type PatientRow } from "@/features/patients/
 import { formatClock, formatTimeSlot, formatWeekdayDate } from "@/lib/format"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
-import { FloatingLabelInput } from "@/components/ui/floating-label-input"
+import { FloatingLabel, FloatingLabelInput } from "@/components/ui/floating-label-input"
 
 /** Suggested times: every 10 minutes, all day. Any other time can be typed. */
 const TIMES = Array.from({ length: 144 }, (_, i) => addMinutes("00:00", i * 10))
 const DURATIONS = [5, 10, 15, 30, 45, 60] as const
 const MAX_MINUTES = 240 // the backend's longest slot
+/** Native date and time boxes: value at the start, like the other inputs (iOS centres it). */
+const DATE_TIME = "[&::-webkit-date-and-time-value]:text-start"
+/** A dropdown's label on its border, like the floating labels of the text boxes. */
+const SELECT_LABEL = "cursor-default"
 
 type Props = {
   /** The slot (and maybe patient) to start from; null closes the dialog. */
@@ -33,7 +37,7 @@ type Props = {
 export function BookingDialog({ draft, onOpenChange, onBooked }: Props) {
   return (
     <Dialog open={draft !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-4 sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto sm:max-w-lg">
         {/* Keyed by the draft, so each opening starts fresh. */}
         {draft && <BookingForm key={`${draft.date}${draft.start}${draft.patientId ?? ""}`} draft={draft} onBooked={onBooked} onClose={() => onOpenChange(false)} />}
       </DialogContent>
@@ -173,19 +177,21 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
       </DialogHeader>
 
       <Field className="gap-1.5">
-        <FloatingLabelInput label={t("consultations.booking.date")} id="book-date" type="date" min={daysAgo(0)} value={date} onChange={(e) => setDate(e.target.value)} />
+        <FloatingLabelInput label={t("consultations.booking.date")} id="book-date" type="date" className={DATE_TIME} min={daysAgo(0)} value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
 
-      {/* Times: pick from the 10-minute list or type any time; the length sets the end, or set the end yourself. */}
-      <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
+      {/* Times: pick from the 10-minute list or type any time; the length sets the end, or set the end yourself.
+          Phones: start and end side by side, the length on its own row. */}
+      <div className="grid grid-cols-2 gap-x-2 gap-y-5 sm:grid-cols-[1fr_1fr_auto]">
         <Field className="gap-1.5">
-          <FloatingLabelInput label={t("consultations.booking.start")} id="book-start" type="time" list="book-times" value={start} onChange={(e) => changeStart(e.target.value)} />
+          <FloatingLabelInput label={t("consultations.booking.start")} id="book-start" type="time" className={DATE_TIME} list="book-times" value={start} onChange={(e) => changeStart(e.target.value)} />
         </Field>
         <Field className="gap-1.5">
-          <FloatingLabelInput label={t("consultations.booking.end")} id="book-end" type="time" list="book-end-times" value={end} onChange={(e) => setEnd(e.target.value)} />
+          <FloatingLabelInput label={t("consultations.booking.end")} id="book-end" type="time" className={DATE_TIME} list="book-end-times" value={end} onChange={(e) => setEnd(e.target.value)} />
         </Field>
-        <Field className="gap-1.5">
-          <FieldLabel htmlFor="book-duration">{t("consultations.booking.duration")}</FieldLabel>
+        {/* Wrapped: Field stretches its direct children, which would stretch the label too. */}
+        <Field className="col-span-2 gap-1.5 sm:col-span-1">
+          <div className="relative">
           <Select
             value={preset ? String(preset) : "custom"}
             onValueChange={(v) => v && v !== "custom" && start && setEnd(addMinutes(start, Number(v)))}
@@ -194,7 +200,7 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
               { value: "custom", label: t("consultations.booking.custom") },
             ]}
           >
-            <SelectTrigger id="book-duration" className="w-28 rounded-sm">
+            <SelectTrigger id="book-duration" className="w-full rounded-sm sm:w-28">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -208,6 +214,10 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
               </SelectItem>
             </SelectContent>
           </Select>
+          <FloatingLabel htmlFor="book-duration" className={SELECT_LABEL}>
+            {t("consultations.booking.duration")}
+          </FloatingLabel>
+          </div>
         </Field>
         <datalist id="book-times">
           {TIMES.map((time) => (
@@ -221,23 +231,23 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
         </datalist>
       </div>
       {slotError ? (
-        <p className="-mt-2 text-xs text-danger">{slotError}</p>
+        <p className="-mt-3 text-xs text-danger">{slotError}</p>
       ) : (
-        <p className="-mt-2 text-xs text-muted-foreground">
+        <p className="-mt-3 text-xs text-muted-foreground">
           {formatTimeSlot(start, end, lang)} · {t("consultations.booking.minutes", { count: length })}
         </p>
       )}
-      {inPast && <p className="-mt-2 text-xs text-danger">{t("consultations.booking.pastSlot")}</p>}
+      {inPast && <p className="-mt-3 text-xs text-danger">{t("consultations.booking.pastSlot")}</p>}
 
       <Field className="gap-1.5">
-        <FieldLabel htmlFor="book-patient">{t("consultations.booking.patient")}</FieldLabel>
         <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
           <Select
             value={patientId}
             onValueChange={(v) => setPatientId(v ?? "")}
             items={(patients ?? []).map((p) => ({ value: p.id, label: `${p.full_name} · ${patientCode(p.patient_number)}` }))}
           >
-            <SelectTrigger id="book-patient" className="min-w-0 flex-1 rounded-sm" disabled={!patients?.length}>
+            <SelectTrigger id="book-patient" className="w-full min-w-0 rounded-sm" disabled={!patients?.length}>
               <SelectValue placeholder={patients === null && !patientsError ? t("consultations.booking.loading") : t("consultations.booking.pickPatient")} />
             </SelectTrigger>
             <SelectContent>
@@ -248,9 +258,14 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" onClick={newPatient}>
+          <FloatingLabel htmlFor="book-patient" className={SELECT_LABEL}>
+            {t("consultations.booking.patient")}
+          </FloatingLabel>
+          </div>
+          {/* Phones: just the icon, so the patient list keeps its width. */}
+          <Button variant="outline" onClick={newPatient} title={t("consultations.booking.newPatient")} className="max-sm:px-2.5">
             <UserPlus />
-            {t("consultations.booking.newPatient")}
+            <span className="max-sm:sr-only">{t("consultations.booking.newPatient")}</span>
           </Button>
         </div>
         {patientsError && <FieldDescription className="text-danger">{t("consultations.booking.patientsError")}</FieldDescription>}
@@ -258,7 +273,7 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
       </Field>
 
       <Field className="gap-1.5">
-        <FieldLabel htmlFor="book-doctor">{t("consultations.booking.doctor")}</FieldLabel>
+        <div className="relative">
         <Select
           value={doctorId}
           onValueChange={(v) => setDoctorId(v ?? "")}
@@ -275,6 +290,10 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
             ))}
           </SelectContent>
         </Select>
+        <FloatingLabel htmlFor="book-doctor" className={SELECT_LABEL}>
+          {t("consultations.booking.doctor")}
+        </FloatingLabel>
+        </div>
         {doctorsError && <FieldDescription className="text-danger">{doctorsError}</FieldDescription>}
         {doctors && !doctors.some((d) => d.available) && (
           <FieldDescription className="text-danger">{t("consultations.booking.noneFree")}</FieldDescription>
@@ -286,8 +305,8 @@ function BookingForm({ draft, onBooked, onClose }: { draft: BookingDraft; onBook
       </Field>
 
 
-      <DialogFooter className="items-center">
-        <p className="me-auto text-xs text-muted-foreground">{t("consultations.booking.meetNote")}</p>
+      <DialogFooter className="sm:items-center">
+        <p className="text-xs text-muted-foreground max-sm:text-center sm:me-auto">{t("consultations.booking.meetNote")}</p>
         <Button variant="ghost" onClick={onClose}>
           {t("consultations.booking.cancel")}
         </Button>
