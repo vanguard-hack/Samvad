@@ -63,6 +63,7 @@ export function SamvadAssistantPage() {
 
   // History: open a saved chat (its messages, cards and context) or start over.
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [section, setSection] = useState<HTMLDivElement | null>(null)
   const [historyHidden, setHistoryHidden] = useState(readHistoryHidden)
   const setHistoryCollapsed = (hidden: boolean) => {
     setHistoryHidden(hidden)
@@ -163,13 +164,20 @@ export function SamvadAssistantPage() {
 
   return (
     <AssistantContext.Provider value={value}>
-      <div className="flex h-full min-h-0">
+      {/* Relative: on narrow screens the history sheet opens inside this section, not over the whole page. */}
+      <div ref={setSection} className="relative flex h-full min-h-0">
       {/* Chat sidebar: collapses to an icon rail on wide screens; a sheet on narrow ones. */}
       <ChatHistorySidebar {...historyProps} collapsed={historyHidden} onCollapsedChange={setHistoryCollapsed} className="hidden border-e lg:flex" />
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
-        <SheetContent side="left" className="w-[224px] p-0">
+        <SheetContent
+          side="left"
+          container={section}
+          showCloseButton={false}
+          overlayClassName="absolute"
+          className="absolute p-0 data-[side=left]:w-[200px]"
+        >
           <SheetTitle className="sr-only">{t("assistant.history.title")}</SheetTitle>
-          <ChatHistorySidebar {...historyProps} onClose={() => setHistoryOpen(false)} />
+          <ChatHistorySidebar {...historyProps} width={200} onClose={() => setHistoryOpen(false)} />
         </SheetContent>
       </Sheet>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">

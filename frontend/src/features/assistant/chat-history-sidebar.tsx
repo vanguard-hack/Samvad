@@ -77,10 +77,12 @@ type Props = {
   onCollapsedChange?: (collapsed: boolean) => void
   /** Closes the panel instead (the phone sheet). */
   onClose?: () => void
+  /** Open width in px (narrower in the phone sheet). */
+  width?: number
   className?: string
 }
 
-export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNewChat, collapsed = false, onCollapsedChange, onClose, className }: Props) {
+export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNewChat, collapsed = false, onCollapsedChange, onClose, width = SIDEBAR_MOTION.expandedWidth, className }: Props) {
   const { t } = useTranslation()
   const [chats, setChats] = useState<AgentChatSummary[]>([])
   const [nextBefore, setNextBefore] = useState<string | null>(null)
@@ -164,7 +166,7 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
       className={cn("relative flex h-full shrink-0 overflow-hidden py-2 transition-[width]", className)}
       style={
         {
-          width: collapsed ? SIDEBAR_MOTION.collapsedWidth : SIDEBAR_MOTION.expandedWidth,
+          width: collapsed ? SIDEBAR_MOTION.collapsedWidth : width,
           transitionDuration: `${SIDEBAR_MOTION.duration}ms`,
           transitionTimingFunction: SIDEBAR_MOTION.easing,
           "--sidebar-copy-duration": `${SIDEBAR_MOTION.copyDuration}ms`,
@@ -173,10 +175,10 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
         } as CSSProperties
       }
     >
-      <div className="flex min-h-0 w-[224px] shrink-0 flex-col">
+      <div className="flex min-h-0 shrink-0 flex-col" style={{ width }}>
         {/* Top row: the Assistant, and collapse (or close, in the phone sheet). */}
         <div className="relative mb-2.5 h-10 shrink-0">
-          <div className="sidebar-workspace-control absolute start-2 top-1 flex h-8 w-[164px] items-center rounded-[8px] px-2" aria-hidden={collapsed}>
+          <div className="sidebar-workspace-control absolute start-2 top-1 flex h-8 items-center rounded-[8px] px-2" style={{ width: width - 60 }} aria-hidden={collapsed}>
             <span className="sidebar-logo flex size-5 shrink-0 items-center justify-center text-foreground">
               <DoctorIcon className="size-[18px]" />
             </span>

@@ -27,7 +27,7 @@ function Tab({ item }: { item: NavItem }) {
       <span className={cn("flex h-6 w-11 items-center justify-center rounded-full transition-colors", active && "bg-primary/10")}>
         <item.icon className="size-5" aria-hidden="true" />
       </span>
-      <span className="max-w-full truncate px-0.5 text-[10px] leading-none font-medium">{t(`tabBar.${item.key}`)}</span>
+      <span className="max-w-full truncate px-0.5 text-[11px] leading-none font-medium">{t(`tabBar.${item.key}`)}</span>
     </Link>
   )
 }
@@ -58,7 +58,7 @@ function VoiceButton() {
         {on && <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-primary/40 motion-reduce:hidden" />}
         <Icon className="relative size-6" aria-hidden="true" />
       </button>
-      <span aria-hidden="true" className={cn("text-[10px] leading-none font-medium", on ? "text-primary" : "text-muted-foreground")}>
+      <span aria-hidden="true" className={cn("text-[11px] leading-none font-medium", on ? "text-primary" : "text-muted-foreground")}>
         {t(on ? "tabBar.stop" : "tabBar.voice")}
       </span>
     </div>
@@ -76,7 +76,7 @@ function AccountTab() {
         align="end"
         className="h-6! p-0! [&_span[data-size]]:[--dot-size:8px] [&_span[data-size]]:[--face-size:24px]"
       />
-      <span aria-hidden="true" onClick={openMenu} className="max-w-full truncate px-0.5 text-[10px] leading-none font-medium text-muted-foreground">
+      <span aria-hidden="true" onClick={openMenu} className="max-w-full truncate px-0.5 text-[11px] leading-none font-medium text-muted-foreground">
         {t("tabBar.account")}
       </span>
     </div>
