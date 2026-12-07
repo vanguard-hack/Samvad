@@ -159,7 +159,9 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
     return (
       <>
         {dictation.error && <p className="px-3 pb-1.5 text-xs text-destructive">{t("assistant.composer.voiceError")}</p>}
-        {/* Phones, after the Claude app: one rounded card, the text on top and the button row under it. */}
+        {/* Phones, after the Claude app: one rounded card, the text on top and the button row under it,
+            inside the same colourful beam as on wide screens (it takes the card's corner radius). */}
+        <BorderBeam size="md" colorVariant="colorful" strength={0.7} theme={isDark ? "dark" : "light"}>
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -183,6 +185,7 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
           />
           <div className="flex items-center justify-end gap-1">{action}</div>
         </form>
+        </BorderBeam>
         {listening && (
           <VoiceScreen
             stream={dictation.stream}
