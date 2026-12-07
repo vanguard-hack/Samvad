@@ -7,6 +7,7 @@ import { displayName } from "@/auth/display-name"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message"
 import { AnswerContent, CopyAnswer } from "@/features/assistant/answer-content"
+import { AssistantOrb } from "@/features/assistant/assistant-orb"
 import { DoctorIcon } from "@/features/assistant/doctor-icon"
 import { FilterChips, ReplyBlockView } from "@/features/assistant/reply-blocks"
 import { RevealText } from "@/features/assistant/reveal-text"
@@ -14,6 +15,7 @@ import type { AssistantReply, Suggestion } from "@/features/assistant/types"
 import { useMessageText } from "@/features/assistant/use-message-text"
 import { EASE_OUT } from "@/lib/ease"
 import { formatClock } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import { LoadingState } from "@/components/loading-state"
 
 function useEnter(animate: boolean, from: "start" | "end" = "start") {
@@ -42,15 +44,22 @@ function Time({ at }: { at: number }) {
 const AVATAR_TOP = "self-start group-has-data-[slot=message-footer]/message:translate-y-0"
 
 /** Message icons (shadcn Message + Avatar): the Assistant's doctor icon, and the signed-in doctor's initials. */
-function AssistantAvatar() {
+function AssistantAvatar({ thinking = false }: { thinking?: boolean }) {
   return (
-    <Avatar>
-      <AvatarFallback className="bg-primary/10 text-primary">
-        <DoctorIcon className="size-4" aria-hidden="true" />
-      </AvatarFallback>
-    </Avatar>
+    <>
+      <Avatar className="max-md:hidden">
+        <AvatarFallback className="bg-primary/10 text-primary">
+          <DoctorIcon className="size-4" aria-hidden="true" />
+        </AvatarFallback>
+      </Avatar>
+      {/* Phones: only while it works, the assistant's orb turning (answers themselves have no avatar). */}
+      {thinking && <AssistantOrb size="sm" thinking className="md:hidden" />}
+    </>
   )
 }
+
+/** Phones, after the Claude app: no avatar column beside an answer; a bare orb while one is on its way. */
+const AVATAR_PHONE = "max-md:min-w-0 max-md:bg-transparent"
 
 function UserAvatar() {
   const { user } = useAuth()
@@ -72,13 +81,13 @@ export function UserMessage({ text, at, animate }: { text: string; at: number; a
   const enter = useEnter(animate, "end")
   return (
     <motion.div {...enter}>
-      <Message align="end" className="ps-10">
-        <MessageAvatar className={AVATAR_TOP}>
+      <Message align="end" className="ps-10 max-md:ps-12">
+        <MessageAvatar className={cn(AVATAR_TOP, "max-md:hidden")}>
           <UserAvatar />
         </MessageAvatar>
         <MessageContent className="items-end gap-1">
           <span className="sr-only">{t("assistant.you")}</span>
-          <p className="max-w-full rounded-2xl rounded-ee-md bg-primary px-3.5 py-2 text-sm whitespace-pre-wrap break-words text-primary-foreground shadow-xs">
+          <p className="max-w-full rounded-2xl rounded-ee-md bg-primary px-3.5 py-2 text-sm max-md:rounded-[20px] max-md:bg-foreground/[0.06] max-md:px-4 max-md:py-2.5 max-md:text-[15px] max-md:text-foreground max-md:shadow-none whitespace-pre-wrap break-words text-primary-foreground shadow-xs">
             {text}
           </p>
           <MessageFooter className="px-1">
@@ -151,11 +160,11 @@ export function AssistantMessage({ reply, at, animate, latest, pending, onPick }
 
   return (
     <motion.article {...enter}>
-      <Message className="pe-2">
-        <MessageAvatar className={AVATAR_TOP}>
+      <Message className="pe-2 max-md:pe-0">
+        <MessageAvatar className={cn(AVATAR_TOP, "max-md:hidden")}>
           <AssistantAvatar />
         </MessageAvatar>
-        <MessageContent>
+        <MessageContent className="max-md:text-[15px]">
         <span className="sr-only">{t("assistant.name")}</span>
         {reply.carried && (
           <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
@@ -166,7 +175,7 @@ export function AssistantMessage({ reply, at, animate, latest, pending, onPick }
         {reply.content ? (
           <AnswerContent blocks={reply.content} animate={animate} />
         ) : (
-          <div className="flex flex-col gap-1.5 text-sm leading-relaxed">
+          <div className="flex flex-col gap-1.5 text-sm leading-relaxed max-md:text-[15px]">
             {reply.text.map((m, i) => (
               <p key={i} className="break-words whitespace-pre-wrap">
                 <RevealText text={text(m)} animate={animate} delay={i * 0.25} />
@@ -196,8 +205,8 @@ export function ThinkingMessage() {
   return (
     <motion.div initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
       <Message>
-        <MessageAvatar className={AVATAR_TOP}>
-          <AssistantAvatar />
+        <MessageAvatar className={cn(AVATAR_TOP, AVATAR_PHONE)}>
+          <AssistantAvatar thinking />
         </MessageAvatar>
         <MessageContent className="justify-center">
           <LoadingState label={t("assistant.thinking")} className="min-h-8" />

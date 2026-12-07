@@ -21,6 +21,7 @@ import { useAssistantChat } from "@/features/assistant/use-assistant-chat"
 import { useMessageText } from "@/features/assistant/use-message-text"
 import { AppointmentDialog } from "@/features/consultations/appointment-dialog"
 import { openCalendar } from "@/features/consultations/calendar-focus"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { toast } from "@/lib/toast"
 
 /** Focus the composer on arrival with a mouse or pen, not on touch screens where it would pop the keyboard. */
@@ -55,8 +56,9 @@ export function SamvadAssistantPage() {
   const [historyVersion, setHistoryVersion] = useState(0)
   const engine = useMemo(() => createAgentEngine(() => i18n.language, () => setHistoryVersion((v) => v + 1)), [i18n])
   const chat = useAssistantChat(engine)
-  // Four starters keep the welcome screen on one page without scrolling.
-  const starters = useMemo(() => engine.starters().slice(0, 4), [engine])
+  // Four starters keep the welcome screen on one page without scrolling; phones scroll them sideways, so all of them.
+  const isMobile = useIsMobile()
+  const starters = useMemo(() => (isMobile ? engine.starters() : engine.starters().slice(0, 4)), [engine, isMobile])
 
   const [openId, setOpenId] = useState<string | null>(null)
   const open = appointments.find((a) => a.id === openId) ?? null
@@ -181,7 +183,7 @@ export function SamvadAssistantPage() {
         </SheetContent>
       </Sheet>
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-        {/* Phones: no title (the top bar names the page), just a history icon on the left and a new chat icon on the right. */}
+        {/* Phones, after the Claude app: history on the left, the title in the middle, new chat on the right. */}
         <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2 max-md:px-2 max-md:pt-2 max-md:pb-0">
           {/* The panel icon "opens" (arrow out) on hover or press. */}
           <Button
@@ -195,7 +197,7 @@ export function SamvadAssistantPage() {
             <PanelLeft className="rtl:-scale-x-100 group-hover/history:hidden group-active/history:hidden" />
             <PanelLeftOpen className="hidden rtl:-scale-x-100 group-hover/history:block group-active/history:block" />
           </Button>
-          <h1 className="text-base font-semibold max-md:sr-only">{t("assistant.title")}</h1>
+          <h1 className="text-base font-semibold max-md:truncate max-md:text-[15px]">{t("assistant.title")}</h1>
           <div className="flex items-center gap-1.5">
             <Button variant="outline" size="xs" className="max-md:hidden lg:hidden" onClick={() => setHistoryOpen(true)}>
               <PanelLeft className="rtl:-scale-x-100" />
@@ -232,7 +234,8 @@ export function SamvadAssistantPage() {
           aria-label={t("assistant.conversation")}
           className="min-h-0 flex-1 overflow-y-auto px-4"
         >
-          <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 py-2">
+          {/* At least full height, so the phone welcome screen can sit at the bottom, just above the composer. */}
+          <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-5 py-2">
             {empty && <EmptyState starters={starters} onPick={pick} />}
             {chat.messages.map((m, i) => {
               const animate = m.at >= chat.openedAt

@@ -11,6 +11,8 @@ import {
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { useIsMobile } from "@/hooks/use-mobile"
+
 import { useAuth } from "@/auth/auth-provider"
 import { displayName } from "@/auth/display-name"
 import { AssistantOrb } from "@/features/assistant/assistant-orb"
@@ -38,6 +40,7 @@ export function EmptyState({ starters, onPick }: { starters: Suggestion[]; onPic
   const { text } = useMessageText()
   const { user } = useAuth()
   const reduced = useReducedMotion()
+  const isMobile = useIsMobile()
   const name = displayName(user)
   const first = name === "—" ? "" : name.split(" ")[0]
 
@@ -45,6 +48,44 @@ export function EmptyState({ starters, onPick }: { starters: Suggestion[]; onPic
     reduced
       ? {}
       : { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, ease: EASE_OUT, delay } }
+
+  // Phones, after the Claude app: the orb and a greeting in the middle of the screen, and the
+  // starters as a row of chips just above the composer, scrolling sideways.
+  if (isMobile) {
+    return (
+      <div className="flex w-full flex-1 flex-col">
+        <div className="my-auto flex flex-col items-center gap-4 py-8 text-center">
+          <motion.div
+            initial={reduced ? false : { opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.8, ease: EASE_OUT }}
+          >
+            <AssistantOrb size="md" />
+          </motion.div>
+          <motion.h2 {...rise(0.1)} className="max-w-xs text-[28px] leading-tight font-semibold tracking-tight text-balance">
+            {first ? t(`assistant.empty.greeting.${greetingKey()}`, { name: first }) : t(`assistant.empty.greetingAnon.${greetingKey()}`)}
+          </motion.h2>
+        </div>
+        <div className="-mx-4 flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {starters.map((s, i) => {
+            const Icon = ("key" in s.label ? STARTER_ICONS[s.label.key] : undefined) ?? CalendarClock
+            return (
+              <motion.button
+                key={s.query}
+                type="button"
+                onClick={() => onPick(s)}
+                {...rise(0.2 + i * 0.05)}
+                className="flex h-10 shrink-0 snap-start items-center gap-2 rounded-full bg-card px-3.5 text-sm font-medium whitespace-nowrap shadow-xs ring-1 ring-foreground/10 transition-transform active:scale-[0.97]"
+              >
+                <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                {text(s.label)}
+              </motion.button>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
 
   return (
     // Phones: everything fits without scrolling, at full text size: no greeting or description,
