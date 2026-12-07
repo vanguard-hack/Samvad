@@ -107,7 +107,7 @@ function Suggestions({ items, onPick, disabled }: { items: Suggestion[]; onPick:
   const reduced = useReducedMotion()
   return (
     <div className="mt-0.5">
-      <p className="text-[12px] font-medium text-foreground/80">{t("assistant.followUps")}</p>
+      <p className="text-[13px] font-medium text-foreground/80 max-md:text-[14px]">{t("assistant.followUps")}</p>
       <div className="mt-0.5 flex flex-col">
         {items.map((s, i) => (
           <motion.button
@@ -118,11 +118,11 @@ function Suggestions({ items, onPick, disabled }: { items: Suggestion[]; onPick:
             initial={reduced ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1], delay: reduced ? 0 : 0.45 + i * 0.09 }}
-            className="-mx-1.5 flex items-center gap-2 rounded-[7px] border-b px-1.5 py-1.5 text-start text-[12.5px] text-foreground transition-colors duration-100 hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+            className="-mx-1.5 flex items-center gap-2 rounded-[7px] border-b px-1.5 py-1.5 text-start text-sm text-foreground max-md:py-2 max-md:text-[15px] transition-colors duration-100 hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
           >
             <svg
-              width="11"
-              height="11"
+              width="13"
+              height="13"
               viewBox="0 0 24 24"
               fill="none"
               stroke="var(--muted-foreground)"
