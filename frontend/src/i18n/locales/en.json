@@ -1167,7 +1167,6 @@
     "voice": "Voice",
     "stop": "Stop",
     "voiceStart": "Start voice mode",
-    "voiceStop": "Stop voice mode",
-    "voiceBlocked": "The interpreter is using the microphone"
+    "voiceStop": "Stop voice mode"
   }
 }

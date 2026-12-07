@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router"
 
 import { toggleVoiceMode, useVoiceActive } from "@/features/assistant/voice-mode"
+import { useInterpreterControl } from "@/features/interpreter/interpreter-control"
 import { cn } from "@/lib/utils"
 import { AccountMenu } from "./account-menu"
 import { ALL_NAV_ITEMS, isActivePath, TAB_BAR_LEFT, TAB_BAR_RIGHT, type NavItem } from "./nav"
@@ -32,24 +33,37 @@ function Tab({ item }: { item: NavItem }) {
   )
 }
 
-/** The middle slot: a raised round button that does what Ctrl+Space does. */
+/**
+ * The middle slot: a raised round button that does what Ctrl+Space does. On the interpreter page
+ * it starts and ends the interpreter instead (the assistant can't share the microphone with it).
+ */
 function VoiceButton() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const on = useVoiceActive()
-  // The interpreter holds its own microphone; the assistant can't run beside it.
-  const blocked = pathname === "/interpreter"
+  const voiceOn = useVoiceActive()
+  const interpreter = useInterpreterControl()
+  const onInterpreter = pathname === "/interpreter"
+
+  const on = onInterpreter ? !!interpreter?.active : voiceOn
+  const disabled = onInterpreter && !interpreter?.active && !interpreter?.canStart
+  const onClick = () => {
+    if (!onInterpreter) return toggleVoiceMode()
+    if (interpreter?.active) interpreter.end()
+    else interpreter?.start()
+  }
+  const label = onInterpreter
+    ? t(on ? "interpreter.end" : "interpreter.start")
+    : t(on ? "tabBar.voiceStop" : "tabBar.voiceStart")
   const Icon = on ? AudioLinesIcon : MicIcon
 
   return (
     <div className="relative flex min-w-0 flex-col items-center justify-end gap-1 pb-1.5" data-tour="voice">
       <button
         type="button"
-        onClick={toggleVoiceMode}
-        disabled={blocked}
+        onClick={onClick}
+        disabled={disabled}
         aria-pressed={on}
-        aria-label={t(on ? "tabBar.voiceStop" : "tabBar.voiceStart")}
-        title={blocked ? t("tabBar.voiceBlocked") : undefined}
+        aria-label={label}
         className={cn(
           "absolute -top-5 left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background outline-none transition-transform focus-visible:ring-ring active:scale-95 disabled:opacity-50",
           on && "shadow-primary/40",
@@ -59,7 +73,7 @@ function VoiceButton() {
         <Icon className="relative size-6" aria-hidden="true" />
       </button>
       <span aria-hidden="true" className={cn("text-[11px] leading-none font-medium", on ? "text-primary" : "text-muted-foreground")}>
-        {t(on ? "tabBar.stop" : "tabBar.voice")}
+        {onInterpreter ? label : t(on ? "tabBar.stop" : "tabBar.voice")}
       </span>
     </div>
   )

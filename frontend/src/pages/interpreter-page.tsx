@@ -8,6 +8,7 @@ import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
+import { registerInterpreterControl } from "@/features/interpreter/interpreter-control"
 import { LanguageSelect } from "@/features/interpreter/language-select"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
 import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
@@ -94,6 +95,14 @@ export function InterpreterPage() {
     if (voiceError) toast.error(t("interpreter.ttsError"))
   }, [voiceError, t])
 
+  // On phones the tab bar's middle button starts and ends the session (no mic button here).
+  const canStart = ready && interp.micSupported
+  const { active, start, end } = interp
+  useEffect(
+    () => registerInterpreterControl({ active, canStart, start: () => void start(), end: () => end() }),
+    [active, canStart, start, end],
+  )
+
   const micFailed = interp.micState === "denied" || interp.micState === "unsupported" || interp.micState === "error" || interp.micState === "noAudio"
   const deviceAudio = useDeviceAudioChosen()
 
@@ -136,8 +145,8 @@ export function InterpreterPage() {
   )
 
   const page = (
-    // Phones: extra room at the bottom, so the mic button clears the tab bar's raised voice button.
-    <div className="flex h-full flex-col gap-3 p-4 pb-10 md:p-6 md:pb-3">
+    // Phones: room at the bottom for the tab bar's raised button, which starts the interpreter here.
+    <div className="flex h-full flex-col gap-3 p-4 pb-6 md:p-6 md:pb-3">
       <header className="flex flex-wrap items-end gap-3">
         <div className="flex w-full items-end gap-2 md:w-auto md:gap-3">
           <LanguagePicker
@@ -206,13 +215,17 @@ export function InterpreterPage() {
             {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
           </div>
         </div>
-        <MicControl
-          active={interp.active}
-          deviceAudio={deviceAudio}
-          startDisabled={!ready || !interp.micSupported}
-          onStart={() => void interp.start()}
-          onEnd={interp.end}
-        />
+        {isMobile ? (
+          <span />
+        ) : (
+          <MicControl
+            active={interp.active}
+            deviceAudio={deviceAudio}
+            startDisabled={!canStart}
+            onStart={() => void interp.start()}
+            onEnd={interp.end}
+          />
+        )}
         <div className="flex items-center justify-end gap-2">
           {interp.active && <VoiceSessionChips state={orbState} startedAt={interp.startedAt} className="max-sm:hidden" />}
           {interp.speakingId !== null && (
