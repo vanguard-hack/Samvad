@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils"
 import type { BookingDraft } from "@/features/consultations/booking-api"
 import type { BookingReturnState } from "@/pages/consultations-page"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { toast } from "@/lib/toast"
 
 const SORTS = { urgency: byUrgency, due: byDue, lastEvent: byLastEvent, name: (a: PatientRow, b: PatientRow) => a.full_name.localeCompare(b.full_name) }
@@ -76,6 +77,8 @@ export function PatientsPage() {
   const tableLabels = useDataTableLabels()
   const [priority, setPriority] = useState("all")
   const [sort, setSort] = useState<SortKey>("urgency")
+  // Phones have no status, priority or sort controls: every patient, most urgent first.
+  const isMobile = useIsMobile()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -193,13 +196,13 @@ export function PatientsPage() {
   const rows = useMemo(
     () =>
       patients
-        .filter((p) => p.queue_status === tab)
-        .filter((p) => priority === "all" || (p.priority ?? "none") === priority)
-        .sort(SORTS[sort]),
-    [patients, tab, priority, sort],
+        .filter((p) => isMobile || p.queue_status === tab)
+        .filter((p) => isMobile || priority === "all" || (p.priority ?? "none") === priority)
+        .sort(SORTS[isMobile ? "urgency" : sort]),
+    [patients, tab, priority, sort, isMobile],
   )
 
-  const filtered = priority !== "all"
+  const filtered = !isMobile && priority !== "all"
 
   // Fit as many whole rows as the screen has room for (the page stays one screen).
   const fitRef = useRef<HTMLDivElement>(null)
@@ -235,7 +238,7 @@ export function PatientsPage() {
           <p className="text-xs text-muted-foreground">{t("queue.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label={t("queue.col.status")} className="flex rounded-lg border bg-muted/50 p-0.5">
+          <div role="tablist" aria-label={t("queue.col.status")} className="flex rounded-lg border bg-muted/50 p-0.5 max-md:hidden">
             {QUEUE_STATUSES.map((s) => (
               <button
                 key={s}
@@ -287,6 +290,7 @@ export function PatientsPage() {
           loading={loading && rows.length === 0}
           labels={tableLabels}
           toolbar={
+            isMobile ? undefined : (
             <>
           <FilterPill
             label={t("queue.priorityLabel")}
@@ -315,6 +319,7 @@ export function PatientsPage() {
             </Button>
           )}
             </>
+            )
           }
         />
       </div>
