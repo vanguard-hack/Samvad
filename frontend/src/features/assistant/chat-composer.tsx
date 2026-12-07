@@ -1,5 +1,5 @@
 import { BorderBeam } from "border-beam"
-import { ArrowUp, AudioLines, Check, Mic, Square, X } from "lucide-react"
+import { ArrowUp, Check, Mic, Square, X } from "lucide-react"
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react"
 import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
@@ -133,26 +133,17 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
   if (isMobile) {
     const hasText = !!value.trim()
     const round = "size-9 shrink-0 rounded-full [&_svg:not([class*='size-'])]:size-[18px]"
-    // One filled button at a time, as in the Claude app: stop an answer, send typed text, or speak.
+    // Stop an answer, or send. No voice button here: on phones the tab bar's blue button opens
+    // voice mode on this page (the full-screen voice view below).
     const action = pending ? (
       <Button type="button" variant="secondary" className={round} onClick={onStop}>
         <Square className="size-3.5 fill-current" />
         <span className="sr-only">{t("assistant.composer.stop")}</span>
       </Button>
-    ) : hasText ? (
-      <Button type="submit" className={round}>
+    ) : (
+      <Button type="submit" className={round} disabled={!hasText}>
         <ArrowUp />
         <span className="sr-only">{t("assistant.composer.send")}</span>
-      </Button>
-    ) : (
-      <Button
-        type="button"
-        className={cn(round, "bg-foreground text-background hover:bg-foreground/90")}
-        onClick={toggleVoice}
-        aria-label={t("assistant.composer.voice", { shortcut })}
-        title={t("assistant.composer.voice", { shortcut })}
-      >
-        <AudioLines />
       </Button>
     )
 

@@ -203,12 +203,13 @@ export function ConversationsPage() {
                 >
                   <EllipsisVertical />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem onClick={() => void exportPdf(s)} className="max-md:py-2 max-md:text-base">
+                {/* As wide as its two items, no empty space after them. */}
+                <DropdownMenuContent align="end" className="w-auto">
+                  <DropdownMenuItem onClick={() => void exportPdf(s)} className="pe-2.5 max-md:py-2 max-md:text-base">
                     <FileDown />
                     {t("conversations.exportPdf")}
                   </DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive" onClick={() => setToDelete(s)} className="max-md:py-2 max-md:text-base">
+                  <DropdownMenuItem variant="destructive" onClick={() => setToDelete(s)} className="pe-2.5 max-md:py-2 max-md:text-base">
                     <Trash2 />
                     {t("conversations.delete")}
                   </DropdownMenuItem>
