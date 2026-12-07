@@ -765,6 +765,7 @@
     "title": "Conversations",
     "loadError": "Couldn’t load conversations.",
     "empty": "No conversations yet. Press {{shortcut}} to talk to the assistant.",
+    "emptyTouch": "No conversations yet. Tap the mic button below to talk to the assistant.",
     "sessions": "Sessions",
     "chat": "Conversation",
     "untitled": "Conversation",
@@ -775,7 +776,8 @@
     "interrupted": "interrupted",
     "intake": "Patient intake",
     "patient": "Patient",
-    "openPatient": "Open patient"
+    "openPatient": "Open patient",
+    "backToList": "All conversations"
   },
   "voiceOrb": {
     "state": {
