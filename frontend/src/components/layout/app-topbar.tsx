@@ -15,7 +15,7 @@ export function AppTopbar() {
   const current = crumbs.at(-1)?.text ?? ""
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b px-4">
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b px-4 max-md:hidden">
       <Tooltip>
         <TooltipTrigger render={<SidebarTrigger className="-ms-1 max-md:hidden" aria-keyshortcuts="[" />} />
         <TooltipContent>

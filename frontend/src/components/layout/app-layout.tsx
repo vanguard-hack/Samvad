@@ -70,7 +70,7 @@ export function AppLayout() {
         {t("common.skipToContent")}
       </a>
       <AppSidebar />
-      <SidebarInset className="min-h-0 overflow-hidden bg-surface md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
+      <SidebarInset className="min-h-0 overflow-hidden bg-surface max-md:pt-[env(safe-area-inset-top)] md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
         <AppTopbar />
         <div id="main" className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
