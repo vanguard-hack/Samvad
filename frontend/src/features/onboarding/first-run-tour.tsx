@@ -27,9 +27,10 @@ const storageKey = (userId: string) => `samvad.tour.${TOUR_VERSION}.${userId}`
 const SHOW_ON_EVERY_SIGN_IN = true
 const signInKey = (userId: string) => `samvad.tour.test-sign-in.${userId}`
 
-type Stop = { key: string; target?: string; icon?: LucideIcon | typeof DoctorIcon; keyboardOnly?: boolean }
+type Stop = { key: string; target?: string; icon?: LucideIcon | typeof DoctorIcon; desktopTarget?: boolean }
 
-// In sidebar order. `target` matches a data-tour attribute in the sidebar; the welcome card has none.
+// In sidebar order. `target` matches a data-tour attribute in the sidebar (on phones, the tab bar);
+// the welcome card has none.
 const STOPS: Stop[] = [
   { key: "welcome" },
   { key: "patients", target: "patients", icon: UsersIcon },
@@ -37,11 +38,13 @@ const STOPS: Stop[] = [
   { key: "conversations", target: "conversations", icon: BotMessageSquareIcon },
   { key: "consultations", target: "consultations", icon: MessagesSquareIcon },
   { key: "assistant", target: "assistant", icon: DoctorIcon },
-  // Nothing on screen marks voice mode until it is on, so this card stands alone and shows the keys.
-  // Phones have no keyboard to press them on, so they skip it.
-  { key: "voice", icon: MicIcon, keyboardOnly: true },
+  // On a computer nothing on screen marks voice mode until it is on, so this card stands alone and
+  // shows the keys. On phones it points at the tab bar's voice button.
+  { key: "voice", target: "voice", icon: MicIcon, desktopTarget: false },
   { key: "account", target: "account", icon: UserRoundIcon },
 ]
+
+const MOBILE_ORDER = ["welcome", "patients", "interpreter", "consultations", "voice", "conversations", "assistant", "account"]
 
 const CARD_WIDTH = 320
 const GAP = 14
@@ -105,13 +108,13 @@ function Tour({ onClose }: { onClose: () => void }) {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const returnFocus = useRef<Element | null>(null)
 
-  const stops = useMemo(() => (isMobile ? STOPS.filter((s) => !s.keyboardOnly) : STOPS), [isMobile])
+  // On phones, in tab bar order.
+  const stops = useMemo(() => (isMobile ? [...STOPS].sort((a, b) => MOBILE_ORDER.indexOf(a.key) - MOBILE_ORDER.indexOf(b.key)) : STOPS), [isMobile])
   const stop = stops[Math.min(index, stops.length - 1)]
   const last = index >= stops.length - 1
   const Icon = stop.icon
 
   // Positions are read from the DOM and written straight back to it, so measuring never re-renders.
-  // On phones the sections sit in a closed sheet, so every stop points at the menu button that opens it.
   const measure = useCallback(() => {
     const card = cardRef.current
     const spot = spotRef.current
@@ -121,9 +124,11 @@ function Tour({ onClose }: { onClose: () => void }) {
     const vh = window.innerHeight
     const cw = card.offsetWidth
     const ch = card.offsetHeight
-    const selector = stop.target ? `[data-tour="${isMobile ? "menu" : stop.target}"]` : null
-    const el = selector ? document.querySelector<HTMLElement>(selector) : null
-    const r = el?.getBoundingClientRect()
+    const target = stop.target && (isMobile || stop.desktopTarget !== false) ? stop.target : null
+    // The first one on screen: on phones the sidebar's copy sits in a closed sheet.
+    const r = target
+      ? Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`), (el) => el.getBoundingClientRect()).find((b) => b.width > 0)
+      : undefined
     const place = (top: number, left: number) => {
       card.style.top = `${Math.round(top)}px`
       card.style.left = `${Math.round(left)}px`
@@ -151,7 +156,7 @@ function Tour({ onClose }: { onClose: () => void }) {
       const below = r.bottom + SPOT_PAD + GAP
       place(below + ch + EDGE <= vh ? below : Math.max(EDGE, r.top - SPOT_PAD - GAP - ch), Math.min(Math.max(EDGE, r.left), vw - cw - EDGE))
     }
-  }, [isMobile, stop.target])
+  }, [isMobile, stop.desktopTarget, stop.target])
 
   useLayoutEffect(() => {
     measure()
@@ -204,7 +209,8 @@ function Tour({ onClose }: { onClose: () => void }) {
   }
 
   const fade = { duration: reduced ? 0.12 : 0.2, ease: [0.22, 1, 0.36, 1] as const }
-  const body = t(`tour.${stop.key}.body`, {
+  const touchVoice = isMobile && stop.key === "voice"
+  const body = t(touchVoice ? "tour.voice.bodyTouch" : `tour.${stop.key}.body`, {
     shortcut,
     newPatient: t("patients.add"),
     start: t("interpreter.start"),
@@ -252,7 +258,7 @@ function Tour({ onClose }: { onClose: () => void }) {
             <p id="tour-body" className="mt-2.5 text-sm leading-relaxed text-pretty text-muted-foreground">
               {body}
             </p>
-            {stop.key === "voice" && (
+            {stop.key === "voice" && !touchVoice && (
               <p className="mt-4 flex items-center justify-center gap-2" aria-label={shortcut}>
                 {shortcut.split("+").map((k, i) => (
                   <span key={k} className="flex items-center gap-2" aria-hidden="true">

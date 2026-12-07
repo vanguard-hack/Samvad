@@ -10,7 +10,15 @@ import { useTheme } from "@/components/theme-provider"
 import { replayTour } from "@/features/onboarding/tour-events"
 
 /** uiarc User menu at the sidebar bottom: account links, theme, sign out. Bottom sheet on phones. */
-export function AccountMenu({ showName = false, className }: { showName?: boolean; className?: string }) {
+export function AccountMenu({
+  showName = false,
+  align = "start",
+  className,
+}: {
+  showName?: boolean
+  align?: "start" | "end"
+  className?: string
+}) {
   const { t } = useTranslation()
   const { user, isLoaded, signOut } = useAuth()
   const { theme, setTheme } = useTheme()
@@ -34,7 +42,7 @@ export function AccountMenu({ showName = false, className }: { showName?: boolea
     <UserMenu
       user={{ name, email }}
       showName={showName}
-      align="start"
+      align={align}
       className={className}
       theme={theme}
       onThemeChange={changeTheme}

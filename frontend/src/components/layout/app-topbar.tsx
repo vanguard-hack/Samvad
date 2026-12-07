@@ -17,7 +17,7 @@ export function AppTopbar() {
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b px-4">
       <Tooltip>
-        <TooltipTrigger render={<SidebarTrigger className="-ms-1" aria-keyshortcuts="[" data-tour="menu" />} />
+        <TooltipTrigger render={<SidebarTrigger className="-ms-1 max-md:hidden" aria-keyshortcuts="[" />} />
         <TooltipContent>
           {t("nav.toggleSidebar")} <kbd className="ms-1 rounded border px-1">[</kbd>
         </TooltipContent>

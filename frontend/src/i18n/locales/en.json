@@ -1136,7 +1136,8 @@
     },
     "voice": {
       "title": "Voice mode",
-      "body": "Press these keys on any screen and speak: the assistant listens and answers aloud. Press them again, or Esc, to stop. On the {{newPatient}} form they start the patient's spoken questions instead."
+      "body": "Press these keys on any screen and speak: the assistant listens and answers aloud. Press them again, or Esc, to stop. On the {{newPatient}} form they start the patient's spoken questions instead.",
+      "bodyTouch": "Tap the button in the middle and speak: the assistant listens and answers aloud. Tap it again to stop. On the {{newPatient}} form it starts the patient's spoken questions instead."
     },
     "conversations": {
       "title": "Conversations",
@@ -1153,5 +1154,19 @@
     "done": "Done",
     "progress": "{{current}} of {{total}}",
     "replay": "Take the tour"
+  },
+  "tabBar": {
+    "label": "Sections",
+    "patients": "Patients",
+    "interpreter": "Interpreter",
+    "consultations": "Consults",
+    "conversations": "Chats",
+    "assistant": "Assistant",
+    "account": "Account",
+    "voice": "Voice",
+    "stop": "Stop",
+    "voiceStart": "Start voice mode",
+    "voiceStop": "Stop voice mode",
+    "voiceBlocked": "The interpreter is using the microphone"
   }
 }
