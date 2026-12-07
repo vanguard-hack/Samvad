@@ -214,9 +214,9 @@ export function MobilePatientList({
         onClick={onAdd}
         aria-label={t("patients.add")}
         title={t("patients.add")}
-        className="absolute end-4 bottom-4 z-10 grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background outline-none transition-transform focus-visible:ring-ring active:scale-95"
+        className="absolute end-4 bottom-4 z-10 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background outline-none transition-transform focus-visible:ring-ring active:scale-95"
       >
-        <Plus className="size-7" aria-hidden="true" />
+        <Plus className="size-6" aria-hidden="true" />
       </button>
 
       <BottomSheet

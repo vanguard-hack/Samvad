@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { LogoMark } from "@/components/brand/logo"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   listMessages,
@@ -149,19 +148,9 @@ export function ConversationsPage() {
               >
                 <span className="flex w-full items-center gap-1.5">
                   <span className="line-clamp-1 text-xs font-medium max-md:text-[17px] max-md:font-semibold">{s.title || t("conversations.untitled")}</span>
-                  {s.kind === "intake" && (
-                    <Badge variant="secondary" className="h-4 shrink-0 px-1 text-[10px]">
-                      {t("conversations.intake")}
-                    </Badge>
-                  )}
                 </span>
                 <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground max-md:text-sm">
                   {when(s.started_at)} · {t("conversations.messages", { count: s.message_count })}
-                  {!s.ended_at && (
-                    <Badge variant="outline" className="h-4 border-primary/40 px-1 text-[10px] text-primary">
-                      {t("conversations.live")}
-                    </Badge>
-                  )}
                 </span>
               </button>
             ))}
@@ -191,11 +180,6 @@ export function ConversationsPage() {
                 <div className="min-w-0 flex-1 max-md:pt-1">
                 <p className="flex items-center gap-2 text-sm font-medium max-md:text-xl max-md:font-semibold">
                   <span className="line-clamp-1">{current.title || t("conversations.untitled")}</span>
-                  {current.kind === "intake" && (
-                    <Badge variant="secondary" className="h-4 px-1 text-[10px]">
-                      {t("conversations.intake")}
-                    </Badge>
-                  )}
                   {current.kind === "intake" && current.patient_id && (
                     <Button variant="link" size="xs" className="ms-auto h-auto p-0" render={<Link to={`/patients/${current.patient_id}`} />}>
                       {t("conversations.openPatient")}
@@ -204,7 +188,7 @@ export function ConversationsPage() {
                 </p>
                 <p className="text-[11px] text-muted-foreground max-md:text-sm">
                   {when(current.started_at)}
-                  {current.ended_at ? ` – ${time(current.ended_at)}` : ` · ${t("conversations.live")}`}
+                  {current.ended_at ? ` – ${time(current.ended_at)}` : ""}
                 </p>
                 </div>
               </header>
