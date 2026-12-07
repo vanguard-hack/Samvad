@@ -777,7 +777,18 @@
     "intake": "Patient intake",
     "patient": "Patient",
     "openPatient": "Open patient",
-    "backToList": "All conversations"
+    "backToList": "All conversations",
+    "options": "Options for “{{title}}”",
+    "exportPdf": "Export as PDF",
+    "exporting": "Preparing the PDF…",
+    "exported": "PDF downloaded",
+    "exportError": "Couldn't export the PDF: {{message}}",
+    "delete": "Delete",
+    "deleteTitle": "Delete this conversation?",
+    "deleteBody": "“{{title}}” and all its messages will be permanently deleted. This can't be undone.",
+    "deleteAction": "Delete",
+    "deleted": "Conversation deleted",
+    "deleteError": "Couldn't delete the conversation: {{message}}"
   },
   "voiceOrb": {
     "state": {

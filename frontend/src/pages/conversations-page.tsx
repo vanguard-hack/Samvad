@@ -1,11 +1,17 @@
-import { ChevronLeft, MessagesSquare, UserRound } from "lucide-react"
+import { ChevronLeft, EllipsisVertical, ExternalLink, FileDown, MessagesSquare, Trash2, UserRound } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 
 import { LogoMark } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/lib/toast"
 import {
+  deleteSession,
+  downloadConversationPdf,
   listMessages,
   listSessions,
   LOG_EVENT,
@@ -42,6 +48,36 @@ export function ConversationsPage() {
   const [error, setError] = useState(false)
   const bottom = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
+  const [toDelete, setToDelete] = useState<AssistantSession | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  // Export: built by the backend and downloaded; shown as a toast while it runs.
+  const exportPdf = async (s: AssistantSession) => {
+    const id = toast.loading(t("conversations.exporting"))
+    try {
+      await downloadConversationPdf(s.id)
+      toast.update(id, { status: "success", title: t("conversations.exported"), duration: 4000 })
+    } catch (err) {
+      toast.update(id, { status: "error", title: t("conversations.exportError", { message: (err as Error).message }), duration: 7000 })
+    }
+  }
+
+  const confirmDelete = async () => {
+    if (!toDelete) return
+    setDeleting(true)
+    try {
+      await deleteSession(toDelete.id)
+      const gone = toDelete.id
+      setSessions((list) => list.filter((x) => x.id !== gone))
+      if (selected === gone) setSelected(null)
+      setToDelete(null)
+      toast.success(t("conversations.deleted"))
+    } catch (err) {
+      toast.error(t("conversations.deleteError", { message: (err as Error).message }))
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   const loadSessions = useCallback(async () => {
     try {
@@ -136,13 +172,14 @@ export function ConversationsPage() {
             className="flex min-h-0 flex-col overflow-y-auto rounded-lg border bg-background p-1 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0"
           >
             {sessions.map((s) => (
+              // Each row: the conversation, and a ⋮ menu (export as PDF, delete) at its end.
+              <div key={s.id} className="relative max-md:border-b">
               <button
-                key={s.id}
                 type="button"
                 onClick={() => setSelected(s.id)}
                 aria-current={s.id === selected ? "true" : undefined}
                 className={cn(
-                  "flex flex-col items-start gap-0.5 rounded-md px-2.5 py-2 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-md:gap-1 max-md:rounded-none max-md:border-b max-md:px-4 max-md:py-3.5",
+                  "flex w-full flex-col items-start gap-0.5 rounded-md py-2 ps-2.5 pe-9 text-start outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-md:gap-1 max-md:rounded-none max-md:py-3.5 max-md:ps-4 max-md:pe-12",
                   s.id === selected && !isMobile ? "bg-muted" : "hover:bg-muted/60 active:bg-muted/60",
                 )}
               >
@@ -153,6 +190,34 @@ export function ConversationsPage() {
                   {when(s.started_at)} · {t("conversations.messages", { count: s.message_count })}
                 </span>
               </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground max-md:end-2 max-md:size-10 max-md:[&_svg:not([class*='size-'])]:size-5"
+                    />
+                  }
+                  aria-label={t("conversations.options", { title: s.title || t("conversations.untitled") })}
+                >
+                  <EllipsisVertical />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem onClick={() => void exportPdf(s)} className="max-md:py-2 max-md:text-base">
+                    <FileDown />
+                    {t("conversations.exportPdf")}
+                  </DropdownMenuItem>
+                  {/* A patient intake is part of the patient's record: it goes only with the patient. */}
+                  {s.kind !== "intake" && (
+                    <DropdownMenuItem variant="destructive" onClick={() => setToDelete(s)} className="max-md:py-2 max-md:text-base">
+                      <Trash2 />
+                      {t("conversations.delete")}
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              </div>
             ))}
           </nav>
           )}
@@ -181,8 +246,16 @@ export function ConversationsPage() {
                 <p className="flex items-center gap-2 text-sm font-medium max-md:text-xl max-md:font-semibold">
                   <span className="line-clamp-1">{current.title || t("conversations.untitled")}</span>
                   {current.kind === "intake" && current.patient_id && (
-                    <Button variant="link" size="xs" className="ms-auto h-auto p-0" render={<Link to={`/patients/${current.patient_id}`} />}>
-                      {t("conversations.openPatient")}
+                    // Phones: just the external-link icon (the name stays for screen readers).
+                    <Button
+                      variant="link"
+                      size="xs"
+                      className="ms-auto h-auto shrink-0 p-0 max-md:size-9 max-md:justify-center max-md:text-foreground max-md:[&_svg]:size-5"
+                      title={t("conversations.openPatient")}
+                      render={<Link to={`/patients/${current.patient_id}`} />}
+                    >
+                      <ExternalLink className="md:hidden" aria-hidden="true" />
+                      <span className="max-md:sr-only">{t("conversations.openPatient")}</span>
                     </Button>
                   )}
                 </p>
@@ -239,6 +312,24 @@ export function ConversationsPage() {
           )}
         </div>
       )}
+
+      <Dialog open={toDelete !== null} onOpenChange={(open) => !open && !deleting && setToDelete(null)}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t("conversations.deleteTitle")}</DialogTitle>
+            <DialogDescription>{t("conversations.deleteBody", { title: toDelete?.title || t("conversations.untitled") })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={deleting} onClick={() => setToDelete(null)}>
+              {t("common.cancel")}
+            </Button>
+            <Button variant="destructive" disabled={deleting} onClick={() => void confirmDelete()} autoFocus>
+              {deleting ? <Spinner size={null} className="text-current" /> : <Trash2 />}
+              {t("conversations.deleteAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

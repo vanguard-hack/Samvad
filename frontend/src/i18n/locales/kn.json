@@ -772,7 +772,18 @@
     "intake": "ರೋಗಿ ನೋಂದಣಿ",
     "patient": "ರೋಗಿ",
     "openPatient": "ರೋಗಿಯನ್ನು ತೆರೆಯಿರಿ",
-    "backToList": "ಎಲ್ಲಾ ಸಂಭಾಷಣೆಗಳು"
+    "backToList": "ಎಲ್ಲಾ ಸಂಭಾಷಣೆಗಳು",
+    "options": "“{{title}}” ಆಯ್ಕೆಗಳು",
+    "exportPdf": "PDF ಆಗಿ ರಫ್ತು ಮಾಡಿ",
+    "exporting": "PDF ಸಿದ್ಧವಾಗುತ್ತಿದೆ…",
+    "exported": "PDF ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ",
+    "exportError": "PDF ರಫ್ತು ಮಾಡಲಾಗಲಿಲ್ಲ: {{message}}",
+    "delete": "ಅಳಿಸಿ",
+    "deleteTitle": "ಈ ಸಂಭಾಷಣೆಯನ್ನು ಅಳಿಸುವುದೇ?",
+    "deleteBody": "“{{title}}” ಮತ್ತು ಅದರ ಎಲ್ಲಾ ಸಂದೇಶಗಳನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲಾಗುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+    "deleteAction": "ಅಳಿಸಿ",
+    "deleted": "ಸಂಭಾಷಣೆ ಅಳಿಸಲಾಗಿದೆ",
+    "deleteError": "ಸಂಭಾಷಣೆಯನ್ನು ಅಳಿಸಲಾಗಲಿಲ್ಲ: {{message}}"
   },
   "voiceOrb": {
     "state": {

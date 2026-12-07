@@ -1,3 +1,4 @@
+import { api } from "@/lib/api"
 import { supabase } from "@/lib/supabase"
 
 /**
@@ -63,6 +64,30 @@ export async function listMessages(sessionId: string): Promise<AssistantMessage[
     .order("id")
   if (error) throw error
   return data as AssistantMessage[]
+}
+
+/**
+ * Deletes a voice-assistant conversation and (by cascade) its messages. Patient intake
+ * conversations belong to the patient's record and are not deleted here.
+ */
+export async function deleteSession(id: string): Promise<void> {
+  const { data, error } = await db().from("assistant_sessions").delete().eq("id", id).eq("kind", "assistant").select("id")
+  if (error) throw error
+  if (!data?.length) throw new Error("Conversation not found")
+}
+
+/** Downloads the conversation as a PDF transcript (built by the backend, every script shaped). */
+export async function downloadConversationPdf(id: string): Promise<void> {
+  const res = await api(`/conversations/${encodeURIComponent(id)}/pdf`)
+  const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "samvad-conversation.pdf"
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement("a")
+  a.href = url
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
 /**
