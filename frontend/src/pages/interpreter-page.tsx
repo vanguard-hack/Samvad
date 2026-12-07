@@ -191,7 +191,7 @@ export function InterpreterPage() {
         )}
       </header>
 
-      <section aria-label={t("interpreter.emptyTitle")} className="flex min-h-0 flex-1 flex-col rounded-lg border bg-background">
+      <section aria-label={t("interpreter.emptyTitle")} className="flex min-h-0 flex-1 flex-col">
         <InterpreterChat
           turns={interp.turns}
           speakingId={interp.speakingId}
