@@ -92,7 +92,8 @@ export function EventCalendar({ appointments, onOpen, focus = null, onMonthShown
   const handlers = { onOpen, onDay: goDay, onSlot: onBook }
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card">
+    // Edge to edge on the page: no card around it.
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-e lg:flex">
         <div className="border-b p-3">
           <MiniCalendar

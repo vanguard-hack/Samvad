@@ -53,10 +53,10 @@ export function ConsultationsPage() {
   }, [location, navigate])
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 p-3 sm:p-4">
+    <div className="flex h-full min-h-0 flex-col">
       <h1 className="sr-only">{t("consultations.title")}</h1>
       {error && (
-        <div role="alert" className="flex items-center gap-2 rounded-sm border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
+        <div role="alert" className="m-3 flex items-center gap-2 rounded-sm border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
           <span className="min-w-0 flex-1">
             {t("consultations.calendar.loadError", { message: error })}
           </span>
@@ -67,7 +67,9 @@ export function ConsultationsPage() {
         </div>
       )}
       {loading && (
-        <SkeletonBar />
+        <div className="px-3 pt-3">
+          <SkeletonBar />
+        </div>
       )}
       <div className="flex min-h-0 flex-1 flex-col">
         <EventCalendar
