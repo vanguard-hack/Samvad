@@ -15,6 +15,7 @@ import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
 import { demoKeepFor, IDLE_MINUTES, saveDemoKeep, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { cn } from "@/lib/utils"
 import { getLanguage } from "@/i18n/languages"
 import { toast } from "@/lib/toast"
 import { MicControl } from "@/features/speech/mic-control"
@@ -177,9 +178,16 @@ export function InterpreterPage() {
         </div>
         {same && <p className="pb-1.5 text-xs text-caution">{t("interpreter.sameLanguage")}</p>}
         {!interp.active && interp.turns.length > 0 && (
-          <Button variant="ghost" size="xs" className="ms-auto mb-1 text-muted-foreground" onClick={interp.clear}>
+          <Button
+            variant="ghost"
+            size="xs"
+            className="ms-auto mb-1 text-muted-foreground max-md:size-8 max-md:px-0 max-md:[&_svg:not([class*='size-'])]:size-4"
+            onClick={interp.clear}
+            title={t("interpreter.clear")}
+          >
             <Trash2 />
-            {t("interpreter.clear")}
+            {/* Phones: just the bin. */}
+            <span className="max-md:sr-only">{t("interpreter.clear")}</span>
           </Button>
         )}
         {notes.length > 0 && (
@@ -206,13 +214,14 @@ export function InterpreterPage() {
           {/* Recording indicator: orb-ui bars, live while the session runs. */}
           {interp.active && <LiveBars level={interp.level} state={orbState} label={statusText} />}
           <div className="flex min-w-0 flex-col">
-            {/* Nothing to say while idle; the round button speaks for itself. */}
+            {/* Nothing to say while idle; the round button speaks for itself. Phones show no
+                status or hint (still announced to screen readers), except when something went wrong. */}
             {(interp.phase !== "idle" || interp.pausedIdle) && (
-              <p role="status" aria-live="polite" className="text-sm font-medium">
+              <p role="status" aria-live="polite" className={cn("text-sm font-medium", isMobile && interp.phase !== "error" && "sr-only")}>
                 {statusText}
               </p>
             )}
-            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+            {hint && (!isMobile || interp.phase === "error") && <p className="text-xs text-muted-foreground">{hint}</p>}
           </div>
         </div>
         {isMobile ? (
