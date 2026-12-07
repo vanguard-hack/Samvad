@@ -43,25 +43,25 @@ def test_any_pair_is_translated(monkeypatch):
     signed_in()
     calls = []
 
-    async def fake_claude(text, source, target, speaker, voiced=True):
-        calls.append((source, target, voiced))
-        return f"[{target}]", f"[{target}]"
+    async def fake_claude(text, source, target, speaker):
+        calls.append((source, target))
+        return f"[{target}]"
 
     monkeypatch.setattr(interpreter_service, "_claude", fake_claude)
-    for source, target in [("ta", "ml"), ("ml", "kn"), ("en", "ur"), ("kn", "bho"), ("bho", "kn"), ("or", "sat")]:
+    pairs = [("ta", "ml"), ("ml", "kn"), ("en", "ur"), ("kn", "bho"), ("bho", "kn"), ("or", "sat")]
+    for source, target in pairs:
         r = client.post("/api/interpreter/translate", json={**BODY, "source": source, "target": target})
         assert r.status_code == 200 and r.json()["text"] == f"[{target}]"
-    # Only listeners with a Sarvam voice get a spoken form.
-    assert calls == [("ta", "ml", True), ("ml", "kn", True), ("en", "ur", False), ("kn", "bho", False), ("bho", "kn", True), ("or", "sat", False)]
+    assert calls == pairs
 
 
 def test_claude_translates_first(monkeypatch):
     signed_in()
     seen = {}
 
-    async def fake_claude(text, source, target, speaker, voiced=True):
+    async def fake_claude(text, source, target, speaker):
         seen.update(text=text, source=source, target=target, speaker=speaker)
-        return "Dolo 650 ತೆಗೆದುಕೊಳ್ಳಿ.", "Dolo ಆರು ನೂರ ಐವತ್ತು ತೆಗೆದುಕೊಳ್ಳಿ."
+        return "Dolo 650 ತೆಗೆದುಕೊಳ್ಳಿ."
 
     async def no_sarvam(**_):
         raise AssertionError("Sarvam must not be called when Claude answers")
@@ -70,8 +70,8 @@ def test_claude_translates_first(monkeypatch):
     monkeypatch.setattr(speech_service, "translate", no_sarvam)
     r = client.post("/api/interpreter/translate", json=BODY)
     assert r.status_code == 200
-    # Shown with digits, spoken with the number in words (Sarvam's voice misreads some digits).
-    assert r.json() == {"text": "Dolo 650 ತೆಗೆದುಕೊಳ್ಳಿ.", "spoken": "Dolo ಆರು ನೂರ ಐವತ್ತು ತೆಗೆದುಕೊಳ್ಳಿ.", "engine": "claude"}
+    # Numbers stay as English digits, shown and spoken alike (Sarvam's TTS reads the digits).
+    assert r.json() == {"text": "Dolo 650 ತೆಗೆದುಕೊಳ್ಳಿ.", "spoken": "Dolo 650 ತೆಗೆದುಕೊಳ್ಳಿ.", "engine": "claude"}
     assert seen == {"text": BODY["text"], "source": "ta", "target": "kn", "speaker": "doctor"}
 
 
@@ -125,14 +125,15 @@ def test_request_names_languages_scripts_and_fences_the_utterance():
     assert "Translate into Tamil, in Tamil script, for the doctor." in text
     assert "no voice" not in text
     assert text.count("</data>") == 1  # the utterance can't close the fence early
-    shown = interpreter_service._request("Take rest.", "en", "ur", "doctor", voiced=False)
+    shown = interpreter_service._request("Take rest.", "en", "ur", "doctor")
     assert "Translate into Urdu, in Perso-Arabic (Nastaliq) script, for the patient." in shown
-    assert "There is no voice for Urdu: the translation is only shown on screen, so leave out spoken." in shown
-    assert "<guardrails>" in system_prompt(UseCase.INTERPRETER)
+    prompt = system_prompt(UseCase.INTERPRETER)
+    assert "<guardrails>" in prompt and "TEXT TO TRANSLATE" in prompt
+    assert list(interpreter_service.SAY_TOOL["input_schema"]["properties"]) == ["translation"]  # no number-words copy
 
 
 def test_claude_answer_parsing(monkeypatch):
-    """The forced `say` call: spoken falls back to the translation; a cut-off answer is never used."""
+    """The forced `say` call gives the translation; a cut-off or empty answer is never used."""
     from app.core import bedrock as bedrock_module
 
     answers = []
@@ -152,15 +153,15 @@ def test_claude_answer_parsing(monkeypatch):
     call = lambda data: NS(type="tool_use", input=data)  # noqa: E731
     answers[:] = [
         NS(stop_reason="tool_use", content=[call({"translation": "ಸರಿ"})]),
-        NS(stop_reason="tool_use", content=[call({"translation": "3 ದಿನ", "spoken": "ಮೂರು ದಿನ"})]),
+        NS(stop_reason="tool_use", content=[call({"translation": " 3 ದಿನ "})]),
         NS(stop_reason="max_tokens", content=[call({"translation": "ಅರ್ಧ"})]),
-        NS(stop_reason="tool_use", content=[call({"translation": "3 دن", "spoken": "تین دن"})]),
+        NS(stop_reason="tool_use", content=[call({"translation": ""})]),
     ]
-    run = lambda voiced=True: asyncio.run(interpreter_service._claude("x", "ta", "kn", "doctor", voiced))  # noqa: E731
-    assert run() == ("ಸರಿ", "ಸರಿ")
-    assert run() == ("3 ದಿನ", "ಮೂರು ದಿನ")
-    assert run() is None
-    assert run(voiced=False) == ("3 دن", "3 دن")  # shown only: no separate spoken form
+    run = lambda: asyncio.run(interpreter_service._claude("x", "ta", "kn", "doctor"))  # noqa: E731
+    assert run() == "ಸರಿ"
+    assert run() == "3 ದಿನ"
+    assert run() is None  # cut off
+    assert run() is None  # empty
 
 
 def test_tts_preprocess_flag_reaches_sarvam(monkeypatch):
@@ -185,7 +186,7 @@ def test_detect_moves_a_mislabelled_turn_to_the_other_person(monkeypatch):
 
     async def fake_detect(text, heard, other, speaker):
         seen.update(text=text, heard=heard, other=other, speaker=speaker)
-        return "hi", "Is anyone there?", "Is anyone there?"
+        return "hi", "Is anyone there?"
 
     async def no_plain(*_, **__):
         raise AssertionError("detect uses the detecting call")
@@ -219,10 +220,7 @@ def test_detect_request_and_tool_name_both_languages():
     assert "The doctor speaks English; the patient speaks Hindi." in text
     assert "decide which of the two languages" in text
     assert "English in Latin script, Hindi in Devanagari script." in text
-    assert "no voice" not in text
     assert text.count("</data>") == 1
-    shown = interpreter_service._detect_request("Take rest.", "en", "ur", "doctor")
-    assert "There is no voice for Urdu: if you translate into it" in shown
     tool = interpreter_service._detect_tool("en", "hi")
     assert tool["name"] == "say" and tool["input_schema"]["properties"]["language"]["enum"] == ["en", "hi"]
     assert tool["input_schema"]["required"] == ["language", "translation"]
@@ -230,7 +228,7 @@ def test_detect_request_and_tool_name_both_languages():
 
 
 def test_detect_answer_parsing(monkeypatch):
-    """The target follows the language Claude found: its voice decides whether there is a spoken form."""
+    """Claude names one of the two languages and gives the translation into the other."""
     from app.core import bedrock as bedrock_module
 
     answers = []
@@ -250,14 +248,14 @@ def test_detect_answer_parsing(monkeypatch):
     call = lambda data: NS(type="tool_use", input=data)  # noqa: E731
     answers[:] = [
         NS(stop_reason="tool_use", content=[call({"language": "hi", "translation": "Is anyone there?"})]),
-        NS(stop_reason="tool_use", content=[call({"language": "en", "translation": "3 दिन", "spoken": "तीन दिन"})]),
+        NS(stop_reason="tool_use", content=[call({"language": "en", "translation": "3 दिन"})]),
         NS(stop_reason="tool_use", content=[call({"language": "ta", "translation": "x"})]),
-        NS(stop_reason="tool_use", content=[call({"language": "ur", "translation": "3 days", "spoken": "three days"})]),
+        NS(stop_reason="tool_use", content=[call({"language": "ur", "translation": "3 days"})]),
         NS(stop_reason="max_tokens", content=[call({"language": "hi", "translation": "half"})]),
     ]
     run = lambda heard="en", other="hi": asyncio.run(interpreter_service._claude_detect("x", heard, other, "doctor"))  # noqa: E731
-    assert run() == ("hi", "Is anyone there?", "Is anyone there?")
-    assert run() == ("en", "3 दिन", "तीन दिन")
-    assert run() == ("en", "x", "x")  # not one of the two: kept as heard
-    assert run("en", "ur") == ("ur", "3 days", "three days")  # into English, which has a voice
+    assert run() == ("hi", "Is anyone there?")
+    assert run() == ("en", "3 दिन")
+    assert run() == ("en", "x")  # not one of the two: kept as heard
+    assert run("en", "ur") == ("ur", "3 days")
     assert run() is None
