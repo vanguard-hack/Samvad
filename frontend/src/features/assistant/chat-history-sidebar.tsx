@@ -191,7 +191,7 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
               onClick={onClose}
               className="absolute end-2 top-1 flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
-              <X className="size-[18px]" />
+              <PanelLeftClose className="size-[18px] rtl:-scale-x-100" />
             </button>
           ) : (
             onCollapsedChange && (

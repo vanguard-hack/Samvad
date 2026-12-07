@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react"
-import { History, SquarePen } from "lucide-react"
+import { PanelLeft, PanelLeftOpen, SquarePen } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
@@ -183,20 +183,22 @@ export function SamvadAssistantPage() {
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
         {/* Phones: no title (the top bar names the page), just a history icon on the left and a new chat icon on the right. */}
         <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2 max-md:px-2 max-md:pt-2 max-md:pb-0">
+          {/* The panel icon "opens" (arrow out) on hover or press. */}
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden [&_svg:not([class*='size-'])]:size-5"
+            className="group/history md:hidden [&_svg:not([class*='size-'])]:size-5"
             onClick={() => setHistoryOpen(true)}
             aria-label={t("assistant.history.title")}
             title={t("assistant.history.title")}
           >
-            <History />
+            <PanelLeft className="rtl:-scale-x-100 group-hover/history:hidden group-active/history:hidden" />
+            <PanelLeftOpen className="hidden rtl:-scale-x-100 group-hover/history:block group-active/history:block" />
           </Button>
           <h1 className="text-base font-semibold max-md:sr-only">{t("assistant.title")}</h1>
           <div className="flex items-center gap-1.5">
             <Button variant="outline" size="xs" className="max-md:hidden lg:hidden" onClick={() => setHistoryOpen(true)}>
-              <History />
+              <PanelLeft className="rtl:-scale-x-100" />
               {t("assistant.history.title")}
             </Button>
             <Button
