@@ -1062,6 +1062,12 @@
       "noisy": "Noisy room"
     },
     "reset": "Reset to defaults",
+    "resetConfirm": {
+      "title": "Reset all settings?",
+      "body": "Your voice, speed, volume, pause, microphone and interpreter language settings go back to their defaults.",
+      "cancel": "Cancel",
+      "confirm": "Reset"
+    },
     "shortcutSection": "Keyboard",
     "shortcutSectionHint": "Shortcuts that work anywhere in Samvad.",
     "shortcut": "Voice assistant shortcut",

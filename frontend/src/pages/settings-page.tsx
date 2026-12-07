@@ -3,6 +3,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { LanguageSelect } from "@/features/interpreter/language-select"
@@ -25,9 +26,15 @@ import { ShortcutRecorder } from "@/features/settings/shortcut-recorder"
 import { AudioInputSelect } from "@/features/speech/audio-input-menu"
 import { useAuth } from "@/auth/auth-provider"
 import { APP_LANGUAGES, preferredLanguage, savePreferredLanguage } from "@/features/settings/app-language"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { toast } from "@/lib/toast"
+import { cn } from "@/lib/utils"
 
 type Option = { value: string; label: string }
+
+/** Phones: every dropdown narrower, taller and in larger type, easy to read and tap. */
+const PHONE_CONTROL =
+  "max-md:w-48 max-md:h-11 max-md:data-[size=sm]:h-11 max-md:rounded-lg max-md:data-[size=sm]:rounded-lg max-md:text-base"
 
 /** "" (no preference) can't be a Select value, so the list uses this key for it. */
 const NO_PREFERENCE = "none"
@@ -81,7 +88,7 @@ function Choice({
 }) {
   return (
     <Select value={value} onValueChange={(v) => v && onChange(v as string)} items={options}>
-      <SelectTrigger id={id} size="sm" className="w-52 data-[size=sm]:rounded-[5px]">
+      <SelectTrigger id={id} size="sm" className={cn("w-52 data-[size=sm]:rounded-[5px]", PHONE_CONTROL)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent className="max-h-72">
@@ -158,6 +165,10 @@ export function SettingsPage() {
   const { t, i18n } = useTranslation()
   const settings = useSpeechSettings()
   const update = (patch: Partial<SpeechSettings>) => setSpeechSettings(patch)
+  const isMobile = useIsMobile()
+  // Phones ask before putting every setting back to its default.
+  const [confirmReset, setConfirmReset] = useState(false)
+  const reset = () => update(DEFAULT_SPEECH_SETTINGS)
 
   const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[]
   const speeds = keys(SPEEDS).map((k) => ({ value: k, label: t(`settings.speeds.${k}`) }))
@@ -184,7 +195,7 @@ export function SettingsPage() {
           size="xs"
           className="text-muted-foreground max-md:size-10 max-md:rounded-full max-md:px-0 max-md:[&_svg:not([class*='size-'])]:size-5"
           disabled={isDefault}
-          onClick={() => update(DEFAULT_SPEECH_SETTINGS)}
+          onClick={() => (isMobile ? setConfirmReset(true) : reset())}
           title={t("settings.reset")}
         >
           <RotateCcw />
@@ -200,7 +211,12 @@ export function SettingsPage() {
 
       <Section legend={t("settings.interpreterSection")} hint={t("settings.interpreterSectionHint")}>
         <Setting id="settings-doctor-language" label={t("settings.doctorLanguage")} hint={t("settings.doctorLanguageHint")}>
-          <LanguageSelect id="settings-doctor-language" value={doctorLanguage} onChange={(code) => code && update({ doctorLanguage: code })} />
+          <LanguageSelect
+            id="settings-doctor-language"
+            value={doctorLanguage}
+            onChange={(code) => code && update({ doctorLanguage: code })}
+            className={PHONE_CONTROL}
+          />
         </Setting>
         <Setting id="settings-pause" label={t("settings.pause")} hint={t("settings.pauseHint")}>
           <Choice id="settings-pause" value={settings.pause} options={pauses} onChange={(v) => update({ pause: v as SpeechSettings["pause"] })} />
@@ -211,7 +227,7 @@ export function SettingsPage() {
       <Section legend={t("settings.voiceSection")} hint={t("settings.voiceSectionHint")}>
         <Setting id="settings-voice" label={t("settings.voice")} hint={t("settings.voiceHint")}>
           {/* ElevenLabs-style picker: search, preview each voice from its orb, pick. */}
-          <VoicePicker id="settings-voice" value={settings.voice} onValueChange={(voice) => update({ voice })} className="w-60" />
+          <VoicePicker id="settings-voice" value={settings.voice} onValueChange={(voice) => update({ voice })} className={cn("w-60", PHONE_CONTROL)} />
         </Setting>
         <Setting id="settings-speed" label={t("settings.speed")} hint={t("settings.speedHint")}>
           <Choice id="settings-speed" value={settings.speed} options={speeds} onChange={(v) => update({ speed: v as SpeechSettings["speed"] })} />
@@ -223,18 +239,45 @@ export function SettingsPage() {
 
       <Section legend={t("settings.micSection")} hint={t("settings.micSectionHint")}>
         <Setting id="settings-input" label={t("settings.input")} hint={t("audioInput.interpreterOnly")}>
-          <AudioInputSelect id="settings-input" />
+          <AudioInputSelect id="settings-input" className={PHONE_CONTROL} />
         </Setting>
         <Setting id="settings-noise" label={t("settings.noise")} hint={t("settings.noiseHint")}>
           <Choice id="settings-noise" value={settings.noise} options={noises} onChange={(v) => update({ noise: v as SpeechSettings["noise"] })} />
         </Setting>
       </Section>
 
-      <Section legend={t("settings.shortcutSection")} hint={t("settings.shortcutSectionHint")}>
-        <Setting id="settings-shortcut" label={t("settings.shortcut")} hint={t("settings.shortcutHint")}>
-          <ShortcutRecorder id="settings-shortcut" value={settings.voiceShortcut} onChange={(voiceShortcut) => update({ voiceShortcut })} />
-        </Setting>
-      </Section>
+      {/* Phones have no keyboard, so no shortcut section. */}
+      {!isMobile && (
+        <Section legend={t("settings.shortcutSection")} hint={t("settings.shortcutSectionHint")}>
+          <Setting id="settings-shortcut" label={t("settings.shortcut")} hint={t("settings.shortcutHint")}>
+            <ShortcutRecorder id="settings-shortcut" value={settings.voiceShortcut} onChange={(voiceShortcut) => update({ voiceShortcut })} />
+          </Setting>
+        </Section>
+      )}
+
+      <Dialog open={confirmReset} onOpenChange={setConfirmReset}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t("settings.resetConfirm.title")}</DialogTitle>
+            <DialogDescription>{t("settings.resetConfirm.body")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" className="h-11 text-base" onClick={() => setConfirmReset(false)}>
+              {t("settings.resetConfirm.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              className="h-11 text-base"
+              onClick={() => {
+                reset()
+                setConfirmReset(false)
+              }}
+            >
+              {t("settings.resetConfirm.confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }
