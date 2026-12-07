@@ -19,8 +19,7 @@ and "translate" it into Hindi for the patient. The answer then names the languag
 can show the turn under the right person.
 """
 
-import copy
-
+import json
 import logging
 from typing import Literal
 
@@ -39,47 +38,14 @@ Speaker = Literal["doctor", "patient"]
 # A voice turn: answer quickly or fall back, never keep both people waiting.
 CLAUDE_TIMEOUT_S = 15.0
 
-SAY_TOOL = {
-    "name": "say",
-    "description": "Give the translation, which is shown on screen and read aloud.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "translation": {"type": "string", "description": "The translation, every number as English digits 0-9."},
-        },
-        "required": ["translation"],
-        "additionalProperties": False,
-    },
-}
-
-
 def _request(text: str, source: str, target: str, speaker: Speaker) -> str:
     listener = "patient" if speaker == "doctor" else "doctor"
     return (
         f"Speaker: the {speaker}, speaking {languages.NAMES[source]}.\n"
         f"Translate into {languages.NAMES[target]}, in {languages.SCRIPTS[target]} script, for the {listener}.\n"
+        'Reply with only: {"translation": "..."}\n'
         f"{fence('utterance', text)}"
     )
-
-
-def _detect_tool(heard: str, other: str) -> dict:
-    """The say tool with the utterance's language, one of the two people's, decided first."""
-    tool = copy.deepcopy(SAY_TOOL)
-    tool["input_schema"]["properties"] = {
-        "language": {
-            "type": "string",
-            "enum": [heard, other],
-            "description": (
-                f"The language the utterance is in: {heard} = {languages.NAMES[heard]}, {other} = {languages.NAMES[other]}. "
-                "Judge it by its words, not its letters: speech recognition often writes Hindi and other Indian "
-                "languages in Latin letters ('Koi hai?', 'mujhe bukhar hai' are Hindi). English words mixed into a "
-                "sentence (BP, sugar, scan, medicine names) don't change its language."
-            ),
-        },
-        **SAY_TOOL["input_schema"]["properties"],
-    }
-    tool["input_schema"]["required"] = ["language", "translation"]
-    return tool
 
 
 def _detect_request(text: str, heard: str, other: str, speaker: Speaker) -> str:
@@ -88,15 +54,31 @@ def _detect_request(text: str, heard: str, other: str, speaker: Speaker) -> str:
         f"The {speaker} speaks {languages.NAMES[heard]}; the {listener} speaks {languages.NAMES[other]}.\n"
         f"Speech recognition took this utterance to be {languages.NAMES[heard]}, said by the {speaker}, but it often "
         "mislabels the language and can write any language in Latin letters.\n"
-        "First decide which of the two languages the utterance is in, from its words. Then translate it into the other "
+        "First decide which of the two languages the utterance is in, from its words (English words mixed into a "
+        "sentence, such as BP, sugar or medicine names, don't change its language). Then translate it into the other "
         f"one, for the other person: {languages.NAMES[heard]} in {languages.SCRIPTS[heard]} script, "
         f"{languages.NAMES[other]} in {languages.SCRIPTS[other]} script.\n"
+        f'Reply with only: {{"language": "{heard}" or "{other}", "translation": "..."}} '
+        f"({heard} = {languages.NAMES[heard]}, {other} = {languages.NAMES[other]}: the language the utterance is in)\n"
         f"{fence('utterance', text)}"
     )
 
 
-async def _say(request: str, tool: dict) -> dict | None:
-    """The forced say call's input, or None if Claude is unavailable or was cut off."""
+def _parse(raw: str) -> dict | None:
+    """The reply's JSON object: the whole reply, or the first {...} in it (e.g. inside a code fence)."""
+    raw = raw.strip()
+    for candidate in (raw, raw[raw.find("{") : raw.rfind("}") + 1]):
+        try:
+            data = json.loads(candidate)
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            return data
+    return None
+
+
+async def _ask(request: str) -> dict | None:
+    """Claude's reply as a dict, or None if Claude is unavailable, was cut off or sent no JSON."""
     from anthropic import APIConnectionError, APIStatusError
 
     from app.core.bedrock import bedrock
@@ -106,18 +88,18 @@ async def _say(request: str, tool: dict) -> dict | None:
             model=get_settings().bedrock_model,
             max_tokens=3000,  # two Indic-script sentences; the input is at most 2000 characters
             system=system_prompt(UseCase.INTERPRETER),
-            tools=[tool],
-            tool_choice={"type": "tool", "name": "say"},
             messages=[{"role": "user", "content": request}],
         )
     except (APIStatusError, APIConnectionError, HTTPException) as exc:
         log.warning("Interpreter: Claude unavailable (%s)", type(exc).__name__)
         return None
-    call = next((b for b in r.content if b.type == "tool_use"), None)
-    if r.stop_reason != "tool_use" or call is None:  # cut off: never speak half a sentence
+    if r.stop_reason != "end_turn":  # cut off: never speak half a sentence
         log.warning("Interpreter: Claude stopped with %s", r.stop_reason)
         return None
-    return call.input
+    data = _parse("".join(b.text for b in r.content if b.type == "text"))
+    if data is None:
+        log.warning("Interpreter: Claude's reply was not JSON")  # never log the reply: it holds patient speech
+    return data
 
 
 def _translation(data: dict) -> str | None:
@@ -126,13 +108,13 @@ def _translation(data: dict) -> str | None:
 
 async def _claude(text: str, source: str, target: str, speaker: Speaker) -> str | None:
     """The translation from Claude, or None if Claude is unavailable or gave no usable answer."""
-    data = await _say(_request(text, source, target, speaker), SAY_TOOL)
+    data = await _ask(_request(text, source, target, speaker))
     return None if data is None else _translation(data)
 
 
 async def _claude_detect(text: str, heard: str, other: str, speaker: Speaker) -> tuple[str, str] | None:
     """(language, translation): Claude decides which of the two languages it is in."""
-    data = await _say(_detect_request(text, heard, other, speaker), _detect_tool(heard, other))
+    data = await _ask(_detect_request(text, heard, other, speaker))
     if data is None:
         return None
     language = data.get("language")

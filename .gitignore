@@ -52,3 +52,6 @@ Thumbs.db
 
 # Local team knowledge base for every code change (see chat-memory/README.md); never committed
 chat-memory/
+
+# Local model / latency experiments: scripts, raw results and test audio; never committed
+testing/

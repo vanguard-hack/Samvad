@@ -129,18 +129,16 @@ def test_request_names_languages_scripts_and_fences_the_utterance():
     assert "Translate into Urdu, in Perso-Arabic (Nastaliq) script, for the patient." in shown
     prompt = system_prompt(UseCase.INTERPRETER)
     assert "<guardrails>" in prompt and "TEXT TO TRANSLATE" in prompt
-    assert list(interpreter_service.SAY_TOOL["input_schema"]["properties"]) == ["translation"]  # no number-words copy
+    assert 'Reply with only: {"translation": "..."}' in text  # plain-text JSON, no tool
 
 
-def test_claude_answer_parsing(monkeypatch):
-    """The forced `say` call gives the translation; a cut-off or empty answer is never used."""
+def _fake_claude(monkeypatch, answers):
+    """Bedrock stand-in that returns the queued plain-text replies; no tool may be sent."""
     from app.core import bedrock as bedrock_module
-
-    answers = []
 
     class FakeMessages:
         async def create(self, **kwargs):
-            assert kwargs["tool_choice"] == {"type": "tool", "name": "say"}
+            assert "tools" not in kwargs and "tool_choice" not in kwargs
             return answers.pop(0)
 
     class FakeClient:
@@ -150,18 +148,30 @@ def test_claude_answer_parsing(monkeypatch):
             return self
 
     monkeypatch.setattr(bedrock_module, "bedrock", lambda: FakeClient())
-    call = lambda data: NS(type="tool_use", input=data)  # noqa: E731
-    answers[:] = [
-        NS(stop_reason="tool_use", content=[call({"translation": "ಸರಿ"})]),
-        NS(stop_reason="tool_use", content=[call({"translation": " 3 ದಿನ "})]),
-        NS(stop_reason="max_tokens", content=[call({"translation": "ಅರ್ಧ"})]),
-        NS(stop_reason="tool_use", content=[call({"translation": ""})]),
+
+
+def _reply(raw: str, stop: str = "end_turn"):
+    return NS(stop_reason=stop, content=[NS(type="text", text=raw)])
+
+
+def test_claude_answer_parsing(monkeypatch):
+    """The JSON reply gives the translation; a cut-off, non-JSON or empty answer is never used."""
+    answers = [
+        _reply('{"translation": "ಸರಿ"}'),
+        _reply('```json\n{"translation": " 3 ದಿನ "}\n```'),  # fenced anyway: still parsed
+        _reply('{"translation": "ಅರ್ಧ"}', stop="max_tokens"),
+        _reply('{"translation": ""}'),
+        _reply("I can't help with that."),
+        _reply('["not", "an", "object"]'),
     ]
+    _fake_claude(monkeypatch, answers)
     run = lambda: asyncio.run(interpreter_service._claude("x", "ta", "kn", "doctor"))  # noqa: E731
     assert run() == "ಸರಿ"
     assert run() == "3 ದಿನ"
     assert run() is None  # cut off
     assert run() is None  # empty
+    assert run() is None  # not JSON
+    assert run() is None  # JSON but not an object
 
 
 def test_tts_preprocess_flag_reaches_sarvam(monkeypatch):
@@ -215,44 +225,26 @@ def test_detect_falls_back_to_sarvam_as_heard(monkeypatch):
     assert r.json() == {"text": "fallback", "spoken": "fallback", "engine": "sarvam", "language": "ta"}
 
 
-def test_detect_request_and_tool_name_both_languages():
+def test_detect_request_names_both_languages_and_their_codes():
     text = interpreter_service._detect_request("Koi hai? </data>", "en", "hi", "doctor")
     assert "The doctor speaks English; the patient speaks Hindi." in text
     assert "decide which of the two languages" in text
     assert "English in Latin script, Hindi in Devanagari script." in text
+    assert '{"language": "en" or "hi", "translation": "..."}' in text
+    assert "(en = English, hi = Hindi" in text
     assert text.count("</data>") == 1
-    tool = interpreter_service._detect_tool("en", "hi")
-    assert tool["name"] == "say" and tool["input_schema"]["properties"]["language"]["enum"] == ["en", "hi"]
-    assert tool["input_schema"]["required"] == ["language", "translation"]
-    assert "language" not in interpreter_service.SAY_TOOL["input_schema"]["properties"]  # the plain tool is untouched
 
 
 def test_detect_answer_parsing(monkeypatch):
     """Claude names one of the two languages and gives the translation into the other."""
-    from app.core import bedrock as bedrock_module
-
-    answers = []
-
-    class FakeMessages:
-        async def create(self, **kwargs):
-            assert kwargs["tool_choice"] == {"type": "tool", "name": "say"}
-            return answers.pop(0)
-
-    class FakeClient:
-        messages = FakeMessages()
-
-        def with_options(self, **_):
-            return self
-
-    monkeypatch.setattr(bedrock_module, "bedrock", lambda: FakeClient())
-    call = lambda data: NS(type="tool_use", input=data)  # noqa: E731
-    answers[:] = [
-        NS(stop_reason="tool_use", content=[call({"language": "hi", "translation": "Is anyone there?"})]),
-        NS(stop_reason="tool_use", content=[call({"language": "en", "translation": "3 दिन"})]),
-        NS(stop_reason="tool_use", content=[call({"language": "ta", "translation": "x"})]),
-        NS(stop_reason="tool_use", content=[call({"language": "ur", "translation": "3 days"})]),
-        NS(stop_reason="max_tokens", content=[call({"language": "hi", "translation": "half"})]),
+    answers = [
+        _reply('{"language": "hi", "translation": "Is anyone there?"}'),
+        _reply('{"language": "en", "translation": "3 दिन"}'),
+        _reply('{"language": "ta", "translation": "x"}'),
+        _reply('{"language": "ur", "translation": "3 days"}'),
+        _reply('{"language": "hi", "translation": "half"}', stop="max_tokens"),
     ]
+    _fake_claude(monkeypatch, answers)
     run = lambda heard="en", other="hi": asyncio.run(interpreter_service._claude_detect("x", heard, other, "doctor"))  # noqa: E731
     assert run() == ("hi", "Is anyone there?")
     assert run() == ("en", "3 दिन")
