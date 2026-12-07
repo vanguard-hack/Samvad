@@ -188,14 +188,27 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
             </div>
           )}
           {onClose ? (
-            <button
-              type="button"
-              aria-label={t("assistant.history.hide")}
-              onClick={onClose}
-              className="absolute end-2 top-1 flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <PanelLeftClose className="size-[18px] rtl:-scale-x-100" />
-            </button>
+            // Phone panel: New chat sits up here beside the close button, not as a row below.
+            <div className="absolute end-2 top-1 flex items-center gap-1">
+              <button
+                type="button"
+                aria-label={t("assistant.newChat")}
+                title={t("assistant.newChat")}
+                onClick={onNewChat}
+                className="flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <SquarePen className="size-[18px]" />
+              </button>
+              <button
+                type="button"
+                aria-label={t("assistant.history.hide")}
+                title={t("assistant.history.hide")}
+                onClick={onClose}
+                className="flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <PanelLeftClose className="size-[18px] rtl:-scale-x-100" />
+              </button>
+            </div>
           ) : (
             onCollapsedChange && (
               <>
@@ -227,13 +240,15 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
         </div>
 
         {/* Collapsed, the rail keeps only the expand button (the page header has New chat then). */}
-        <div className="sidebar-copy">
-          <GlideGroup>
-            <RailButton icon={<SquarePen className="size-[18px]" />} label={t("assistant.newChat")} onClick={onNewChat} />
-          </GlideGroup>
-        </div>
+        {!onClose && (
+          <div className="sidebar-copy">
+            <GlideGroup>
+              <RailButton icon={<SquarePen className="size-[18px]" />} label={t("assistant.newChat")} onClick={onNewChat} />
+            </GlideGroup>
+          </div>
+        )}
 
-        <div className="sidebar-list mt-3 min-h-0 flex-1 overflow-y-auto">
+        <div className={cn("sidebar-list min-h-0 flex-1 overflow-y-auto", !onClose && "mt-3")}>
           {/* "Chats", with a search field that grows out from the search button. */}
           <div className="sidebar-copy relative mx-2 mb-1 h-8">
             <div
