@@ -188,23 +188,22 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
             </div>
           )}
           {onClose ? (
-            // Phone panel: New chat sits up here beside the close button, not as a row below.
-            <div className="absolute end-2 top-1 flex items-center gap-1">
+            // Phone panel: New chat (icon and text) at the start of the top row, level with the close button.
+            <div className="absolute inset-x-2 top-1 flex h-8 items-center justify-between gap-1">
               <button
                 type="button"
-                aria-label={t("assistant.newChat")}
-                title={t("assistant.newChat")}
                 onClick={onNewChat}
-                className="flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="flex h-8 min-w-0 items-center gap-1.5 rounded-[8px] px-2 text-foreground/80 transition-colors hover:bg-accent hover:text-foreground"
               >
-                <SquarePen className="size-[18px]" />
+                <SquarePen className="size-[18px] shrink-0" />
+                <span className="truncate text-[14px] leading-none font-medium max-md:text-[16px]">{t("assistant.newChat")}</span>
               </button>
               <button
                 type="button"
                 aria-label={t("assistant.history.hide")}
                 title={t("assistant.history.hide")}
                 onClick={onClose}
-                className="flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <PanelLeftClose className="size-[18px] rtl:-scale-x-100" />
               </button>
