@@ -300,7 +300,7 @@ export function PatientsPage() {
                 aria-selected={tab === s}
                 onClick={() => setTab(s)}
                 className={cn(
-                  "rounded-md px-2.5 py-0.5 text-[11px] whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "rounded-md px-2.5 py-1 text-[11px] whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   tab === s ? "bg-background font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground",
                 )}
               >

@@ -28,13 +28,14 @@ import { toast } from "@/lib/toast"
 const FINE_POINTER = typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches
 
 /** Whether the history panel is hidden on wide screens (remembered on this device). */
-const HISTORY_HIDDEN_KEY = "samvad.assistant.historyHidden"
+// v2: the panel now starts closed, so choices saved under the old key (open by default) are dropped.
+const HISTORY_HIDDEN_KEY = "samvad.assistant.historyHidden.v2"
 
 function readHistoryHidden() {
   try {
-    return localStorage.getItem(HISTORY_HIDDEN_KEY) === "1"
+    return localStorage.getItem(HISTORY_HIDDEN_KEY) !== "0"
   } catch {
-    return false // storage blocked: start with the panel shown
+    return true // storage blocked: start with the panel closed
   }
 }
 
