@@ -38,3 +38,7 @@ class InterpretIn(BaseModel):
     source: str
     target: str
     speaker: Literal["doctor", "patient"]
+    # Speech recognition often mislabels the language (Hindi heard as English and written in Latin
+    # letters, "Koi hai?"). With detect, `source` and `target` are the two people's languages and
+    # Claude decides which one the utterance is in, then translates into the other.
+    detect: bool = False

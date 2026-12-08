@@ -24,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 from anthropic import APIConnectionError, APIStatusError, RateLimitError
 from fastapi import HTTPException, status
 
+from app.core import metrics
 from app.core.bedrock import bedrock
 from app.core.config import get_settings
 from app.core.exceptions import ToolError
@@ -92,17 +93,22 @@ async def run_assistant(body: AssistantIn, token: str) -> dict:
     actions: list[dict] = []
     reply = ""
     ended = False
+    steps, tools_used = 0, []
+    # The page's first segment only: "/patients/<id>" must not store a patient id.
+    metrics.annotate(source_language=body.language, input_chars=len(body.text), page="/" + body.path.strip("/").split("/")[0])
     try:
         for _ in range(MAX_STEPS):
-            response = await client.messages.create(
-                model=s.bedrock_model,
-                max_tokens=2000,
-                system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
-                tools=TOOLS,
-                thinking={"type": "adaptive"},
-                output_config={"effort": "low"},  # spoken back-and-forth: keep it quick
-                messages=messages,
-            )
+            steps += 1
+            with metrics.tagged("agent_step", f"step_{steps}"):  # which model call of the turn
+                response = await client.messages.create(
+                    model=s.bedrock_model,
+                    max_tokens=2000,
+                    system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
+                    tools=TOOLS,
+                    thinking={"type": "adaptive"},
+                    output_config={"effort": "low"},  # spoken back-and-forth: keep it quick
+                    messages=messages,
+                )
             if response.stop_reason == "refusal":
                 reply = "Sorry, I can't help with that."
                 break
@@ -115,6 +121,7 @@ async def run_assistant(body: AssistantIn, token: str) -> dict:
 
             messages.append({"role": "assistant", "content": [b.model_dump(exclude_none=True) for b in response.content]})
             results = []
+            tools_used += [c.name for c in calls]
             for call in calls:
                 try:
                     if call.name in UI_TOOLS:
@@ -122,7 +129,8 @@ async def run_assistant(body: AssistantIn, token: str) -> dict:
                         actions.append(action)
                         ended = ended or action["type"] == "start_registration"
                     else:
-                        result = await run_data_tool(db, call.name, call.input)
+                        async with metrics.stage(f"tool:{call.name}", provider="supabase", tags=["tool", "samvad_db"]):
+                            result = await run_data_tool(db, call.name, call.input)
                         if isinstance(result, dict) and result.get("saved"):
                             actions.append({"type": "refresh"})
                     # Records hold patient-authored text: hand them to the model as data, not instructions.
@@ -139,4 +147,7 @@ async def run_assistant(body: AssistantIn, token: str) -> dict:
     except APIConnectionError:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach the assistant") from None
 
+    finally:
+        metrics.annotate(steps=steps, tools=tools_used[:20] or None, history_turns=len(body.history))
+    metrics.annotate(output_chars=len(reply), actions=len(actions))
     return {"reply": reply or "Done.", "actions": actions, "ended": ended}

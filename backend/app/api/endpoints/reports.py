@@ -19,6 +19,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Response, UploadFile, status
 
 from app.api.dependencies import current_session
+from app.core import metrics
 from app.schemas.reports import (
     APPOINTMENT_ID_PATTERN,
     FileUrlOut,
@@ -120,7 +121,8 @@ async def report_pdf_download(appointment_id: str = AppointmentId, store: Report
             "PDF download is not installed on the server (pip install -r requirements.txt)",
         ) from exc
     return Response(
-        await run_in_threadpool(report_pdf.render, report),  # a long report takes a moment to lay out
+        # A long report takes a moment to lay out: timed apart from loading it.
+        await metrics.measured("pdf_render", run_in_threadpool(report_pdf.render, report), tags=["pdf", "report_pdf"]),
         media_type="application/pdf",
         headers={
             "Content-Disposition": f'attachment; filename="{appointment_id}-consultation-report.pdf"',

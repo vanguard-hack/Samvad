@@ -11,15 +11,21 @@ from sarvamai import AsyncSarvamAI
 from sarvamai.core.api_error import ApiError
 
 from app.core.config import get_settings
+from app.core.metrics import timed_client
 
 log = logging.getLogger("samvad")
 settings = get_settings()
 
 
+# One shared connection pool for Sarvam's REST calls (no new TLS handshake per call); every call
+# is recorded as a performance event. The live WebSocket is timed in stream_service.
+_http = timed_client("sarvam", timeout=30)
+
+
 def sarvam() -> AsyncSarvamAI:
     if not settings.sarvam_api_key:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Speech service is not configured")
-    return AsyncSarvamAI(api_subscription_key=settings.sarvam_api_key, timeout=30)
+    return AsyncSarvamAI(api_subscription_key=settings.sarvam_api_key, timeout=30, httpx_client=_http)
 
 
 def upstream_error(exc: ApiError) -> HTTPException:

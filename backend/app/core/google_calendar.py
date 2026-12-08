@@ -27,6 +27,7 @@ from google.auth.exceptions import GoogleAuthError, TransportError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 
+from app.core import metrics
 from app.core.config import get_settings
 
 log = logging.getLogger("samvad.calendar")
@@ -42,7 +43,8 @@ SIGN_IN_AGAIN = (
     "and update GOOGLE_OAUTH_REFRESH_TOKEN"
 )
 
-_http = httpx.AsyncClient(timeout=15)
+# Every Calendar API call is recorded as a performance event (see core/metrics.py).
+_http = metrics.timed_client("google_calendar", timeout=15)
 
 
 @dataclass
@@ -103,7 +105,8 @@ class GoogleCalendar:
             if self.credentials.valid:
                 return self.credentials.token
             try:
-                await asyncio.to_thread(self.credentials.refresh, Request())
+                async with metrics.stage("oauth_token_refresh", provider="google_oauth", tags=["oauth", "google_calendar"]):
+                    await asyncio.to_thread(self.credentials.refresh, Request())
             except TransportError as exc:
                 raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach Google sign-in") from exc
             except GoogleAuthError as exc:

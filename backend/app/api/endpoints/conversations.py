@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
 from fastapi.concurrency import run_in_threadpool
 
 from app.api.dependencies import current_session
+from app.core import metrics
 from app.repositories.conversation_repository import ConversationMessageRepository, ConversationSessionRepository
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
@@ -29,7 +30,7 @@ async def conversation_pdf(session_id: str = SessionId, session: tuple[str, str]
         ) from exc
     day = (found.get("started_at") or "")[:10]
     return Response(
-        await run_in_threadpool(pdf.render, found, messages),
+        await metrics.measured("pdf_render", run_in_threadpool(pdf.render, found, messages), tags=["pdf", "conversation_pdf"]),
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="samvad-conversation-{day}.pdf"', "Cache-Control": "no-store"},
     )

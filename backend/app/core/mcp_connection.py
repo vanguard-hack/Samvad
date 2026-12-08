@@ -16,6 +16,8 @@ import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
+from app.core import metrics
+
 log = logging.getLogger("samvad.mcp")
 
 HTTP_TIMEOUT_S = 30  # connect / plain HTTP requests
@@ -48,7 +50,9 @@ class McpConnection:
         if not self.is_open:
             async with self._lock:
                 if not self.is_open:
-                    await self._open()
+                    # The handshake is the slow part of a first meetings question: time it.
+                    async with metrics.stage("mcp_session_open", provider="wispr_mcp", tags=["wispr", "cold_start"]):
+                        await self._open()
         assert self._session is not None
         return self._session
 

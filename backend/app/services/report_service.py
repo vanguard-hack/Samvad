@@ -58,6 +58,7 @@ from app.schemas.reports import (
     ReportPatient,
     ReportTranslationOut,
 )
+from app.core import metrics
 from app.services import report_format
 from app.services.prompts import UseCase
 from app.services.prompts import translation as translation_prompt
@@ -307,7 +308,9 @@ async def add_file(appointment_id: str, upload: UploadFile, *, user_id: str, sto
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "The file's contents do not match its type")
 
     path = f"{user_id}/{report['id']}/{uuid.uuid4().hex}{extension}"
-    await store.storage.upload(path, data, content_type)
+    async with metrics.stage("storage_upload", provider="supabase_storage", request_bytes=len(data),
+                             tags=["storage", "report_file"], content_type=content_type):
+        await store.storage.upload(path, data, content_type)
     try:
         row = await store.files.insert(
             {"report_id": report["id"], "storage_path": path, "file_name": name, "content_type": content_type, "size_bytes": len(data)}

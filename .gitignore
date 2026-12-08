@@ -49,3 +49,9 @@ Thumbs.db
 # Claude Code: local skill symlinks (recreate with `npx skills experimental_install`) and personal settings
 .claude/skills/
 .claude/settings.local.json
+
+# Local team knowledge base for every code change (see chat-memory/README.md); never committed
+chat-memory/
+
+# Local model / latency experiments: scripts, raw results and test audio; never committed
+testing/

@@ -22,18 +22,40 @@ Endpoints (all under /api, all need a Supabase access token except health):
   GET  /api/health       liveness (no auth)
 """
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
+from app.core import metrics
 from app.core.config import get_settings
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Performance events (timings only, no content) go to Supabase in the background.
+    await metrics.start()
+    try:
+        yield
+    finally:
+        await metrics.stop()
+
+
 # max_body_size: bodies are read before the auth dependency runs, so cap them for everyone.
 app = FastAPI(
-    title="Samvad API", docs_url=None, redoc_url=None, openapi_url=None, max_body_size=settings.max_body_bytes
+    title="Samvad API",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    max_body_size=settings.max_body_bytes,
+    lifespan=lifespan,
 )
+
+# Times every API call; records the AI, speech and other non-CRUD ones (see core/metrics.py).
+app.add_middleware(metrics.PerfMiddleware)
 
 if settings.cors_origins:
     app.add_middleware(

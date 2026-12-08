@@ -24,7 +24,7 @@ import re
 from fastapi import HTTPException, status
 from sarvamai.core.api_error import ApiError
 
-from app.core import languages
+from app.core import languages, metrics
 from app.core.config import get_settings
 from app.core.sarvam import sarvam as _sarvam
 from app.core.sarvam import upstream_error as _upstream
@@ -102,30 +102,36 @@ async def build_prompt(
     pace = min(2.0, round(pace * 1.1, 2))
     loudness = round(loudness, 1)  # Settings uses steps of 0.1; any other value would only fill the cache
     audio_key = (key, language, speaker, pace, loudness)
+    metrics.annotate(field=key, target_language=language)
     try:
         if key == "confirm":
             # Translate the frame with a placeholder, then insert the patient's own words
             # untouched, so the read-back repeats exactly what was heard.
-            frame = await to_language(english.replace("{value}", "XYZ"), language)
+            with metrics.tagged("prompt_translate"):
+                frame = await to_language(english.replace("{value}", "XYZ"), language)
             text = frame.replace("XYZ", value or "") if "XYZ" in frame else f"{value}. {frame}"
             english = english.replace("{value}", value or "")
         else:
             cache_key = (key, language)
             if cache_key not in _prompt_cache:
-                _prompt_cache[cache_key] = await to_language(english, language)
+                with metrics.tagged("prompt_translate"):
+                    _prompt_cache[cache_key] = await to_language(english, language)
             text = _prompt_cache[cache_key]
             if audio_key in _audio_cache:
                 _audio_cache.move_to_end(audio_key)
+                metrics.add_tags("audio_cache_hit")  # served from memory: no Sarvam call
                 return {"text": text, "english": english, "audio": _audio_cache[audio_key]}
-        r = await _sarvam().text_to_speech.convert(
-            text=text,
-            language_code=tts_code,
-            model=s.tts_model,
-            speaker=speaker,
-            pace=pace,
-            loudness=loudness,
-            speech_sample_rate=22050,
-        )
+        metrics.add_tags("audio_cache_miss")
+        with metrics.tagged("prompt_tts"):
+            r = await _sarvam().text_to_speech.convert(
+                text=text,
+                language_code=tts_code,
+                model=s.tts_model,
+                speaker=speaker,
+                pace=pace,
+                loudness=loudness,
+                speech_sample_rate=22050,
+            )
     except ApiError as exc:
         raise _upstream(exc) from None
     if not r.audios:
@@ -140,11 +146,16 @@ async def build_prompt(
 async def interpret_answer(*, field: str, language: str, text: str) -> dict:
     """`field` must be in PROMPTS and `language` in languages.TRANSLATE (checked by the endpoint)."""
     s = get_settings()
+    metrics.annotate(field=field, source_language=language, input_chars=len(text))
     if s.bedrock_model and s.aws_region:
-        result = await claude_parse(field, language, text)
+        with metrics.tagged("intake_parse"):
+            result = await claude_parse(field, language, text)
         if result is not None:
+            metrics.annotate(engine="claude")
             return result
     # Fallback: Sarvam translation + rules, with the usual read-backs.
+    metrics.annotate(engine="sarvam_rules", outcome="fallback")
+    metrics.add_tags("fallback_translator")
     try:
         english = await to_english(text, language)
         value: object
