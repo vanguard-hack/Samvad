@@ -13,15 +13,18 @@ const PILL_PAD_Y = 4
 const VOICE_PAD = 4
 const GLIDE = { duration: 0.38, ease: [0.22, 1, 0.36, 1] as const }
 
-/** Shape and fill: a faint white wash. Pair it with one of the shadows below. */
-export const GLASS_BUBBLE = "rounded-full bg-linear-to-b from-white/20 to-white/[0.06] backdrop-brightness-110 backdrop-saturate-150"
+/**
+ * Shape and fill: one even, see-through tint (no gradient, no glow at the edges), which lifts and
+ * richens what shows through it. Pair it with one of the shadows below.
+ */
+export const GLASS_BUBBLE = "rounded-full bg-white/[0.14] backdrop-brightness-110 backdrop-saturate-150"
 
-// No rim: a soft inner glow and a shadow under it. Kept as whole class names so Tailwind finds them.
+// No rim: a soft sheen along the top, as light catches glass, and a shadow under it. Kept as whole
+// class names so Tailwind finds them.
 /** On the bar itself. */
-export const GLASS_SHADOW = "shadow-[inset_0_0_14px_rgb(255_255_255/0.28),inset_0_6px_10px_-6px_rgb(255_255_255/0.45),0_4px_12px_-6px_rgb(0_0_0/0.25)]"
+export const GLASS_SHADOW = "shadow-[inset_0_1px_3px_rgb(255_255_255/0.35),0_4px_12px_-6px_rgb(0_0_0/0.25)]"
 /** In the tour, with a spread that dims everything outside the bubble. */
-export const GLASS_SHADOW_SCRIM =
-  "shadow-[inset_0_0_14px_rgb(255_255_255/0.28),inset_0_6px_10px_-6px_rgb(255_255_255/0.45),0_6px_16px_-6px_rgb(0_0_0/0.35),0_0_0_9999px_rgb(0_0_0/0.5)]"
+export const GLASS_SHADOW_SCRIM = "shadow-[inset_0_1px_3px_rgb(255_255_255/0.45),0_6px_16px_-6px_rgb(0_0_0/0.35),0_0_0_9999px_rgb(0_0_0/0.5)]"
 
 /** The box around what a tab shows (its icon and label), not the whole slot it sits in. */
 function contentBox(el: HTMLElement): BubbleBox {

@@ -153,8 +153,8 @@ export function MobileTabBar() {
             "pointer-events-none absolute top-0 left-0",
             GLASS_BUBBLE,
             GLASS_SHADOW,
-            // A faint tint, no edge, so the clear glass still reads on a plain light or dark bar.
-            "bg-black/[0.04] dark:bg-white/[0.08]",
+            // On a plain bar, clear glass needs a faint even tint to read: darker on light, lighter on dark.
+            "bg-black/[0.05] dark:bg-white/[0.10]",
           )}
         />
         {TAB_BAR_LEFT.map((key) => (
