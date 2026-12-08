@@ -170,14 +170,14 @@ export function SamvadAssistantPage() {
       {/* Relative: on narrow screens the history sheet opens inside this section, not over the whole page. */}
       <div ref={setSection} className="relative flex h-full min-h-0">
       {/* Chat sidebar: collapses to an icon rail on wide screens; a sheet on narrow ones. */}
-      <ChatHistorySidebar {...historyProps} collapsed={historyHidden} onCollapsedChange={setHistoryCollapsed} className="hidden border-e lg:flex" />
+      <ChatHistorySidebar {...historyProps} collapsed={historyHidden} onCollapsedChange={setHistoryCollapsed} className="hidden bg-sidebar transition-[width,background-color] data-[sidebar-collapsed=true]:bg-transparent lg:flex" />
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
         <SheetContent
           side="left"
           container={section}
           showCloseButton={false}
           overlayClassName="absolute"
-          className="absolute p-0 data-[side=left]:w-[200px]"
+          className="absolute bg-sidebar p-0 data-[side=left]:w-[200px]"
         >
           <SheetTitle className="sr-only">{t("assistant.history.title")}</SheetTitle>
           <ChatHistorySidebar {...historyProps} width={200} onClose={() => setHistoryOpen(false)} />

@@ -1,5 +1,6 @@
 import { AudioLinesIcon, MicIcon } from "lucide-react"
-import type { MouseEvent } from "react"
+import { useReducedMotion } from "motion/react"
+import { useLayoutEffect, useRef, type MouseEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useLocation } from "react-router"
 
@@ -7,6 +8,7 @@ import { toggleVoiceMode, useVoiceActive } from "@/features/assistant/voice-mode
 import { useInterpreterControl } from "@/features/interpreter/interpreter-control"
 import { cn } from "@/lib/utils"
 import { AccountMenu } from "./account-menu"
+import { GLASS_BUBBLE, GLASS_SHADOW, GlassShine, glideBubble, hideBubble, type BubbleBox } from "./glass-bubble"
 import { ALL_NAV_ITEMS, isActivePath, TAB_BAR_LEFT, TAB_BAR_RIGHT, type NavItem } from "./nav"
 
 const byKey = (key: string) => ALL_NAV_ITEMS.find((i) => i.key === key) as NavItem
@@ -21,11 +23,11 @@ function Tab({ item }: { item: NavItem }) {
       data-tour={item.key}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex min-w-0 flex-col items-center justify-center gap-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active ? "text-primary" : "text-muted-foreground",
       )}
     >
-      <span className={cn("flex h-6 w-11 items-center justify-center rounded-full transition-colors", active && "bg-primary/10")}>
+      <span className="flex h-6 w-11 items-center justify-center">
         <item.icon className="size-5" aria-hidden="true" />
       </span>
       <span className="max-w-full truncate px-0.5 text-[11px] leading-none font-medium">{t(`tabBar.${item.key}`)}</span>
@@ -97,15 +99,72 @@ function AccountTab() {
   )
 }
 
+// How far the bubble reaches past its tab: a little wider, and just over the bar's edges.
+const BUBBLE_PAD_X = 4
+const BUBBLE_PAD_Y = 2
+
+/** A glass bubble behind the current section's tab, gliding to the next one when it changes. */
+function useSelectionBubble() {
+  const { pathname } = useLocation()
+  const reduced = !!useReducedMotion()
+  const barRef = useRef<HTMLDivElement>(null)
+  const bubbleRef = useRef<HTMLSpanElement>(null)
+  const last = useRef<BubbleBox | null>(null)
+
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    const bubble = bubbleRef.current
+    if (!bar || !bubble) return
+    const place = () => {
+      const tab = bar.querySelector<HTMLElement>('a[aria-current="page"]')
+      if (!tab || tab.offsetWidth === 0) {
+        // On a page with no tab of its own (settings, say), nothing is marked.
+        if (last.current) hideBubble(bubble, reduced)
+        last.current = null
+        return
+      }
+      const box = {
+        left: tab.offsetLeft - BUBBLE_PAD_X,
+        top: tab.offsetTop - BUBBLE_PAD_Y,
+        width: tab.offsetWidth + BUBBLE_PAD_X * 2,
+        height: tab.offsetHeight + BUBBLE_PAD_Y * 2,
+      }
+      glideBubble(bubble, box, last.current, reduced)
+      last.current = box
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(bar)
+    return () => observer.disconnect()
+  }, [pathname, reduced])
+
+  return { barRef, bubbleRef }
+}
+
 /**
  * Phone navigation (under 768px, where the sidebar would be a sheet): every section, with voice
  * mode as a raised button in the middle and the account at the end.
  */
 export function MobileTabBar() {
   const { t } = useTranslation()
+  const { barRef, bubbleRef } = useSelectionBubble()
   return (
     <nav aria-label={t("tabBar.label")} className="shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden">
-      <div className="grid h-14 grid-cols-7 px-1">
+      <div ref={barRef} className="relative grid h-14 grid-cols-7 px-1">
+        <span
+          ref={bubbleRef}
+          aria-hidden="true"
+          style={{ opacity: 0 }}
+          className={cn(
+            "pointer-events-none absolute top-0 left-0",
+            GLASS_BUBBLE,
+            GLASS_SHADOW,
+            // A faint tint and edge so the clear glass still reads on a plain light or dark bar.
+            "bg-black/[0.035] ring-1 ring-black/[0.06] dark:bg-white/[0.07] dark:ring-white/12",
+          )}
+        >
+          <GlassShine />
+        </span>
         {TAB_BAR_LEFT.map((key) => (
           <Tab key={key} item={byKey(key)} />
         ))}

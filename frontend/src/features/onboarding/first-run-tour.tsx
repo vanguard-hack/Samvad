@@ -6,10 +6,12 @@ import { useTranslation } from "react-i18next"
 
 import { useAuth } from "@/auth/auth-provider"
 import { Button } from "@/components/ui/button"
+import { GLASS_BUBBLE, GLASS_SHADOW_SCRIM, GlassShine, glideBubble, type BubbleBox } from "@/components/layout/glass-bubble"
 import { useSidebar } from "@/components/ui/sidebar"
 import { DoctorIcon } from "@/features/assistant/doctor-icon"
 import { useVoiceShortcutLabel } from "@/features/settings/speech-settings"
 import { supabase } from "@/lib/supabase"
+import { cn } from "@/lib/utils"
 import { REPLAY_TOUR_EVENT } from "./tour-events"
 
 /**
@@ -50,6 +52,25 @@ const CARD_WIDTH = 320
 const GAP = 14
 const EDGE = 16
 const SPOT_PAD = 4
+// On phones the spotlight is a glass bubble over a tab, a little larger than the tab, as the
+// selection bubble in a phone's own tab bar is.
+const BUBBLE_PAD_X = 6
+const BUBBLE_PAD_Y = 3
+
+/** The element's box grown to cover its direct children (the voice button rises out of its slot). */
+function coveringBox(el: HTMLElement) {
+  const r = el.getBoundingClientRect()
+  let { left, top, right, bottom } = r
+  for (const child of Array.from(el.children)) {
+    const c = child.getBoundingClientRect()
+    if (c.width === 0) continue
+    left = Math.min(left, c.left)
+    top = Math.min(top, c.top)
+    right = Math.max(right, c.right)
+    bottom = Math.max(bottom, c.bottom)
+  }
+  return { left, top, width: right - left, height: bottom - top, right, bottom }
+}
 
 function useTourVisibility() {
   const { user, isLoaded } = useAuth()
@@ -107,6 +128,7 @@ function Tour({ onClose }: { onClose: () => void }) {
   const scrimRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const returnFocus = useRef<Element | null>(null)
+  const lastBubble = useRef<BubbleBox | null>(null)
 
   // On phones, in tab bar order.
   const stops = useMemo(() => (isMobile ? [...STOPS].sort((a, b) => MOBILE_ORDER.indexOf(a.key) - MOBILE_ORDER.indexOf(b.key)) : STOPS), [isMobile])
@@ -126,9 +148,10 @@ function Tour({ onClose }: { onClose: () => void }) {
     const ch = card.offsetHeight
     const target = stop.target && (isMobile || stop.desktopTarget !== false) ? stop.target : null
     // The first one on screen: on phones the sidebar's copy sits in a closed sheet.
-    const r = target
-      ? Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`), (el) => el.getBoundingClientRect()).find((b) => b.width > 0)
+    const el = target
+      ? Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)).find((e) => e.getBoundingClientRect().width > 0)
       : undefined
+    const r = el ? coveringBox(el) : undefined
     const place = (top: number, left: number) => {
       card.style.top = `${Math.round(top)}px`
       card.style.left = `${Math.round(left)}px`
@@ -138,6 +161,7 @@ function Tour({ onClose }: { onClose: () => void }) {
     if (!r || r.width === 0) {
       spot.style.display = "none"
       scrim.style.display = "block"
+      lastBubble.current = null
       const left = Math.max(EDGE, (vw - cw) / 2)
       place(Math.max(EDGE, (vh - ch) / 2), left)
       return
@@ -146,17 +170,28 @@ function Tour({ onClose }: { onClose: () => void }) {
     // The spotlight's spread shadow is the scrim, leaving its own box clear.
     scrim.style.display = "none"
     spot.style.display = "block"
-    spot.style.width = `${r.width + SPOT_PAD * 2}px`
-    spot.style.height = `${r.height + SPOT_PAD * 2}px`
-    spot.style.transform = `translate(${r.left - SPOT_PAD}px, ${r.top - SPOT_PAD}px)`
+    const padX = isMobile ? BUBBLE_PAD_X : SPOT_PAD
+    const padY = isMobile ? BUBBLE_PAD_Y : SPOT_PAD
+    const box: BubbleBox = { left: r.left - padX, top: r.top - padY, width: r.width + padX * 2, height: r.height + padY * 2 }
 
-    if (vw - r.right - SPOT_PAD - GAP - EDGE >= cw) {
-      place(Math.min(Math.max(EDGE, r.top + r.height / 2 - ch / 2), vh - ch - EDGE), r.right + SPOT_PAD + GAP)
+    if (isMobile) {
+      glideBubble(spot, box, lastBubble.current, reduced)
+      lastBubble.current = box
     } else {
-      const below = r.bottom + SPOT_PAD + GAP
-      place(below + ch + EDGE <= vh ? below : Math.max(EDGE, r.top - SPOT_PAD - GAP - ch), Math.min(Math.max(EDGE, r.left), vw - cw - EDGE))
+      spot.style.width = `${box.width}px`
+      spot.style.height = `${box.height}px`
+      spot.style.transform = `translate(${box.left}px, ${box.top}px)`
     }
-  }, [isMobile, stop.desktopTarget, stop.target])
+
+    const right = box.left + box.width
+    const bottom = box.top + box.height
+    if (vw - right - GAP - EDGE >= cw) {
+      place(Math.min(Math.max(EDGE, box.top + box.height / 2 - ch / 2), vh - ch - EDGE), right + GAP)
+    } else {
+      const below = bottom + GAP
+      place(below + ch + EDGE <= vh ? below : Math.max(EDGE, box.top - GAP - ch), Math.min(Math.max(EDGE, box.left), vw - cw - EDGE))
+    }
+  }, [isMobile, reduced, stop.desktopTarget, stop.target])
 
   useLayoutEffect(() => {
     measure()
@@ -230,8 +265,15 @@ function Tour({ onClose }: { onClose: () => void }) {
       <div
         ref={spotRef}
         aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 hidden rounded-[9px] shadow-[0_0_0_9999px_rgb(0_0_0/0.5)] outline-2 outline-white/80 transition-transform duration-200 ease-out motion-reduce:transition-none"
-      />
+        className={cn(
+          "pointer-events-none fixed top-0 left-0 hidden",
+          isMobile
+            ? [GLASS_BUBBLE, GLASS_SHADOW_SCRIM]
+            : "rounded-[9px] shadow-[0_0_0_9999px_rgb(0_0_0/0.5)] outline-2 outline-white/80 transition-transform duration-200 ease-out motion-reduce:transition-none",
+        )}
+      >
+        {isMobile && <GlassShine />}
+      </div>
       {/* The spotlight lets clicks through to nothing: a transparent layer keeps the tour in charge until it ends. */}
       <div aria-hidden="true" className="fixed inset-0" />
 
@@ -241,13 +283,13 @@ function Tour({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
-        className="fixed rounded-[14px] bg-popover p-5 text-popover-foreground shadow-[0_10px_30px_-8px_rgb(0_0_0/0.3),0_2px_6px_rgb(0_0_0/0.08)] ring-1 ring-border"
+        className="fixed rounded-[10px] bg-popover p-5 text-popover-foreground shadow-[0_10px_30px_-8px_rgb(0_0_0/0.3),0_2px_6px_rgb(0_0_0/0.08)] ring-1 ring-border"
         style={{ width: `min(${CARD_WIDTH}px, calc(100vw - ${EDGE * 2}px))`, visibility: "hidden" }}
       >
         <motion.div key={stop.key} initial={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={fade}>
             <div className="flex items-center gap-2.5">
               {Icon && (
-                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-muted text-foreground">
+                <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-muted text-foreground">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
               )}
