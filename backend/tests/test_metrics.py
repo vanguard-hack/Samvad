@@ -131,6 +131,34 @@ def test_bedrock_calls_record_model_region_and_tokens(rows):
     assert row["meta"] == {"stop_reason": "end_turn"} and row["http_status"] == 200 and row["response_bytes"] > 0
 
 
+def test_the_real_bedrock_sdk_client_accepts_the_timed_transport(rows):
+    """The anthropic SDK is built on httpx2 and rejects httpx objects, so this goes through the real client."""
+    import httpx2
+    from anthropic import AsyncAnthropicBedrock, DefaultAsyncHttpxClient
+
+    from app.core import bedrock as bedrock_module
+
+    bedrock_module._new_client("ap-south-1")  # what the app builds; raised TypeError with an httpx transport
+    reply = {"id": "msg_1", "type": "message", "role": "assistant", "model": "m", "content": [{"type": "text", "text": "ok"}],
+             "stop_reason": "end_turn", "stop_sequence": None, "usage": {"input_tokens": 12, "output_tokens": 3}}
+    inner = httpx2.MockTransport(lambda req: httpx2.Response(200, json=reply))
+
+    async def go():
+        await metrics.start()
+        with metrics.new_context("interpreter", "translate"):
+            metrics.bind_user("doctor-1", "doctor-token")
+            client = AsyncAnthropicBedrock(aws_region="ap-south-1", aws_access_key="test", aws_secret_key="test", max_retries=0,
+                                           http_client=DefaultAsyncHttpxClient(transport=metrics.SdkTimedTransport("bedrock", inner)))
+            r = await client.messages.create(model="in.anthropic.claude-haiku-4-5-20251001-v1:0", max_tokens=10,
+                                             messages=[{"role": "user", "content": "hi"}])
+            assert r.content[0].text == "ok"
+        await metrics.stop()
+
+    asyncio.run(go())
+    [row] = rows
+    assert (row["provider"], row["region"], row["input_tokens"], row["output_tokens"]) == ("bedrock", "ap-south-1", 12, 3)
+
+
 def test_failed_provider_calls_are_recorded_and_raised(rows):
     def refuse(req):
         raise httpx.ConnectTimeout("slow")

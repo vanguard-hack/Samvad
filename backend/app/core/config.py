@@ -48,6 +48,12 @@ class Settings:
     # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY variables, read by boto3.
     bedrock_model: str = ""
     aws_region: str = ""
+    # The live interpreter's model and region, when it should differ from the above (a faster,
+    # cheaper model for one-sentence translations, e.g. Haiku 4.5 India). Empty: the defaults above.
+    # The assistants keep BEDROCK_MODEL_ID: they need features (adaptive thinking, effort) that
+    # Haiku 4.5 doesn't support.
+    interpreter_model: str = ""
+    interpreter_aws_region: str = ""
     # Samvad agent: Claude (the Bedrock settings above) with the Wispr Flow MCP tools.
     # Wispr Flow signs in with OAuth (no API key); tokens are cached in wispr_token_file.
     wispr_mcp_url: str = "https://api.wisprflow.ai/connect/mcp"  # no trailing slash
@@ -74,6 +80,14 @@ class Settings:
         return bool(self.google_oauth_client_id and self.google_oauth_client_secret and self.google_oauth_refresh_token)
 
     @property
+    def interpreter_model_id(self) -> str:
+        return self.interpreter_model or self.bedrock_model
+
+    @property
+    def interpreter_region(self) -> str:
+        return self.interpreter_aws_region or self.aws_region
+
+    @property
     def wispr_redirect_uri(self) -> str:
         return f"{self.public_base_url}/api/samvad-agent/oauth/callback"
 
@@ -93,6 +107,8 @@ def get_settings() -> Settings:
         # Accept LiteLLM-style ids ("bedrock/eu.anthropic...") as well as plain Bedrock ids.
         bedrock_model=env("BEDROCK_MODEL_ID", "").removeprefix("bedrock/"),
         aws_region=env("AWS_REGION") or env("AWS_REGION_NAME") or env("AWS_DEFAULT_REGION", ""),
+        interpreter_model=env("INTERPRETER_MODEL_ID", "").strip().removeprefix("bedrock/"),
+        interpreter_aws_region=env("INTERPRETER_AWS_REGION", "").strip(),
         wispr_mcp_url=env("WISPR_MCP_URL", "https://api.wisprflow.ai/connect/mcp").rstrip("/"),
         wispr_oauth_scope=env("WISPR_OAUTH_SCOPE", "openid offline_access"),
         # A relative path is relative to backend/; an absolute one (a Railway volume) is used as is.

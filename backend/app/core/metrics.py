@@ -37,7 +37,16 @@ from urllib.parse import unquote, urlparse
 
 import httpx
 
+try:  # the anthropic SDK's own httpx fork (anthropic >= 1.x)
+    import httpx2
+except ImportError:  # pragma: no cover
+    httpx2 = None
+
 from app.core.config import get_settings
+
+_TIMEOUTS: tuple[type[BaseException], ...] = (TimeoutError, asyncio.TimeoutError, httpx.TimeoutException) + (
+    (httpx2.TimeoutException,) if httpx2 is not None else ()
+)
 
 log = logging.getLogger("samvad.metrics")
 
@@ -308,7 +317,7 @@ def record(*, event_type: str, operation: str, duration_ms: float, started: date
 def outcome_of(exc: BaseException | None, status_code: int | None = None) -> str:
     if isinstance(exc, asyncio.CancelledError):
         return "cancelled"
-    if isinstance(exc, (TimeoutError, asyncio.TimeoutError, httpx.TimeoutException)):
+    if isinstance(exc, _TIMEOUTS):
         return "timeout"
     if exc is not None or (status_code is not None and status_code >= 400):
         return "error"
@@ -538,14 +547,20 @@ def _template(path: str) -> str:
     return "/".join("{id}" if _IDLIKE.search(p) else p for p in path.split("/"))[:100] or "/"
 
 
-class TimedTransport(httpx.AsyncBaseTransport):
-    """Wraps an httpx transport and records every call made through it (`provider` names it)."""
+class _TimedTransportMixin:
+    """Wraps an httpx transport and records every call made through it (`provider` names it).
 
-    def __init__(self, provider: str, inner: httpx.AsyncBaseTransport | None = None) -> None:
+    Used through TimedTransport (httpx) or SdkTimedTransport (httpx2, which the anthropic SDK
+    uses and which rejects httpx objects); both libraries share the same transport API.
+    """
+
+    _lib: Any = httpx
+
+    def __init__(self, provider: str, inner: Any = None) -> None:
         self.provider = provider
-        self.inner = inner or httpx.AsyncHTTPTransport()
+        self.inner = inner or self._lib.AsyncHTTPTransport()
 
-    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+    async def handle_async_request(self, request: Any) -> Any:
         started, t0 = datetime.now(UTC), time.perf_counter()
         values = self._describe(request)
         try:
@@ -571,12 +586,12 @@ class TimedTransport(httpx.AsyncBaseTransport):
     async def aclose(self) -> None:
         await self.inner.aclose()
 
-    def _describe(self, request: httpx.Request) -> dict[str, Any]:
+    def _describe(self, request: Any) -> dict[str, Any]:
         url = request.url
         values: dict[str, Any] = {"provider": self.provider}
         try:
             values["request_bytes"] = len(request.content)
-        except httpx.RequestNotRead:  # a streamed upload
+        except self._lib.RequestNotRead:  # a streamed upload
             pass
         retry = request.headers.get("x-stainless-retry-count")
         values["attempt"] = int(retry) if retry and retry.isdigit() else None
@@ -589,7 +604,7 @@ class TimedTransport(httpx.AsyncBaseTransport):
             values["operation"] = f"{request.method} {_template(url.path)}"
         return values
 
-    def _usage(self, response: httpx.Response) -> dict[str, Any]:
+    def _usage(self, response: Any) -> dict[str, Any]:
         if self.provider != "bedrock" or "json" not in response.headers.get("content-type", ""):
             return {}
         try:
@@ -607,6 +622,21 @@ class TimedTransport(httpx.AsyncBaseTransport):
             "cache_write_tokens": usage.get("cache_creation_input_tokens"),
             "meta": meta,
         }
+
+
+class TimedTransport(_TimedTransportMixin, httpx.AsyncBaseTransport):
+    """For plain httpx clients (Sarvam, Google Calendar)."""
+
+
+if httpx2 is not None:
+
+    class SdkTimedTransport(_TimedTransportMixin, httpx2.AsyncBaseTransport):
+        """For the anthropic SDK's client (Bedrock), which is built on httpx2."""
+
+        _lib = httpx2
+
+else:  # an older SDK still on httpx
+    SdkTimedTransport = TimedTransport  # type: ignore[misc,assignment]
 
 
 def timed_client(provider: str, **kwargs: Any) -> httpx.AsyncClient:

@@ -83,9 +83,11 @@ async def _ask(request: str) -> dict | None:
 
     from app.core.bedrock import bedrock
 
+    s = get_settings()
     try:
-        r = await bedrock().with_options(timeout=CLAUDE_TIMEOUT_S, max_retries=1).messages.create(
-            model=get_settings().bedrock_model,
+        # INTERPRETER_MODEL_ID / INTERPRETER_AWS_REGION, else the app's default model and region.
+        r = await bedrock(s.interpreter_region).with_options(timeout=CLAUDE_TIMEOUT_S, max_retries=1).messages.create(
+            model=s.interpreter_model_id,
             max_tokens=3000,  # two Indic-script sentences; the input is at most 2000 characters
             system=system_prompt(UseCase.INTERPRETER),
             messages=[{"role": "user", "content": request}],

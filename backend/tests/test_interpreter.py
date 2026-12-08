@@ -147,11 +147,67 @@ def _fake_claude(monkeypatch, answers):
         def with_options(self, **_):
             return self
 
-    monkeypatch.setattr(bedrock_module, "bedrock", lambda: FakeClient())
+    monkeypatch.setattr(bedrock_module, "bedrock", lambda *_: FakeClient())
 
 
 def _reply(raw: str, stop: str = "end_turn"):
     return NS(stop_reason=stop, content=[NS(type="text", text=raw)])
+
+
+def test_interpreter_model_falls_back_to_the_default(monkeypatch):
+    """INTERPRETER_MODEL_ID / INTERPRETER_AWS_REGION when set, else BEDROCK_MODEL_ID / AWS_REGION."""
+    import dataclasses
+
+    from app.core import bedrock as bedrock_module
+    from app.core.config import get_settings
+
+    seen = []
+
+    class FakeClient:
+        def __init__(self, region):
+            self.region = region
+            self.messages = self
+
+        def with_options(self, **_):
+            return self
+
+        async def create(self, **kwargs):
+            seen.append((kwargs["model"], self.region))
+            return _reply('{"translation": "ok"}')
+
+    monkeypatch.setattr(bedrock_module, "bedrock", lambda region=None: FakeClient(region))
+    base = dataclasses.replace(get_settings(), bedrock_model="global.anthropic.claude-sonnet-4-6", aws_region="eu-west-3",
+                               interpreter_model="", interpreter_aws_region="")
+    for settings in (
+        base,
+        dataclasses.replace(base, interpreter_model="in.anthropic.claude-haiku-4-5-20251001-v1:0",
+                            interpreter_aws_region="ap-south-1"),
+    ):
+        monkeypatch.setattr(interpreter_service, "get_settings", lambda s=settings: s)
+        assert asyncio.run(interpreter_service._claude("x", "en", "hi", "doctor")) == "ok"
+    assert seen == [
+        ("global.anthropic.claude-sonnet-4-6", "eu-west-3"),  # empty: the app's default model and region
+        ("in.anthropic.claude-haiku-4-5-20251001-v1:0", "ap-south-1"),
+    ]
+
+
+def test_interpreter_settings_from_env(monkeypatch):
+    from app.core import config
+
+    monkeypatch.setenv("BEDROCK_MODEL_ID", "bedrock/global.anthropic.claude-sonnet-4-6")
+    monkeypatch.setenv("INTERPRETER_MODEL_ID", " bedrock/in.anthropic.claude-haiku-4-5-20251001-v1:0 ")
+    monkeypatch.setenv("INTERPRETER_AWS_REGION", "")
+    monkeypatch.setenv("AWS_REGION", "ap-south-1")
+    config.get_settings.cache_clear()
+    try:
+        s = config.get_settings()
+        assert (s.interpreter_model_id, s.interpreter_region) == ("in.anthropic.claude-haiku-4-5-20251001-v1:0", "ap-south-1")
+        assert s.bedrock_model == "global.anthropic.claude-sonnet-4-6"  # the assistants keep the default
+        monkeypatch.setenv("INTERPRETER_MODEL_ID", "")
+        config.get_settings.cache_clear()
+        assert config.get_settings().interpreter_model_id == "global.anthropic.claude-sonnet-4-6"
+    finally:
+        config.get_settings.cache_clear()
 
 
 def test_claude_answer_parsing(monkeypatch):

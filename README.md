@@ -270,7 +270,9 @@ cp .env.example .env                                    # then fill it in (see b
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | The same public values the frontend uses |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | AWS key allowed to call Bedrock |
 | `AWS_REGION` | Bedrock region, e.g. `eu-west-3` |
-| `BEDROCK_MODEL_ID` | e.g. `eu.anthropic.claude-sonnet-4-6` |
+| `BEDROCK_MODEL_ID` | e.g. `eu.anthropic.claude-sonnet-4-6`. Must support adaptive thinking (the assistant and voice orb use it), so not Haiku |
+| `INTERPRETER_MODEL_ID` | Optional: a faster model for the live interpreter only, e.g. `in.anthropic.claude-haiku-4-5-20251001-v1:0`. Empty: uses `BEDROCK_MODEL_ID` |
+| `INTERPRETER_AWS_REGION` | Optional: region for `INTERPRETER_MODEL_ID` when it differs from `AWS_REGION` (an `in.` profile only works from an Indian region such as `ap-south-1`). Empty: uses `AWS_REGION` |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN` | Google sign-in for booking consultations (Meet links, invites); see `backend/README.md` |
 | `GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_TIMEZONE` | Optional: which calendar (default `primary`) and its time zone (default `Asia/Kolkata`) |
 | `WISPR_OAUTH_JSON`, `WISPR_TOKEN_FILE` | Wispr Flow sign-in for meeting notes; see `backend/README.md` |
@@ -315,8 +317,8 @@ with Caddy and runs the API on an internal port; Caddy forwards `/api/*` to it.
 Railway service variables:
 
 - **Build time:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
-- **Run time:** `SARVAM_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `BEDROCK_MODEL_ID`,
-  `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`
+- **Run time:** `SARVAM_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `BEDROCK_MODEL_ID`
+  (optional: `INTERPRETER_MODEL_ID`, `INTERPRETER_AWS_REGION`), `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`
   (optional: `GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_TIMEZONE`), `WISPR_OAUTH_JSON`, `WISPR_TOKEN_FILE`,
   `PUBLIC_BASE_URL`, `ADMIN_EMAILS`
 
