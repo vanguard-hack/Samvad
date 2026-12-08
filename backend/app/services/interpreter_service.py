@@ -25,7 +25,7 @@ from typing import Literal
 
 from fastapi import HTTPException, status
 
-from app.core import languages
+from app.core import languages, metrics
 from app.core.config import get_settings
 from app.services import speech_service
 from app.services.prompts import UseCase, system_prompt
@@ -99,6 +99,7 @@ async def _ask(request: str) -> dict | None:
     data = _parse("".join(b.text for b in r.content if b.type == "text"))
     if data is None:
         log.warning("Interpreter: Claude's reply was not JSON")  # never log the reply: it holds patient speech
+        metrics.annotate(claude_reply="not_json")
     return data
 
 
@@ -108,13 +109,15 @@ def _translation(data: dict) -> str | None:
 
 async def _claude(text: str, source: str, target: str, speaker: Speaker) -> str | None:
     """The translation from Claude, or None if Claude is unavailable or gave no usable answer."""
-    data = await _ask(_request(text, source, target, speaker))
+    with metrics.tagged("translate"):
+        data = await _ask(_request(text, source, target, speaker))
     return None if data is None else _translation(data)
 
 
 async def _claude_detect(text: str, heard: str, other: str, speaker: Speaker) -> tuple[str, str] | None:
     """(language, translation): Claude decides which of the two languages it is in."""
-    data = await _ask(_detect_request(text, heard, other, speaker))
+    with metrics.tagged("detect_language", "translate"):
+        data = await _ask(_detect_request(text, heard, other, speaker))
     if data is None:
         return None
     language = data.get("language")
@@ -129,6 +132,7 @@ async def _sarvam(text: str, source: str, target: str) -> dict:
         # Sarvam has no model for this language (Bhojpuri): nothing to fall back to.
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Translation is unavailable, try again")
     log.warning("Interpreter: using Sarvam's translator")
+    metrics.add_tags("fallback_translator")  # the request row and the Sarvam call
     translated = await speech_service.translate(text=text, source=languages.TRANSLATE[source], target=languages.TRANSLATE[target])
     return {"text": translated, "spoken": translated, "engine": "sarvam"}
 
@@ -140,15 +144,21 @@ async def interpret(*, text: str, source: str, target: str, speaker: Speaker, de
     With `detect` (and two different languages) the answer also has "language": the one of the two
     the utterance is in, so the translation is in the other.
     """
+    metrics.annotate(source_language=source, target_language=target, input_chars=len(text), detect=detect, speaker=speaker)
     if source == target:
-        return {"text": text, "spoken": text, "engine": "same"}
-    if detect:
+        result = {"text": text, "spoken": text, "engine": "same"}
+    elif detect:
         found = await _claude_detect(text, source, target, speaker)
         if found is not None:
-            return {"text": found[1], "spoken": found[1], "engine": "claude", "language": found[0]}
-        # Claude unavailable: Sarvam's translator can't tell, so keep the language that was heard.
-        return {**(await _sarvam(text, source, target)), "language": source}
-    out = await _claude(text, source, target, speaker)
-    if out is not None:
-        return {"text": out, "spoken": out, "engine": "claude"}
-    return await _sarvam(text, source, target)
+            result = {"text": found[1], "spoken": found[1], "engine": "claude", "language": found[0]}
+            metrics.annotate(detected_language=found[0], language_switched=found[0] != source)
+        else:
+            # Claude unavailable: Sarvam's translator can't tell, so keep the language that was heard.
+            result = {**(await _sarvam(text, source, target)), "language": source}
+    else:
+        out = await _claude(text, source, target, speaker)
+        result = {"text": out, "spoken": out, "engine": "claude"} if out is not None else await _sarvam(text, source, target)
+    metrics.annotate(
+        engine=result["engine"], output_chars=len(result["text"]), outcome="fallback" if result["engine"] == "sarvam" else None
+    )
+    return result

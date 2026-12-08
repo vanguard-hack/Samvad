@@ -46,6 +46,7 @@ from mcp.client.auth import OAuthClientProvider
 from mcp.shared.auth import OAuthClientMetadata
 from mcp.shared.exceptions import McpError
 
+from app.core import metrics
 from app.core.bedrock import bedrock
 from app.core.config import get_settings
 from app.core.mcp_connection import McpConnection, root_cause
@@ -273,22 +274,35 @@ class WisprAgent:
     # ---- agent ----
     async def meetings_ready(self) -> bool:
         """Whether the Wispr Flow tools can be used; the agent still answers schedule questions without them."""
+        t0 = time.perf_counter()
+        ready = True
         try:
             await self.wait_ready()
         except HTTPException:
-            return False
-        return True
+            ready = False
+        waited_ms = (time.perf_counter() - t0) * 1000
+        if waited_ms > 50 or not ready:  # only when it cost something or failed: not a row per question
+            metrics.record(event_type="stage", operation="wispr_ready_wait", provider="wispr_mcp", duration_ms=waited_ms,
+                           outcome="ok" if ready else "error", tags=["wispr"] + ([] if ready else ["unavailable"]))
+        return ready
 
     async def _run_tool(self, name: str, args: dict, native: SamvadTools, offered: set[str]) -> tuple[str, bool]:
         if name not in offered:  # only tools offered this turn, e.g. no meeting tools while disconnected
             return f"Unknown tool {name}", True
         if name in samvad_tools.NAMES:
-            return await native.call(name, args)
-        try:
-            return await self.call_tool(name, args)
-        except HTTPException as exc:  # Wispr Flow dropped mid-conversation: tell Claude, keep going
-            detail = exc.detail.get("message") if isinstance(exc.detail, dict) else exc.detail
-            return f"Meetings and notes are unavailable: {detail}", True
+            async with metrics.stage(f"tool:{name}", provider="supabase", tags=["tool", "samvad_db"]) as extra:
+                text, is_error = await native.call(name, args)
+                extra["outcome"] = "error" if is_error else None
+            return text, is_error
+        async with metrics.stage(f"tool:{name}", provider="wispr_mcp", tags=["tool", "wispr"]) as extra:
+            try:
+                text, is_error = await self.call_tool(name, args)
+            except HTTPException as exc:  # Wispr Flow dropped mid-conversation: tell Claude, keep going
+                detail = exc.detail.get("message") if isinstance(exc.detail, dict) else exc.detail
+                text, is_error = f"Meetings and notes are unavailable: {detail}", True
+            extra["outcome"] = "error" if is_error else None
+            extra["output_chars"] = len(text)
+        return text, is_error
 
     async def query(self, user_id: str, token: str, body: AgentQueryIn) -> AgentQueryOut:
         s = get_settings()
@@ -307,16 +321,21 @@ class WisprAgent:
         messages: list[dict] = [*history, {"role": "user", "content": body.query}]
         answer: dict[str, Any] | None = None
         fallback = ""
+        steps, tools_used = 0, []
+        metrics.annotate(input_chars=len(body.query), source_language=body.language, meetings_ready=meetings,
+                         history_turns=len(history))
         try:
             for _ in range(MAX_STEPS):
-                response = await client.messages.create(
-                    model=s.bedrock_model,
-                    max_tokens=16000,  # room for adaptive thinking plus a long meeting recap
-                    system=system,
-                    tools=tools,
-                    thinking={"type": "adaptive"},
-                    messages=messages,
-                )
+                steps += 1
+                with metrics.tagged("agent_step", f"step_{steps}"):  # which model call of the question
+                    response = await client.messages.create(
+                        model=s.bedrock_model,
+                        max_tokens=16000,  # room for adaptive thinking plus a long meeting recap
+                        system=system,
+                        tools=tools,
+                        thinking={"type": "adaptive"},
+                        messages=messages,
+                    )
                 if response.stop_reason == "max_tokens":
                     log.warning("Agent answer hit max_tokens")
                     fallback = NO_ANSWER
@@ -336,6 +355,7 @@ class WisprAgent:
                     break
 
                 messages.append({"role": "assistant", "content": [b.model_dump(exclude_none=True) for b in response.content]})
+                tools_used += [c.name for c in calls]
                 # Lookups Claude asked for together run in parallel.
                 outcomes = await asyncio.gather(*(self._run_tool(c.name, c.input, native, tool_names) for c in calls))
                 messages.append({
@@ -354,7 +374,11 @@ class WisprAgent:
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, "The assistant could not answer, try again") from None
         except APIConnectionError:
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach the assistant model") from None
+        finally:
+            metrics.annotate(steps=steps, tools=tools_used[:20] or None)
 
+        if answer is None:  # no structured answer: plain text, max_tokens or too many steps
+            metrics.annotate(answer="fallback_text" if fallback else "none")
         out = build_reply(body.session_id, answer, fallback, native.found, tool_names)
         history += [{"role": "user", "content": body.query}, {"role": "assistant", "content": out.response}]
         del history[:-MAX_TURNS]
@@ -382,16 +406,18 @@ class WisprAgent:
         messages: list[dict] = [{"role": "user", "content": prompt}]
         text = ""
         try:
-            for _ in range(max_steps):
+            for step in range(1, max_steps + 1):
                 kwargs: dict[str, Any] = {"tools": tools} if tools else {}
-                response = await client.messages.create(
-                    model=s.bedrock_model,
-                    max_tokens=16000,
-                    system=system,
-                    thinking={"type": "adaptive"},
-                    messages=messages,
-                    **kwargs,
-                )
+                # e.g. "draft_report" / "draft_translation": a report or prescription draft vs its translation.
+                with metrics.tagged(f"draft_{use_case.value}", f"step_{step}"):
+                    response = await client.messages.create(
+                        model=s.bedrock_model,
+                        max_tokens=16000,
+                        system=system,
+                        thinking={"type": "adaptive"},
+                        messages=messages,
+                        **kwargs,
+                    )
                 if response.stop_reason == "refusal":
                     raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The assistant declined to draft this")
                 texts = [b.text.strip() for b in response.content if b.type == "text" and b.text.strip()]
@@ -403,7 +429,7 @@ class WisprAgent:
                         log.warning("Agent draft hit max_tokens")
                     break
                 messages.append({"role": "assistant", "content": [b.model_dump(exclude_none=True) for b in response.content]})
-                outcomes = await asyncio.gather(*(self._run_meeting_tool(c.name, c.input) for c in calls))
+                outcomes = await asyncio.gather(*(self._timed_meeting_tool(c.name, c.input) for c in calls))
                 messages.append({
                     "role": "user",
                     "content": [
@@ -421,6 +447,13 @@ class WisprAgent:
         except APIConnectionError:
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach the assistant model") from None
         return text, meetings
+
+    async def _timed_meeting_tool(self, name: str, args: dict) -> tuple[str, bool]:
+        async with metrics.stage(f"tool:{name}", provider="wispr_mcp", tags=["wispr", "tool"]) as extra:
+            text, is_error = await self._run_meeting_tool(name, args)
+            extra["outcome"] = "error" if is_error else None
+            extra["output_chars"] = len(text)
+        return text, is_error
 
     async def _run_meeting_tool(self, name: str, args: dict) -> tuple[str, bool]:
         if name not in {t["name"] for t in self.tools}:

@@ -5,11 +5,13 @@ import base64
 import contextlib
 import json
 import logging
+import time
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from sarvamai import RealtimeAudioInput, RealtimeConfigUpdate, RealtimeEnd
 
-from app.core import languages
+from app.core import languages, metrics
 from app.core.sarvam import sarvam, settings
 from app.core.security import verify_token
 
@@ -63,7 +65,10 @@ async def run_live_transcription(ws: WebSocket) -> None:
         return await fail("Too many live sessions open in your account; close one and try again", 4429)
     _per_user[user_id] = _per_user.get(user_id, 0) + 1
     try:
-        await _relay(ws, first)
+        # A WebSocket bypasses the HTTP middleware: give the session its own performance context.
+        with metrics.new_context("stt_stream", "session"):
+            metrics.bind_user(user_id, str(first.get("token", "")))
+            await _relay(ws, first)
     finally:
         _per_user[user_id] -= 1
         if _per_user[user_id] <= 0:
@@ -81,7 +86,14 @@ async def _relay(ws: WebSocket, first: dict) -> None:
     # With "auto", Sarvam's detected language is sticky: it re-detects after each utterance only
     # when re-armed. The next speaker may use another language (the interpreter), so re-arm.
     rearm = language_code == "auto"
+    # Performance: the session, Sarvam's connect time, and per utterance the wait from the end of
+    # speech to its final transcript (the delay before the interpreter can start translating).
+    counts = {"partials": 0, "finals": 0, "audio_bytes": 0}
+    started, t_session = datetime.now(UTC), time.perf_counter()
+    speech_end: float | None = None
+    outcome, error_type = "ok", None
     async with _streams:
+        t_connect = time.perf_counter()
         try:
             async with sarvam().speech_to_text_realtime_streaming.connect(
                 language_code=language_code,
@@ -92,6 +104,9 @@ async def _relay(ws: WebSocket, first: dict) -> None:
                 sample_rate="16000",
                 threshold=threshold,
             ) as upstream:
+                metrics.record(event_type="stage", operation="connect", provider="sarvam",
+                               duration_ms=(time.perf_counter() - t_connect) * 1000, source_language=language_code,
+                               tags=["live_stt", "cold_start"])
                 await ws.send_json({"type": "ready"})
                 ending = asyncio.Event()
 
@@ -102,6 +117,7 @@ async def _relay(ws: WebSocket, first: dict) -> None:
                             raise WebSocketDisconnect
                         if msg.get("bytes"):
                             chunk = msg["bytes"]
+                            counts["audio_bytes"] += len(chunk)
                             # Sarvam rejects frames over 500 ms (16 000 bytes); split defensively.
                             for i in range(0, len(chunk), 16000):
                                 await upstream.send_realtime_audio_input(
@@ -113,11 +129,22 @@ async def _relay(ws: WebSocket, first: dict) -> None:
                             return
 
                 async def pump_results() -> None:
+                    nonlocal speech_end
                     async for m in upstream:
                         event = getattr(m, "event", None)
                         if event == "transcript.partial":
+                            counts["partials"] += 1
                             await ws.send_json({"type": "partial", "text": m.text, "language": getattr(m, "language", None)})
                         elif event == "transcript.final":
+                            counts["finals"] += 1
+                            if speech_end is not None:
+                                metrics.record(
+                                    event_type="stage", operation="final_after_speech_end", provider="sarvam",
+                                    duration_ms=(time.perf_counter() - speech_end) * 1000,
+                                    source_language=getattr(m, "language", None), output_chars=len(m.text or ""),
+                                    tags=["live_stt", "utterance"],
+                                )
+                                speech_end = None
                             await ws.send_json(
                                 {
                                     "type": "final",
@@ -132,6 +159,7 @@ async def _relay(ws: WebSocket, first: dict) -> None:
                         elif event == "vad.speech_start":
                             await ws.send_json({"type": "speech_start"})
                         elif event == "vad.speech_end":
+                            speech_end = time.perf_counter()
                             await ws.send_json({"type": "speech_end"})
                         elif event == "error":
                             log.warning("Sarvam stream error %s", m.code)
@@ -158,7 +186,18 @@ async def _relay(ws: WebSocket, first: dict) -> None:
                 await ws.send_json({"type": "closed"})
                 await ws.close()
         except WebSocketDisconnect:
+            outcome = "cancelled"  # the browser went away without "end"
             return
-        except Exception:  # noqa: BLE001 — upstream connect failures, bad key, rate limit
+        except Exception as exc:  # noqa: BLE001 — upstream connect failures, bad key, rate limit
+            outcome, error_type = "error", type(exc).__name__
             log.exception("Live transcription failed")
             await fail("Speech service unavailable")
+        finally:
+            metrics.record(
+                event_type="stage", operation="session", provider="sarvam", started=started,
+                duration_ms=(time.perf_counter() - t_session) * 1000, outcome=outcome, error_type=error_type,
+                request_bytes=counts["audio_bytes"], source_language=language_code, engine=settings.stt_model,
+                tags=["live_stt", f"mode_{mode}", "language_auto" if rearm else "language_fixed"],
+                meta={"mode": mode, "partials": counts["partials"], "finals": counts["finals"],
+                      "audio_s": round(counts["audio_bytes"] / 32000, 1)},
+            )

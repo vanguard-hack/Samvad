@@ -21,6 +21,12 @@ _emails: dict[str, str] = {}  # token hash -> the user's email, filled by verify
 _client = httpx.AsyncClient(timeout=10)
 
 
+def is_cached(token: str) -> bool:
+    """Whether verify_token would answer from its cache (no call to Supabase)."""
+    hit = _cache.get(hashlib.sha256(token.encode()).hexdigest())
+    return bool(hit and hit[0] > time.monotonic())
+
+
 async def verify_token(token: str) -> str:
     """Return the Supabase user id for a valid access token, else raise 401."""
     if not token:

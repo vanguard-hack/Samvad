@@ -92,6 +92,60 @@ reaches GitHub or the image. Supply it at runtime instead:
    `fetch('/api/samvad-agent/auth/status',{headers:{Authorization:'Bearer '+JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.endsWith('-auth-token'))]).access_token}}).then(r=>r.json()).then(console.log)`.
    Open the `auth_url` it prints within `WISPR_AUTH_TIMEOUT_S`; the tokens are saved to the volume.
 
+## Performance logging
+
+Every AI, speech and other non-CRUD call is timed and written to the Supabase table
+`perf_events` (migration `supabase/migrations/20261208120000_perf_events.sql`), so the app's
+health and speed can be analysed. `app/core/metrics.py` does it:
+
+- **request** rows: one per monitored API call (interpreter turn, voice orb turn, assistant
+  question, STT, TTS, translate, intake, booking and calendar sync, report and prescription
+  drafts and PDFs). Plain CRUD calls are not recorded. The rows include duration, time to the
+  first byte, HTTP status, outcome (`ok`, `error`, `timeout`, `cancelled`, `fallback`),
+  languages, engine and sizes.
+- **external_call** rows: each HTTP call to Bedrock (model, region, tokens, retries), Sarvam and
+  Google Calendar, recorded by an httpx transport wrapper.
+- **stage** rows: steps timed in code:
+  - assistant and voice orb tool calls, and opening the Wispr Flow session and waiting for it
+  - sign-in checks that had to ask Supabase (cache misses), and Google sign-in refreshes
+  - PDF rendering, separate from loading the data, and report file uploads to storage
+  - live speech sessions, Sarvam's connect time, and per utterance the wait from the end of
+    speech to the final transcript
+
+Every row has **tags** (a `text[]` column with a GIN index), so rows that look alike can be
+told apart and filtered:
+
+- **Purpose:** what a provider call was for, e.g. `translate`, `detect_language`,
+  `fallback_translator`, `intake_parse`, `prompt_tts`, `draft_report`, `draft_translation`,
+  `agent_step` + `step_N`, `tool`, `wispr`, `samvad_db`, `pdf`, `live_stt`.
+- **Origin:** `page:<first path segment>` from the browser's Referer, e.g. `page:interpreter`,
+  which shows which screen used a shared endpoint like TTS. Only that segment is kept, never an id.
+- **Flags:** `slow` (over the limit for that feature or provider, see `SLOW_MS` in
+  metrics.py), `retry`, `throttled`, `server_error`, `client_error`, `timeout`, `fallback`,
+  `cache_miss`, `audio_cache_hit`, `cold_start`, `unavailable`.
+
+In code, `with metrics.tagged("purpose"):` tags everything recorded inside, and
+`metrics.add_tags(...)` tags the rest of the current call.
+
+No content is stored: no transcripts, prompts, replies or patient text, and errors keep only
+the exception's class. Rows are batched every few seconds and written as the signed-in doctor,
+so row-level security applies: a doctor can insert only their own rows and read none.
+Recording never blocks a request; if Supabase is unreachable the events are dropped.
+Analyse in the SQL editor with the `perf_daily`, `perf_hourly`, `perf_tags_daily` and
+`perf_recent_problems` views, or the ready-made queries in `supabase/queries/perf_analysis.sql`.
+Apply the migrations with `wispr_agent/apply_migration.py` (it uses wispr_agent's `SUPABASE_DB_URL`).
+
+Not recorded: work with no signed-in doctor (app startup, background reconnects), because
+rows are written as the doctor and row-level security needs one.
+
+| Variable | Default | |
+|---|---|---|
+| `PERF_LOGGING` | `true` | `false` turns recording off |
+| `PERF_ENVIRONMENT` | `production` on Railway, else `local` | the `environment` column |
+
+Retention: `select public.prune_perf_events(90);` deletes rows older than 90 days. It runs
+daily on its own only if pg_cron is enabled on the project, which it currently isn't.
+
 ## Google Calendar (appointments)
 
 Consultations are booked from the Consultations page: pick a slot, a patient and a free

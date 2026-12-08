@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
 from fastapi.concurrency import run_in_threadpool
 
 from app.api.dependencies import current_session
+from app.core import metrics
 from app.schemas.prescriptions import ApproveIn, PrescriptionIn, PrescriptionView, VersionIn
 from app.schemas.reports import APPOINTMENT_ID_PATTERN
 from app.services import prescription_service
@@ -81,7 +82,7 @@ async def prescription_pdf(appointment_id: str = AppointmentId, store: Prescript
             status.HTTP_503_SERVICE_UNAVAILABLE, "PDF download is not installed on the server (pip install -r requirements.txt)"
         ) from exc
     return Response(
-        await run_in_threadpool(pdf.render, current),
+        await metrics.measured("pdf_render", run_in_threadpool(pdf.render, current), tags=["pdf", "prescription_pdf"]),
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{appointment_id}-prescription.pdf"', "Cache-Control": "no-store"},
     )
