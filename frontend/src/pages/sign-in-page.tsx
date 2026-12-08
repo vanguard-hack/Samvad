@@ -208,7 +208,7 @@ export function SignInPage() {
     const mismatch = confirm.length > 0 && confirm !== password
     return (
       // Sized to fit a laptop screen without scrolling: keep it that way when adding fields.
-      <main className="flex min-h-dvh w-full items-center justify-center bg-background p-4">
+      <main data-auth-page className="flex min-h-dvh w-full items-center justify-center bg-background p-4">
         <div className="flex w-full max-w-sm flex-col">
           <Card>
             <CardHeader className="text-center">
@@ -301,7 +301,7 @@ export function SignInPage() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background p-4">
+    <main data-auth-page className="grid min-h-dvh place-items-center bg-background p-4">
       <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-none sm:px-8">
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
           {mode === "sent" ? <MailCheck className="size-7 text-primary" /> : <LogoMark className="size-7 [@media(max-height:560px)]:hidden" />}

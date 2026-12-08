@@ -43,7 +43,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background p-4">
+    <main data-auth-page className="grid min-h-dvh place-items-center bg-background p-4">
       <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-none sm:px-8">
         <div className="mb-5 flex flex-col items-center gap-2 text-center">
           <LogoMark className="size-7 [@media(max-height:560px)]:hidden" />

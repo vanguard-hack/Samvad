@@ -414,7 +414,8 @@
   }
   /* Phones, inside the app (not the landing page): 18px root, so text reads comfortably larger. */
   @media (max-width: 767px) {
-    html:has([data-slot="sidebar-wrapper"]) {
+    html:has([data-slot="sidebar-wrapper"]),
+    html:has([data-auth-page]) {
       font-size: 112.5%;
     }
   }
@@ -582,5 +583,23 @@
 @media (prefers-reduced-motion: no-preference) {
   html:has(.landing) {
     scroll-behavior: smooth;
+  }
+}/* Sign-in, sign-up and reset password on phones (data-auth-page): taller inputs and buttons
+   with larger text, and rounder buttons, on top of the 18px root above. Unlayered, so it wins
+   over the components' own utility classes. */
+@media (max-width: 767px) {
+  [data-auth-page] [data-slot="input"] {
+    height: 2.75rem;
+    font-size: 1rem;
+  }
+  [data-auth-page] [data-slot="button"] {
+    height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 0.875rem;
+    font-size: 1rem;
+  }
+  [data-auth-page] [data-slot="button"] svg {
+    width: 1.25rem;
+    height: 1.25rem;
   }
 }
