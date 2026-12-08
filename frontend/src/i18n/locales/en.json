@@ -4,7 +4,7 @@
     "tagline": "Medical interpreter"
   },
   "common": {
-    "interfaceLanguage": "Interface language",
+    "interfaceLanguage": "Language",
     "theme": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
@@ -177,7 +177,20 @@
       "loading": "Syncing consultations…",
       "loadError": "Couldn't load consultations: {{message}}",
       "retry": "Try again",
-      "statusError": "Couldn't save the status: {{message}}"
+      "statusError": "Couldn't save the status: {{message}}",
+      "mobile": {
+        "thisMonth": "This month",
+        "otherMonth": "Month",
+        "pickMonth": "Choose a month",
+        "search": "Search patients",
+        "closeSearch": "Close search",
+        "searchPlaceholder": "Patient name",
+        "results": "Results",
+        "count_one": "{{count}} consultation",
+        "count_other": "{{count}} consultations",
+        "dayEmpty": "Nothing booked this day.",
+        "noMatches": "No patient by that name this month."
+      }
     },
     "booking": {
       "button": "Book",
@@ -278,6 +291,7 @@
     "patient": "Patient",
     "emptyTitle": "Live interpreter",
     "emptyBody": "Choose both languages and press Start. Samvad listens to you both, says each sentence aloud in the other person’s language and shows the conversation here.",
+    "emptyBodyShort": "Pick both languages, tap the mic and talk. Samvad translates aloud.",
     "phase": {
       "idle": "Ready",
       "connecting": "Connecting…",
@@ -316,6 +330,7 @@
     "codeHint": "We sent an email to {{email}}. Enter the code from it, or open its sign-in link in this browser.",
     "email": "Email",
     "code": "Sign-in code",
+    "codeCount": "{{n}} of {{total}} digits entered",
     "sendCode": "Send code",
     "verify": "Sign in",
     "resend": "Resend code",
@@ -570,7 +585,12 @@
       "name": "Name"
     },
     "severityFor": "Severity of {{name}}",
-    "statusFor": "Status of {{name}}"
+    "statusFor": "Status of {{name}}",
+    "mobile": {
+      "filters": "Filters",
+      "show_one": "Show {{count}} patient",
+      "show_other": "Show {{count}} patients"
+    }
   },
   "assistant": {
     "error": "Something went wrong while answering.",
@@ -619,6 +639,7 @@
     "composer": {
       "label": "Message the assistant",
       "placeholder": "Ask about appointments, e.g. “Who needs review today?”",
+      "placeholderShort": "Ask about appointments…",
       "hint": "Enter to send · Shift+Enter for a new line",
       "send": "Send",
       "stop": "Stop",
@@ -744,6 +765,7 @@
     "title": "Conversations",
     "loadError": "Couldn’t load conversations.",
     "empty": "No conversations yet. Press {{shortcut}} to talk to the assistant.",
+    "emptyTouch": "No conversations yet. Tap the mic button below to talk to the assistant.",
     "sessions": "Sessions",
     "chat": "Conversation",
     "untitled": "Conversation",
@@ -754,7 +776,20 @@
     "interrupted": "interrupted",
     "intake": "Patient intake",
     "patient": "Patient",
-    "openPatient": "Open patient"
+    "openPatient": "Open patient",
+    "backToList": "All conversations",
+    "options": "Options for “{{title}}”",
+    "exportPdf": "Export",
+    "exporting": "Preparing the PDF…",
+    "exported": "PDF downloaded",
+    "exportError": "Couldn't export the PDF: {{message}}",
+    "delete": "Delete",
+    "deleteTitle": "Delete this conversation?",
+    "deleteBody": "“{{title}}” and all its messages will be permanently deleted. This can't be undone.",
+    "deleteIntakeNote": "The patient's record keeps its intake answers and recordings.",
+    "deleteAction": "Delete",
+    "deleted": "Conversation deleted",
+    "deleteError": "Couldn't delete the conversation: {{message}}"
   },
   "voiceOrb": {
     "state": {
@@ -1028,6 +1063,12 @@
       "noisy": "Noisy room"
     },
     "reset": "Reset to defaults",
+    "resetConfirm": {
+      "title": "Reset all settings?",
+      "body": "Your voice, speed, volume, pause, microphone and interpreter language settings go back to their defaults.",
+      "cancel": "Cancel",
+      "confirm": "Reset"
+    },
     "shortcutSection": "Keyboard",
     "shortcutSectionHint": "Shortcuts that work anywhere in Samvad.",
     "shortcut": "Voice assistant shortcut",
@@ -1111,5 +1152,60 @@
     "interpreterOnly": "This device's audio is used by the interpreter only; the assistant and voice registration always use a microphone.",
     "lockedHint": "End the session to change the microphone",
     "noAudioHelp": "Start again, choose a tab or screen and turn on its audio option."
+  },
+  "tour": {
+    "welcome": {
+      "title": "Welcome to Samvad",
+      "body": "A quick look at where everything is. It takes under a minute."
+    },
+    "patients": {
+      "title": "Patients",
+      "body": "Your work queue, most urgent first. {{newPatient}} registers someone by voice, in their own language. Open a patient for their visits, reports and prescriptions."
+    },
+    "interpreter": {
+      "title": "Interpreter",
+      "body": "Choose the doctor's and the patient's language, press {{start}} and talk normally. Samvad says each sentence aloud in the other person's language."
+    },
+    "consultations": {
+      "title": "Consultations",
+      "body": "Every appointment, its time slot and where it stands. Open one to see its details."
+    },
+    "assistant": {
+      "title": "Assistant",
+      "body": "Ask about your schedule, patients or past meetings, by voice or by typing."
+    },
+    "voice": {
+      "title": "Voice mode",
+      "body": "Press these keys on any screen and speak: the assistant listens and answers aloud. Press them again, or Esc, to stop. On the {{newPatient}} form they start the patient's spoken questions instead.",
+      "bodyTouch": "Tap the button in the middle and speak: the assistant listens and answers aloud. Tap it again to stop. On the {{newPatient}} form it starts the patient's spoken questions instead."
+    },
+    "conversations": {
+      "title": "Conversations",
+      "body": "Every talk with the assistant and every voice intake is saved here, with its transcript."
+    },
+    "account": {
+      "title": "Your account",
+      "body": "{{settings}} holds Samvad's voice, speaking speed, microphone and shortcut. Profile, theme and sign out are here too, and so is this tour."
+    },
+    "skip": "Skip tour",
+    "start": "Show me around",
+    "next": "Next",
+    "back": "Back",
+    "done": "Done",
+    "progress": "{{current}} of {{total}}",
+    "replay": "Take the tour"
+  },
+  "tabBar": {
+    "label": "Sections",
+    "patients": "Patients",
+    "interpreter": "Interpreter",
+    "consultations": "Consults",
+    "conversations": "Chats",
+    "assistant": "Assistant",
+    "account": "Account",
+    "voice": "Voice",
+    "stop": "Stop",
+    "voiceStart": "Start voice mode",
+    "voiceStop": "Stop voice mode"
   }
 }

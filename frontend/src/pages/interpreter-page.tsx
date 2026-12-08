@@ -8,12 +8,14 @@ import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
+import { registerInterpreterControl } from "@/features/interpreter/interpreter-control"
 import { LanguageSelect } from "@/features/interpreter/language-select"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
 import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
 import { demoKeepFor, IDLE_MINUTES, saveDemoKeep, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
 import { useIsMobile } from "@/hooks/use-mobile"
+import { cn } from "@/lib/utils"
 import { getLanguage } from "@/i18n/languages"
 import { toast } from "@/lib/toast"
 import { MicControl } from "@/features/speech/mic-control"
@@ -33,11 +35,18 @@ function LanguagePicker({
   disabled: boolean
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-none">
       <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
         {label}
       </Label>
-      <LanguageSelect id={id} value={value} onChange={onChange} disabled={disabled} />
+      {/* On a phone the two pickers share one row, so they stretch to fit and show only the English name. */}
+      <LanguageSelect
+        id={id}
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        className="w-full min-w-0 md:w-52 max-md:[&_[data-slot=select-value]_span]:hidden"
+      />
     </div>
   )
 }
@@ -87,6 +96,14 @@ export function InterpreterPage() {
     if (voiceError) toast.error(t("interpreter.ttsError"))
   }, [voiceError, t])
 
+  // On phones the tab bar's middle button starts and ends the session (no mic button here).
+  const canStart = ready && interp.micSupported
+  const { active, start, end } = interp
+  useEffect(
+    () => registerInterpreterControl({ active, canStart, start: () => void start(), end: () => end() }),
+    [active, canStart, start, end],
+  )
+
   const micFailed = interp.micState === "denied" || interp.micState === "unsupported" || interp.micState === "error" || interp.micState === "noAudio"
   const deviceAudio = useDeviceAudioChosen()
 
@@ -121,46 +138,59 @@ export function InterpreterPage() {
   const empty = (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
       <LiveOrb level={interp.level} state={orbState} label={statusText} className="w-36 lg:w-44" />
-      <div className="max-w-md space-y-1">
-        <p className="text-sm font-medium">{t("interpreter.emptyTitle")}</p>
-        <p className="text-xs text-muted-foreground">{t("interpreter.emptyBody")}</p>
+      <div className="max-w-md space-y-1 max-md:space-y-2">
+        {/* Phones: a big title and one short line. */}
+        <p className="text-sm font-medium max-md:text-2xl max-md:font-semibold">{t("interpreter.emptyTitle")}</p>
+        <p className="text-xs text-muted-foreground max-md:text-base max-md:text-balance">
+          {t(isMobile ? "interpreter.emptyBodyShort" : "interpreter.emptyBody")}
+        </p>
       </div>
     </div>
   )
 
   const page = (
-    <div className="flex h-full flex-col gap-3 p-4 pb-2 md:p-6 md:pb-3">
+    // Phones: room at the bottom for the tab bar's raised button, which starts the interpreter here.
+    <div className="flex h-full flex-col gap-3 p-4 pb-6 md:p-6 md:pb-3">
       <header className="flex flex-wrap items-end gap-3">
-        <LanguagePicker
-          id="interp-doctor"
-          label={t("interpreter.doctorSpeaks")}
-          value={doctorLang}
-          onChange={setDoctorLang}
-          disabled={interp.active}
-        />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="text-muted-foreground"
-          onClick={swapLanguages}
-          disabled={interp.active || !doctorLang || !patientLang}
-          aria-label={t("interpreter.swapLanguages")}
-          title={t("interpreter.swapLanguages")}
-        >
-          <ArrowLeftRight />
-        </Button>
-        <LanguagePicker
-          id="interp-patient"
-          label={t("interpreter.patientSpeaks")}
-          value={patientLang}
-          onChange={setPatientLang}
-          disabled={interp.active}
-        />
+        <div className="flex w-full items-end gap-2 md:w-auto md:gap-3">
+          <LanguagePicker
+            id="interp-doctor"
+            label={t("interpreter.doctorSpeaks")}
+            value={doctorLang}
+            onChange={setDoctorLang}
+            disabled={interp.active}
+          />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0 text-muted-foreground"
+            onClick={swapLanguages}
+            disabled={interp.active || !doctorLang || !patientLang}
+            aria-label={t("interpreter.swapLanguages")}
+            title={t("interpreter.swapLanguages")}
+          >
+            <ArrowLeftRight />
+          </Button>
+          <LanguagePicker
+            id="interp-patient"
+            label={t("interpreter.patientSpeaks")}
+            value={patientLang}
+            onChange={setPatientLang}
+            disabled={interp.active}
+          />
+        </div>
         {same && <p className="pb-1.5 text-xs text-caution">{t("interpreter.sameLanguage")}</p>}
         {!interp.active && interp.turns.length > 0 && (
-          <Button variant="ghost" size="xs" className="ms-auto mb-1 text-muted-foreground" onClick={interp.clear}>
+          <Button
+            variant="ghost"
+            size="xs"
+            className="ms-auto mb-1 text-muted-foreground max-md:size-8 max-md:px-0 max-md:[&_svg:not([class*='size-'])]:size-4"
+            onClick={interp.clear}
+            title={t("interpreter.clear")}
+          >
             <Trash2 />
-            {t("interpreter.clear")}
+            {/* Phones: just the bin. */}
+            <span className="max-md:sr-only">{t("interpreter.clear")}</span>
           </Button>
         )}
         {notes.length > 0 && (
@@ -172,7 +202,7 @@ export function InterpreterPage() {
         )}
       </header>
 
-      <section aria-label={t("interpreter.emptyTitle")} className="flex min-h-0 flex-1 flex-col rounded-lg border bg-background">
+      <section aria-label={t("interpreter.emptyTitle")} className="flex min-h-0 flex-1 flex-col">
         <InterpreterChat
           turns={interp.turns}
           speakingId={interp.speakingId}
@@ -187,22 +217,27 @@ export function InterpreterPage() {
           {/* Recording indicator: orb-ui bars, live while the session runs. */}
           {interp.active && <LiveBars level={interp.level} state={orbState} label={statusText} />}
           <div className="flex min-w-0 flex-col">
-            {/* Nothing to say while idle; the round button speaks for itself. */}
+            {/* Nothing to say while idle; the round button speaks for itself. Phones show no
+                status or hint (still announced to screen readers), except when something went wrong. */}
             {(interp.phase !== "idle" || interp.pausedIdle) && (
-              <p role="status" aria-live="polite" className="text-sm font-medium">
+              <p role="status" aria-live="polite" className={cn("text-sm font-medium", isMobile && interp.phase !== "error" && "sr-only")}>
                 {statusText}
               </p>
             )}
-            {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+            {hint && (!isMobile || interp.phase === "error") && <p className="text-xs text-muted-foreground">{hint}</p>}
           </div>
         </div>
-        <MicControl
-          active={interp.active}
-          deviceAudio={deviceAudio}
-          startDisabled={!ready || !interp.micSupported}
-          onStart={() => void interp.start()}
-          onEnd={interp.end}
-        />
+        {isMobile ? (
+          <span />
+        ) : (
+          <MicControl
+            active={interp.active}
+            deviceAudio={deviceAudio}
+            startDisabled={!canStart}
+            onStart={() => void interp.start()}
+            onEnd={interp.end}
+          />
+        )}
         <div className="flex items-center justify-end gap-2">
           {interp.active && <VoiceSessionChips state={orbState} startedAt={interp.startedAt} className="max-sm:hidden" />}
           {interp.speakingId !== null && (

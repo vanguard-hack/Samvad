@@ -24,6 +24,7 @@ import { getSpeechSettings } from "@/features/settings/speech-settings"
 import { isRecordingShortcut, matchesShortcut } from "@/features/settings/voice-shortcut"
 import { emitPageAction, runClaimedShortcut, type AssistantAction } from "./assistant-bus"
 import { ConversationRecorder } from "./conversations-api"
+import { registerVoiceToggle, setVoiceActive } from "./voice-mode"
 
 const POS_KEY = "samvad.dictation.pos"
 const MAX_HISTORY = 10
@@ -306,16 +307,24 @@ export function FloatingAssistant() {
     }
   }, [perform, play, stop, stopPlayback, t, unlock])
 
+  // What Ctrl+Space (and the phone tab bar's voice button) does.
+  const toggle = useCallback(() => {
+    if (on) {
+      stop()
+      runClaimedShortcut() // with the New patient form open, hand straight over to its questions
+    } else if (runClaimedShortcut()) return // e.g. the New patient form's voice questions
+    else void start() // from the key press or tap, so the browser allows the microphone
+  }, [on, start, stop])
+
+  useEffect(() => registerVoiceToggle(toggle), [toggle])
+  useEffect(() => setVoiceActive(on), [on])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isShortcut(e)) {
         e.preventDefault()
         e.stopPropagation()
-        if (on) {
-          stop()
-          runClaimedShortcut() // with the New patient form open, hand straight over to its questions
-        } else if (runClaimedShortcut()) return // e.g. the New patient form's voice questions
-        else void start() // from the key press, so the browser allows the microphone
+        toggle()
       } else if (on && e.key === "Escape") {
         stop()
       }
@@ -323,7 +332,7 @@ export function FloatingAssistant() {
     // Capture phase: a focused control (e.g. the language Select) can't swallow Ctrl+Space.
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
-  }, [on, start, stop])
+  }, [on, stop, toggle])
 
   // The interpreter page has its own microphone; don't hold two at once.
   useEffect(() => {
@@ -343,7 +352,8 @@ export function FloatingAssistant() {
   const orbState: VoiceOrbState = stream ? (phase === "idle" ? "listening" : phase) : "connecting"
 
   return (
-    <div ref={bounds} className="pointer-events-none fixed inset-3 z-50">
+    // On phones the orb stays above the tab bar.
+    <div ref={bounds} className="pointer-events-none fixed inset-3 z-50 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))]">
       <motion.div
         drag
         dragConstraints={bounds}

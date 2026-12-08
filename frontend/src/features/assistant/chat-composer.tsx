@@ -1,11 +1,15 @@
 import { BorderBeam } from "border-beam"
-import { ArrowUp, Mic, Square } from "lucide-react"
+import { ArrowUp, Check, Mic, Square, X } from "lucide-react"
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react"
+import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
 
 import { useTheme } from "@/components/theme-provider"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { LiveOrb } from "@/features/interpreter/live-orb"
+import { useMicLevel } from "@/features/interpreter/use-mic-level"
 import { useChatDictation } from "./use-chat-dictation"
 import { useVoiceShortcutLabel } from "@/features/settings/speech-settings"
 
@@ -58,6 +62,7 @@ type Props = {
  */
 export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props) {
   const { t } = useTranslation()
+  const isMobile = useIsMobile()
   const shortcut = useVoiceShortcutLabel()
   const isDark = useIsDark()
   const [value, setValue] = useState("")
@@ -66,18 +71,33 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
   // typing half a question doesn't overwrite the typed half.
   const typed = useRef("")
 
+  // The words still being recognised (shown dimmed on the phone voice screen), and the text
+  // before dictation began (what "cancel" there puts back).
+  const [interim, setInterim] = useState("")
+  const beforeVoice = useRef("")
+
   const dictation = useChatDictation({
-    onInterim: (interim) => setValue(composeDictated(typed.current, "", interim).slice(0, MAX_LENGTH)),
+    onInterim: (words) => {
+      setInterim(words)
+      setValue(composeDictated(typed.current, "", words).slice(0, MAX_LENGTH))
+    },
     onFinal: (final) => {
+      setInterim("")
       typed.current = composeDictated(typed.current, final, "").slice(0, MAX_LENGTH)
       setValue(typed.current)
     },
-    onEnd: () => area.current?.focus(),
+    onEnd: () => {
+      setInterim("")
+      area.current?.focus()
+    },
   })
   const { listening, toggle, stop: stopDictation } = dictation
 
   const toggleVoice = () => {
-    if (!listening) typed.current = value
+    if (!listening) {
+      typed.current = value
+      beforeVoice.current = value
+    }
     toggle()
   }
   const toggleRef = useRef(toggleVoice)
@@ -110,6 +130,71 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
     typed.current = ""
   }
 
+  if (isMobile) {
+    const hasText = !!value.trim()
+    const round = "size-9 shrink-0 rounded-full [&_svg:not([class*='size-'])]:size-[18px]"
+    // Stop an answer, or send. No voice button here: on phones the tab bar's blue button opens
+    // voice mode on this page (the full-screen voice view below).
+    const action = pending ? (
+      <Button type="button" variant="secondary" className={round} onClick={onStop}>
+        <Square className="size-3.5 fill-current" />
+        <span className="sr-only">{t("assistant.composer.stop")}</span>
+      </Button>
+    ) : (
+      <Button type="submit" className={round} disabled={!hasText}>
+        <ArrowUp />
+        <span className="sr-only">{t("assistant.composer.send")}</span>
+      </Button>
+    )
+
+    return (
+      <>
+        {dictation.error && <p className="px-3 pb-1.5 text-xs text-destructive">{t("assistant.composer.voiceError")}</p>}
+        {/* Phones, after the Claude app: one rounded card, the text on top and the button row under it,
+            inside the same colourful beam as on wide screens (it takes the card's corner radius). */}
+        <BorderBeam size="md" colorVariant="colorful" strength={0.7} theme={isDark ? "dark" : "light"}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            submit()
+          }}
+          className="flex flex-col rounded-[24px] bg-card p-2 shadow-[0_2px_12px_-4px_rgb(0_0_0/0.12)] ring-1 ring-foreground/10"
+        >
+          <textarea
+            ref={area}
+            rows={1}
+            value={value}
+            maxLength={MAX_LENGTH}
+            autoFocus={autoFocus}
+            onChange={(e) => {
+              setValue(e.target.value)
+              if (listening) typed.current = e.target.value
+            }}
+            aria-label={t("assistant.composer.label")}
+            placeholder={t("assistant.composer.placeholderShort")}
+            className="block max-h-40 min-h-11 w-full resize-none bg-transparent px-2 pt-1.5 text-base outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+          />
+          <div className="flex items-center justify-end gap-1">{action}</div>
+        </form>
+        </BorderBeam>
+        {listening && (
+          <VoiceScreen
+            stream={dictation.stream}
+            value={value}
+            interim={interim}
+            onCancel={() => {
+              stopDictation()
+              setValue(beforeVoice.current)
+              typed.current = beforeVoice.current
+            }}
+            onDone={stopDictation}
+            onSend={submit}
+          />
+        )}
+      </>
+    )
+  }
+
   return (
     <BorderBeam size="md" colorVariant="colorful" strength={0.7} theme={isDark ? "dark" : "light"}>
       <form
@@ -138,8 +223,8 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
             }
           }}
           aria-label={t("assistant.composer.label")}
-          placeholder={t("assistant.composer.placeholder")}
-          className="block max-h-32 min-h-10 w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-sm outline-none placeholder:text-muted-foreground focus-visible:outline-none"
+          placeholder={t(isMobile ? "assistant.composer.placeholderShort" : "assistant.composer.placeholder")}
+          className="block max-h-32 min-h-10 w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-sm outline-none placeholder:text-muted-foreground max-md:text-base md:placeholder:text-xs focus-visible:outline-none"
         />
         <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5">
           {/* Says the microphone is open; the words themselves are already in the bar. */}
@@ -164,7 +249,7 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
               size="icon-sm"
               variant="ghost"
               className={cn(
-                "rounded-full",
+                "rounded-full max-md:size-9 max-md:[&_svg:not([class*='size-'])]:size-5",
                 listening && "bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive",
               )}
               onClick={toggleVoice}
@@ -175,12 +260,17 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
               <span className="sr-only">{listening ? t("assistant.composer.voiceStop") : t("assistant.composer.voice", { shortcut })}</span>
             </Button>
             {pending ? (
-              <Button type="button" size="icon-sm" variant="secondary" className="rounded-full" onClick={onStop}>
-                <Square className="size-3 fill-current" />
+              <Button type="button" size="icon-sm" variant="secondary" className="rounded-full max-md:size-9" onClick={onStop}>
+                <Square className="size-3 fill-current max-md:size-4" />
                 <span className="sr-only">{t("assistant.composer.stop")}</span>
               </Button>
             ) : (
-              <Button type="submit" size="icon-sm" className="rounded-full" disabled={!value.trim()}>
+              <Button
+                type="submit"
+                size="icon-sm"
+                className="rounded-full max-md:size-9 max-md:[&_svg:not([class*='size-'])]:size-5"
+                disabled={!value.trim()}
+              >
                 <ArrowUp />
                 <span className="sr-only">{t("assistant.composer.send")}</span>
               </Button>
@@ -189,5 +279,91 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
         </div>
       </form>
     </BorderBeam>
+  )
+}
+
+/**
+ * Phones: dictation takes the whole screen. A live orb that moves with the voice, "Listening…",
+ * the words under it (the part still being recognised dimmed), and three controls: cancel (puts
+ * the earlier text back), done (keeps the words in the bar to edit) and send.
+ */
+function VoiceScreen({
+  stream,
+  value,
+  interim,
+  onCancel,
+  onDone,
+  onSend,
+}: {
+  stream: MediaStream | null
+  value: string
+  interim: string
+  onCancel: () => void
+  onDone: () => void
+  onSend: () => void
+}) {
+  const { t } = useTranslation()
+  const level = useMicLevel(stream)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel()
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onCancel])
+
+  // The words already firm, then the ones still being recognised.
+  const pendingWords = interim.trim()
+  const firm = pendingWords && value.endsWith(pendingWords) ? value.slice(0, value.length - pendingWords.length).trimEnd() : value
+  const shownInterim = pendingWords && value.endsWith(pendingWords) ? pendingWords : ""
+  const status = t("assistant.composer.listening")
+  const side = "size-14 rounded-full bg-foreground/[0.06] text-foreground hover:bg-foreground/10 [&_svg:not([class*='size-'])]:size-6"
+
+  return createPortal(
+    // After the Claude app's voice mode: the orb in the middle of a plain screen, the words under
+    // it, and a row of equal round buttons at the bottom.
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={status}
+      className="fixed inset-0 z-50 flex flex-col items-center bg-background px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))]"
+    >
+      <p aria-live="polite" className="text-sm font-medium text-muted-foreground">
+        {status}
+      </p>
+
+      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-8 overflow-y-auto py-6">
+        <LiveOrb level={level} state={stream ? "listening" : "connecting"} label={status} className="w-52" />
+        <p className="max-w-sm text-center text-xl leading-snug font-medium text-balance break-words">
+          {firm || shownInterim ? (
+            <>
+              {firm}
+              {firm && shownInterim ? " " : ""}
+              {shownInterim && <span className="text-muted-foreground">{shownInterim}</span>}
+            </>
+          ) : (
+            <span className="text-muted-foreground">{t("assistant.composer.placeholderShort")}</span>
+          )}
+        </p>
+      </div>
+
+      <div className="flex items-center gap-5">
+        <Button type="button" variant="ghost" className={side} onClick={onCancel} aria-label={t("assistant.close")} title={t("assistant.close")}>
+          <X />
+        </Button>
+        <Button type="button" variant="ghost" className={side} onClick={onDone} aria-label={t("assistant.composer.voiceStop")} title={t("assistant.composer.voiceStop")}>
+          <Check />
+        </Button>
+        <Button
+          type="button"
+          className="size-14 rounded-full [&_svg:not([class*='size-'])]:size-6"
+          onClick={onSend}
+          disabled={!value.trim()}
+          aria-label={t("assistant.composer.send")}
+          title={t("assistant.composer.send")}
+        >
+          <ArrowUp />
+        </Button>
+      </div>
+    </div>,
+    document.body,
   )
 }

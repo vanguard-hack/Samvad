@@ -63,7 +63,12 @@ export interface UserMenuProps {
   className?: string;
   /** Samvad: translated strings for the built-in rows. */
   labels?: UserMenuLabels;
+  /** Samvad: extra inline switches after the theme switch. */
+  switches?: UserMenuSwitchRow[];
 }
+
+/** Samvad: another inline switch, under the theme one (e.g. the interface language on phones). */
+export interface UserMenuSwitchRow { label: string; icon: ReactNode; value: string; options: { value: string; label: string; icon: ReactNode }[]; onChange: (value: string) => void }
 
 export interface UserMenuLabels { theme?: string; light?: string; dark?: string; system?: string; signOut?: string; signingOut?: string; accountMenu?: string }
 
@@ -145,7 +150,7 @@ function focusStop(stop: HTMLElement | undefined) {
   target?.focus({ preventScroll: true });
 }
 
-export function UserMenu({ user, status: statusProp, defaultStatus = "available", onStatusChange, theme: themeProp, defaultTheme = "system", onThemeChange, showTheme = true, items = [], onSignOut, signOutKeys, align = "end", showName = false, open: openProp, defaultOpen = false, onOpenChange, portal = true, ref, className, labels = {} }: UserMenuProps) {
+export function UserMenu({ user, status: statusProp, defaultStatus = "available", onStatusChange, theme: themeProp, defaultTheme = "system", onThemeChange, showTheme = true, items = [], onSignOut, signOutKeys, align = "end", showName = false, open: openProp, defaultOpen = false, onOpenChange, portal = true, ref, className, labels = {}, switches = [] }: UserMenuProps) {
   const themeOptions = themes.map(o => ({ ...o, label: labels[o.value] ?? o.label }));
   const id = useId();
   const menuId = `${id}-menu`;
@@ -381,11 +386,12 @@ export function UserMenu({ user, status: statusProp, defaultStatus = "available"
           {item.keys && <Keys keys={item.keys} />}
         </motion.button>)}
       </>}
-      {(showTheme || showStatus) && <>
+      {(showTheme || showStatus || switches.length > 0) && <>
         <div className={styles.separator} role="separator" />
         {showStatus && <Segmented label="Status" icon={<PresenceDot status={status} />} value={status} onChange={changeStatus}
           options={userStatuses.map(option => ({ ...option, icon: <PresenceDot status={option.value} /> }))} variants={row} />}
         {showTheme && <Segmented label={labels.theme ?? "Theme"} icon={<SunMoon size={16} strokeWidth={1.75} />} value={theme} onChange={changeTheme} options={themeOptions} variants={row} />}
+        {switches.map(s => <Segmented key={s.label} {...s} variants={row} />)}
       </>}
       <div className={styles.separator} role="separator" />
       <motion.button type="button" role="menuitem" tabIndex={-1} className={styles.item} data-stop="item" data-tone="danger" data-label={labels.signOut ?? "Sign out"} variants={row}

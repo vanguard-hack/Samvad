@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useIsMobile } from "@/hooks/use-mobile"
 import type { Department, SampleAppointment } from "@/data/appointments"
 import { DepartmentFilter, MiniCalendar, TimezoneNote, UpNext } from "./calendar-sidebar"
 import {
@@ -20,6 +21,7 @@ import {
   type CalendarView,
 } from "./calendar-utils"
 import { AgendaView, MonthView, TimeGridView } from "./calendar-views"
+import { MobileCalendar } from "./mobile-calendar"
 
 /** What to bring into view: an appointment (highlighted) or just a day. `key` changes per request. */
 export type CalendarFocus = { key: string; date: string; id?: string }
@@ -44,6 +46,7 @@ type Props = {
 export function EventCalendar({ appointments, onOpen, focus = null, onMonthShown, onBook }: Props) {
   const { t, i18n } = useTranslation()
   const now = useNow()
+  const isMobile = useIsMobile()
   // Phones start on the agenda: a month grid has no room for names there.
   const [view, setView] = useState<CalendarView>(() => (window.matchMedia("(max-width: 639px)").matches ? "agenda" : "month"))
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
@@ -91,8 +94,24 @@ export function EventCalendar({ appointments, onOpen, focus = null, onMonthShown
   }
   const handlers = { onOpen, onDay: goDay, onSlot: onBook }
 
+  // Phones get their own layout: a month of round day chips over the selected day's consultations.
+  if (isMobile) {
+    return (
+      <MobileCalendar
+        appointments={appointments}
+        now={now}
+        selected={anchor}
+        onSelect={setAnchor}
+        onOpen={onOpen}
+        onBook={onBook && (() => onBook(...nextHalfHour(anchor)))}
+        highlightId={focusId}
+      />
+    )
+  }
+
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden rounded-xl border bg-card">
+    // Edge to edge on the page: no card around it.
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       <aside className="hidden w-64 shrink-0 flex-col overflow-y-auto border-e lg:flex">
         <div className="border-b p-3">
           <MiniCalendar

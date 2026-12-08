@@ -5,8 +5,10 @@ import { Outlet } from "react-router"
 import { useAuth } from "@/auth/auth-provider"
 import { SidebarInset, SidebarProvider, useSidebar } from "@/components/ui/sidebar"
 import { FloatingAssistant } from "@/features/assistant/floating-assistant"
+import { FirstRunTour } from "@/features/onboarding/first-run-tour"
 import { AppSidebar } from "./app-sidebar"
 import { AppTopbar } from "./app-topbar"
+import { MobileTabBar } from "./mobile-tab-bar"
 
 /** Collapsed/expanded rail state, remembered per doctor (Supabase user id). */
 function useRailState() {
@@ -49,7 +51,7 @@ function RailShortcut() {
 
 /**
  * App shell (App-rail pattern): sidebar that folds into an icon rail, a sheet
- * on phones, breadcrumbs in the top bar, and an inset main panel. The viewport
+ * on phones (hidden there: a bottom tab bar takes over), breadcrumbs in the top bar, and an inset main panel. The viewport
  * never scrolls; only the panel's content area does, if needed.
  */
 export function AppLayout() {
@@ -60,6 +62,7 @@ export function AppLayout() {
     <SidebarProvider open={open} onOpenChange={setOpen} className="h-svh overflow-hidden">
       <RailShortcut />
       <FloatingAssistant />
+      <FirstRunTour />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
@@ -67,11 +70,12 @@ export function AppLayout() {
         {t("common.skipToContent")}
       </a>
       <AppSidebar />
-      <SidebarInset className="min-h-0 overflow-hidden bg-surface md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
+      <SidebarInset className="min-h-0 overflow-hidden bg-surface max-md:pt-[env(safe-area-inset-top)] md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
         <AppTopbar />
         <div id="main" className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </div>
+        <MobileTabBar />
       </SidebarInset>
     </SidebarProvider>
   )

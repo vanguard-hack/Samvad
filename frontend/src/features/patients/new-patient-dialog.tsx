@@ -625,13 +625,14 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
             </div>
           )}
 
-          <DialogFooter className="mt-3 mb-0">
+          {/* Phones: the two buttons side by side at their own width, not full-width bars, with larger text. */}
+          <DialogFooter className="mt-3 mb-0 max-sm:flex-row max-sm:justify-end">
             {created === null && (
-              <Button type="button" variant="outline" size="sm" onClick={() => (step === 0 ? close(false) : goTo(step - 1))}>
+              <Button type="button" variant="outline" size="sm" className="max-md:h-10 max-md:px-5 max-md:text-base" onClick={() => (step === 0 ? close(false) : goTo(step - 1))}>
                 {step === 0 ? t("common.cancel") : t("newPatient.back")}
               </Button>
             )}
-            <Button type="submit" size="sm" disabled={saving}>
+            <Button type="submit" size="sm" className="max-md:h-10 max-md:px-5 max-md:text-base" disabled={saving}>
               {saving && <Spinner size={null} className="text-current" />}
               {primaryLabel}
             </Button>

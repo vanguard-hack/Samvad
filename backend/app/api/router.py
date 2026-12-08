@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.api.endpoints import (
     appointments,
     assistant,
+    conversations,
     health,
     intake,
     interpreter,
@@ -28,3 +29,4 @@ api_router.include_router(interpreter.router, prefix="/interpreter")
 api_router.include_router(appointments.router)
 api_router.include_router(reports.router)
 api_router.include_router(prescriptions.router)
+api_router.include_router(conversations.router)

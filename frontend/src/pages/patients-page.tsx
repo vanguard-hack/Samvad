@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { saveIntakeConversation } from "@/features/assistant/conversations-api"
 import { useQueueColumns } from "@/features/patients/columns"
+import { MobilePatientList, type StatusFilter } from "@/features/patients/mobile-patient-list"
 import { NewPatientDialog, type NewPatientInput } from "@/features/patients/new-patient-dialog"
 import {
   createPatient,
@@ -38,6 +39,7 @@ import { cn } from "@/lib/utils"
 import type { BookingDraft } from "@/features/consultations/booking-api"
 import type { BookingReturnState } from "@/pages/consultations-page"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { toast } from "@/lib/toast"
 
 const SORTS = { urgency: byUrgency, due: byDue, lastEvent: byLastEvent, name: (a: PatientRow, b: PatientRow) => a.full_name.localeCompare(b.full_name) }
@@ -76,6 +78,9 @@ export function PatientsPage() {
   const tableLabels = useDataTableLabels()
   const [priority, setPriority] = useState("all")
   const [sort, setSort] = useState<SortKey>("urgency")
+  // Phones list every status unless filtered (their filters rise from the bottom).
+  const isMobile = useIsMobile()
+  const [mobileStatus, setMobileStatus] = useState<StatusFilter>("all")
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -103,7 +108,10 @@ export function PatientsPage() {
           setAutoLanguage(action.language)
           setAdding(true)
         } else if (action.type === "show_queue") {
-          if (action.status && (QUEUE_STATUSES as readonly string[]).includes(action.status)) setTab(action.status as QueueStatus)
+          if (action.status && (QUEUE_STATUSES as readonly string[]).includes(action.status)) {
+            setTab(action.status as QueueStatus)
+            setMobileStatus(action.status as QueueStatus)
+          }
           if (action.priority) setPriority(action.priority)
           // No clinic filter on screen: a clinic asked for by voice goes in the search box, which matches clinics.
           if (action.clinic && action.clinic !== "all") setQuery(action.clinic)
@@ -222,20 +230,68 @@ export function PatientsPage() {
     return () => observer.disconnect()
   }, [rows, loading])
 
+  const dialogs = (
+    <>
+      <NewPatientDialog
+        key={autoLanguage ?? "manual"}
+        open={adding}
+        onOpenChange={(o) => {
+          setAdding(o)
+          if (o) return
+          setAutoLanguage(null)
+          if (bookingDraft) {
+            // Back to the booking; a patient who wasn't saved (no consent) can't be booked, so none is preselected.
+            const booking: BookingDraft = { ...bookingDraft, patientId: bookPatientId ?? undefined }
+            setBookingDraft(null)
+            navigate("/consultations", { state: { booking } satisfies BookingReturnState })
+          }
+        }}
+        onCreate={onCreate}
+        autoLanguage={autoLanguage}
+      />
+      <QueueDetailsDialog patient={editing} clinics={clinics} onOpenChange={(o) => !o && setEditing(null)} onSave={save} />
+    </>
+  )
+
+  // Phones: a full-page list of records with search, filters from the bottom and a big round +.
+  if (isMobile) {
+    return (
+      <>
+        <MobilePatientList
+          patients={patients}
+          loading={loading}
+          loadError={loadError}
+          onRetry={() => void load()}
+          onAdd={() => setAdding(true)}
+          query={query}
+          onQueryChange={setQuery}
+          status={mobileStatus}
+          onStatusChange={setMobileStatus}
+          priority={priority}
+          onPriorityChange={setPriority}
+          sort={sort}
+          onSortChange={setSort}
+        />
+        {dialogs}
+      </>
+    )
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="flex items-center gap-2 text-base font-semibold">
-            {t("queue.title")}
-            <Badge className="h-4.5 bg-danger px-1.5 text-[11px] text-white tabular-nums">
+          {/* Phones: just "Patients", big, with no subtitle. */}
+          <h1 className="flex items-center gap-2 text-base font-semibold max-md:text-3xl max-md:font-bold">
+            {isMobile ? t("nav.patients") : t("queue.title")}
+            <Badge className="h-4.5 bg-danger px-1.5 text-[11px] text-white tabular-nums max-md:h-6 max-md:px-2 max-md:text-sm">
               {loading ? <Skeleton className="h-2.5 w-3 bg-white/40" /> : counts.needs_action}
             </Badge>
           </h1>
-          <p className="text-xs text-muted-foreground">{t("queue.subtitle")}</p>
+          <p className="text-xs text-muted-foreground max-md:hidden">{t("queue.subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label={t("queue.col.status")} className="flex rounded-lg border bg-muted/50 p-0.5">
+          <div role="tablist" aria-label={t("queue.col.status")} className="flex rounded-lg border bg-muted/50 p-0.5 max-md:hidden">
             {QUEUE_STATUSES.map((s) => (
               <button
                 key={s}
@@ -319,24 +375,7 @@ export function PatientsPage() {
         />
       </div>
 
-      <NewPatientDialog
-        key={autoLanguage ?? "manual"}
-        open={adding}
-        onOpenChange={(o) => {
-          setAdding(o)
-          if (o) return
-          setAutoLanguage(null)
-          if (bookingDraft) {
-            // Back to the booking; a patient who wasn't saved (no consent) can't be booked, so none is preselected.
-            const booking: BookingDraft = { ...bookingDraft, patientId: bookPatientId ?? undefined }
-            setBookingDraft(null)
-            navigate("/consultations", { state: { booking } satisfies BookingReturnState })
-          }
-        }}
-        onCreate={onCreate}
-        autoLanguage={autoLanguage}
-      />
-      <QueueDetailsDialog patient={editing} clinics={clinics} onOpenChange={(o) => !o && setEditing(null)} onSave={save} />
+      {dialogs}
     </div>
   )
 }

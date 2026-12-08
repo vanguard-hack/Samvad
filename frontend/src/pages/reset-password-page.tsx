@@ -43,10 +43,10 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-4 py-6">
-      <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-none sm:p-8">
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <LogoMark className="size-9" />
+    <main className="grid min-h-dvh place-items-center bg-background p-4">
+      <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-none sm:px-8">
+        <div className="mb-5 flex flex-col items-center gap-2 text-center">
+          <LogoMark className="size-7 [@media(max-height:560px)]:hidden" />
           <div className="flex flex-col gap-1">
             <h1 className="text-lg font-semibold">{t("auth.newPasswordTitle")}</h1>
             <p className="text-sm text-muted-foreground">

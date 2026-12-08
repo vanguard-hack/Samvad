@@ -35,7 +35,7 @@ function NavItems({ items }: { items: NavItem[] }) {
         const label = t(`nav.${item.key}`)
         const active = isActivePath(pathname, item.to)
         return (
-          <SidebarMenuItem key={item.key}>
+          <SidebarMenuItem key={item.key} data-tour={item.key}>
             <SidebarMenuButton
               isActive={active}
               tooltip={label}
@@ -116,7 +116,7 @@ export function AppSidebar() {
 
       {/* Collapsed, the rail is only 3rem wide: the footer's usual padding would squeeze the 40px avatar
           button into a 30px-wide pill (an oval hover highlight), so it gets a round 40px button instead. */}
-      <SidebarFooter className={collapsed ? "items-center px-0" : undefined}>
+      <SidebarFooter data-tour="account" className={collapsed ? "items-center px-0" : undefined}>
         <AccountMenu showName={!collapsed} className={collapsed ? undefined : "w-full min-w-0"} />
       </SidebarFooter>
 

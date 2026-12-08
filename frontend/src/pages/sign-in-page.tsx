@@ -1,5 +1,5 @@
 import { ArrowLeft, MailCheck } from "lucide-react"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router"
 
@@ -8,7 +8,7 @@ import { PasswordStrengthInput } from "@/components/reui/password-strength-input
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldGroup } from "@/components/ui/field"
-import { InputOtp } from "@/components/ui/board-input-otp"
+import { CodeSlots, type CodeSlotsProps } from "@/components/ui/code-slots"
 import { errorKey, MIN_PASSWORD, RECOVERY_FLAG, type AuthError } from "@/auth/auth-errors"
 import { passwordMeetsAll } from "@/auth/password-rules"
 import { supabase } from "@/lib/supabase"
@@ -207,17 +207,18 @@ export function SignInPage() {
   if (mode === "signUp") {
     const mismatch = confirm.length > 0 && confirm !== password
     return (
-      <main className="flex min-h-dvh w-full items-center justify-center bg-background p-6 md:p-10">
-        <div className="flex w-full max-w-sm flex-col gap-6">
+      // Sized to fit a laptop screen without scrolling: keep it that way when adding fields.
+      <main className="flex min-h-dvh w-full items-center justify-center bg-background p-4">
+        <div className="flex w-full max-w-sm flex-col">
           <Card>
             <CardHeader className="text-center">
-              <LogoMark className="mx-auto mb-2 size-9" />
+              <LogoMark className="mx-auto mb-1 size-7 [@media(max-height:560px)]:hidden" />
               <CardTitle className="text-lg">{t("auth.signUpTitle")}</CardTitle>
               <CardDescription>{t("auth.signUpHint")}</CardDescription>
             </CardHeader>
             <CardContent>
               <form ref={formRef} onSubmit={onSubmit} noValidate>
-                <FieldGroup>
+                <FieldGroup className="gap-3">
                   <Field>
                     <FloatingLabelInput label={t("auth.fullName")}
                       id="full-name"
@@ -260,7 +261,7 @@ export function SignInPage() {
                       onChange={(e) => setConfirm(e.target.value)}
                       aria-invalid={mismatch || undefined}
                     />
-                    <FieldDescription>{mismatch ? t("auth.errors.mismatch") : t("auth.confirmHint")}</FieldDescription>
+                    {mismatch && <FieldDescription>{t("auth.errors.mismatch")}</FieldDescription>}
                   </Field>
 
                   {error && (
@@ -270,7 +271,7 @@ export function SignInPage() {
                     </div>
                   )}
 
-                  <Field>
+                  <Field className="gap-2">
                     <Button type="submit" disabled={!canSubmit}>
                       {busy && <Spinner size={null} className="text-current" />}
                       {t("auth.createAccount")}
@@ -300,10 +301,10 @@ export function SignInPage() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-4 py-6">
-      <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-none sm:p-8">
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          {mode === "sent" ? <MailCheck className="size-9 text-primary" /> : <LogoMark className="size-9" />}
+    <main className="grid min-h-dvh place-items-center bg-background p-4">
+      <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-none sm:px-8">
+        <div className="mb-5 flex flex-col items-center gap-2 text-center">
+          {mode === "sent" ? <MailCheck className="size-7 text-primary" /> : <LogoMark className="size-7 [@media(max-height:560px)]:hidden" />}
           <div className="flex flex-col gap-1">
             <h1 className="text-lg font-semibold">
               {mode === "sent" ? t("auth.checkEmail") : t("auth.title")}
@@ -346,15 +347,23 @@ export function SignInPage() {
                   <label htmlFor="code" className="text-sm font-medium">
                     {t("auth.code")}
                   </label>
-                  {/* BoardUI Input OTP: one box per digit (Supabase sends 8); typing, paste and email autofill. */}
-                  <InputOtp
+                  {/* React Bits CodeSlots: one slot per digit (Supabase sends 8); typing, paste and email
+                      autofill. A wrong code drains the slots under the danger tint; typing again clears the error. */}
+                  <FittedCodeSlots
                     id="code"
                     length={CODE_LENGTH}
                     autoFocus
                     value={code}
-                    onChange={setCode}
-                    isInvalid={!!error}
-                    aria-label={t("auth.code")}
+                    onChange={(next) => {
+                      setCode(next)
+                      if (next) {
+                        setError(null)
+                        setErrorDetail(null)
+                      }
+                    }}
+                    status={error ? "error" : "idle"}
+                    ariaLabel={t("auth.code")}
+                    countLabel={(n, total) => t("auth.codeCount", { n, total })}
                   />
                 </>
               )}
@@ -429,5 +438,44 @@ export function SignInPage() {
           </>
       </div>
     </main>
+  )
+}
+
+const SLOT_GAP = 6
+
+/**
+ * CodeSlots in the app's colours, with the slots sized to fill the card's width: eight of
+ * them have to fit a phone as well as a laptop, and the component takes a size in pixels.
+ */
+function FittedCodeSlots(props: Omit<CodeSlotsProps, "slotSize" | "gap">) {
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const measure = () => setWidth(el.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const n = props.length ?? 6
+  const slotSize = Math.max(24, Math.min(40, Math.floor((width - SLOT_GAP * (n - 1)) / n)))
+  return (
+    <div ref={box} className="flex justify-center">
+      {width > 0 && (
+        <CodeSlots
+          {...props}
+          slotSize={slotSize}
+          gap={SLOT_GAP}
+          radius={8}
+          accentColor="var(--primary)"
+          inkColor="var(--foreground)"
+          slotColor="var(--muted)"
+          digitColor="var(--primary-foreground)"
+          dangerColor="var(--destructive)"
+        />
+      )}
+    </div>
   )
 }

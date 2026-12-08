@@ -6,6 +6,7 @@
    unicode-range, so the browser only downloads the files for glyphs that are
    actually on screen. */
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/noto-sans-devanagari";
 @import "@fontsource-variable/noto-sans-bengali";
 @import "@fontsource-variable/noto-sans-gujarati";
@@ -41,6 +42,8 @@
     "Noto Sans Telugu Variable", "Noto Sans Meetei Mayek Variable", "Noto Sans Ol Chiki",
     "Noto Naskh Arabic Variable", system-ui, -apple-system, sans-serif;
   --font-heading: var(--font-sans);
+  /* Code in the landing page's terminal block, as in shadcn's Code Block. */
+  --font-code: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -72,6 +75,36 @@
   --color-caution-soft: var(--caution-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+
+  /* Landing page: the Ink band and its fixed-light pieces, the blue field's ink, the keycap
+     base and the landing shadows (DESIGN.md, Two Fields). Theme-independent on purpose. */
+  --color-ink: #1d1d1f;
+  --color-ink-muted: #a1a1a6;
+  --color-ink-link: #8ab8ff;
+  --color-ink-paper: #f5f5f7;
+  --color-ink-paper-text: #424245;
+  /* The paper's far gradient stop, and Caution Amber pinned to its light-theme values
+     so a status chip on the always-light paper stays readable in dark mode. */
+  --color-ink-paper-tint-from: #e6f0fd;
+  --color-ink-paper-tint: #a9c6ef;
+  /* The Languages band: a navy gradient, dark enough for white type and the white tiles. */
+  --color-navy-from: #071a3d;
+  --color-navy-via: #040f27;
+  --color-navy-to: #010613;
+  --color-ink-paper-caution: #8a5300;
+  --color-ink-paper-caution-soft: #fff4dc;
+  --color-field-ink: #0b4f99;
+  --color-keycap-edge: #c7c7cc;
+  /* The footer credit’s heart: the one red on the page that is not a safety state. */
+  --color-heart: #e0344a;
+  /* The landing keycaps' press light: a bright key amber, not the clinical Caution Amber. */
+  --color-key-amber: #ffc53d;
+  --color-key-amber-edge: #d99200;
+  --color-key-amber-ink: #3d2600;
+  --shadow-cta: 0 8px 20px -10px rgb(0 102 204 / 0.7);
+  --shadow-bubble: 0 10px 30px -18px rgb(0 0 0 / 0.35);
+  --shadow-bubble-blue: 0 10px 30px -18px rgb(0 102 204 / 0.8);
+  --shadow-report: 0 30px 60px -30px rgb(0 0 0 / 0.8);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -377,6 +410,13 @@
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
     color-scheme: light;
+    overflow-x: clip;
+  }
+  /* Phones, inside the app (not the landing page): 18px root, so text reads comfortably larger. */
+  @media (max-width: 767px) {
+    html:has([data-slot="sidebar-wrapper"]) {
+      font-size: 112.5%;
+    }
   }
   html.dark {
     color-scheme: dark;
@@ -384,6 +424,7 @@
   body {
     @apply bg-background text-foreground text-sm antialiased;
     font-feature-settings: "ss03";
+    overflow-x: clip;
   }
   /* Urdu and Kashmiri read best in Nastaliq; Sindhi stays in Naskh. */
   :lang(ur),
@@ -453,10 +494,19 @@
     pointer-events: none;
   }
   /* Frosted sticky bar — the one place the design uses backdrop blur. */
+  /* The landing nav's glass: mostly see-through, heavily blurred, with a faint top sheen and a
+     light edge along the top so it reads as a pane over the page. */
   .frosted {
-    background-color: color-mix(in srgb, var(--background) 80%, transparent);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    background-color: color-mix(in srgb, var(--background) 55%, transparent);
+    background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+    backdrop-filter: saturate(180%) blur(24px);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+  }
+  /* Light mode needs more of the pane: over the dark navy band, 55% white turns the grey
+     nav links unreadable. Dark mode keeps the clearer glass. */
+  html:not(.dark) .frosted {
+    background-color: color-mix(in srgb, var(--background) 72%, transparent);
   }
   .tracking-display {
     letter-spacing: -0.015em;
@@ -515,5 +565,22 @@
   &:active {
     transform:
     scale(0.97);
+  }
+}
+/* Landing page (pages/landing-page.tsx): themed text selection and smooth
+   in-page jumps for the section links. */
+.landing ::selection {
+  background-color: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+#languages ::selection {
+  background-color: rgb(255 255 255 / 0.3);
+}
+/* The focus blue vanishes on the blue field: rings there are white. */
+#languages :focus-visible {
+  outline-color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
   }
 }

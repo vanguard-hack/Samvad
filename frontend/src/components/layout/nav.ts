@@ -43,7 +43,11 @@ export const ACCOUNT_ITEMS: NavItem[] = [
   { key: "settings", to: "/settings", icon: SettingsIcon },
 ]
 
-export const ALL_NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), ...ACCOUNT_ITEMS]
+/** Phone tab bar: these sections either side of the voice button (the account takes the last slot). */
+export const TAB_BAR_LEFT = ["patients", "interpreter", "consultations"]
+export const TAB_BAR_RIGHT = ["conversations", "assistant"]
+
+export const ALL_NAV_ITEMS =[...NAV_GROUPS.flatMap((g) => g.items), ...ACCOUNT_ITEMS]
 
 export function isActivePath(pathname: string, to: string) {
   // "/" is the Patients home; a patient record (/patients/:id) belongs to it too.
