@@ -1,48 +1,58 @@
 import { animate } from "motion/react"
 
 /**
- * The phone tab bar's selection bubble: a clear glass pill that glides from tab to tab. The tab bar
- * uses it to mark the current section, and the first-run tour to point at each tab.
+ * The phone tab bar's glass bubble: a light glass pill around a tab's icon and label (a circle
+ * around the round voice button). The tab bar marks the current section with it, and the
+ * first-run tour points with it. It has no flourish of its own: it just slides from tab to tab.
  */
 
 export type BubbleBox = { left: number; top: number; width: number; height: number }
 
-/** Shape and fill. Pair it with one of the shadows below. */
-export const GLASS_BUBBLE = "overflow-hidden rounded-full bg-linear-to-b from-white/25 to-white/5 backdrop-saturate-150"
+const PILL_PAD_X = 8
+const PILL_PAD_Y = 4
+const VOICE_PAD = 4
+const GLIDE = { duration: 0.38, ease: [0.22, 1, 0.36, 1] as const }
 
-// A bright rim, a soft inner glow and a shadow lifting it off the bar. Kept as whole class names so
-// Tailwind finds them.
-export const GLASS_SHADOW =
-  "shadow-[inset_0_1px_1px_rgb(255_255_255/0.95),inset_0_-1px_1px_rgb(255_255_255/0.4),inset_0_0_0_1px_rgb(255_255_255/0.5),inset_0_0_14px_rgb(255_255_255/0.3),0_0_0_1px_rgb(255_255_255/0.35),0_8px_20px_-6px_rgb(0_0_0/0.45)]"
-/** The same, with a spread that dims everything outside the bubble (the tour's scrim). */
+/** Shape and fill: a faint white wash. Pair it with one of the shadows below. */
+export const GLASS_BUBBLE = "rounded-full bg-linear-to-b from-white/20 to-white/[0.06] backdrop-brightness-110 backdrop-saturate-150"
+
+// No rim: a soft inner glow and a shadow under it. Kept as whole class names so Tailwind finds them.
+/** On the bar itself. */
+export const GLASS_SHADOW = "shadow-[inset_0_0_14px_rgb(255_255_255/0.28),inset_0_6px_10px_-6px_rgb(255_255_255/0.45),0_4px_12px_-6px_rgb(0_0_0/0.25)]"
+/** In the tour, with a spread that dims everything outside the bubble. */
 export const GLASS_SHADOW_SCRIM =
-  "shadow-[inset_0_1px_1px_rgb(255_255_255/0.95),inset_0_-1px_1px_rgb(255_255_255/0.4),inset_0_0_0_1px_rgb(255_255_255/0.5),inset_0_0_14px_rgb(255_255_255/0.3),0_0_0_1px_rgb(255_255_255/0.35),0_8px_20px_-6px_rgb(0_0_0/0.45),0_0_0_9999px_rgb(0_0_0/0.5)]"
+  "shadow-[inset_0_0_14px_rgb(255_255_255/0.28),inset_0_6px_10px_-6px_rgb(255_255_255/0.45),0_6px_16px_-6px_rgb(0_0_0/0.35),0_0_0_9999px_rgb(0_0_0/0.5)]"
 
-/** The highlight across the bubble's top. */
-export function GlassShine() {
-  return <span aria-hidden="true" className="absolute inset-x-[18%] top-[3px] h-[42%] rounded-full bg-linear-to-b from-white/55 to-white/0" />
-}
-
-/**
- * Moves the bubble to `box`: it pops in when there was nothing before, and otherwise glides there,
- * stretching as it goes and settling with a little give. With reduced motion it just appears.
- */
-export function glideBubble(el: HTMLElement, box: BubbleBox, prev: BubbleBox | null, reduced: boolean) {
-  const frame = { x: box.left, y: box.top, width: box.width, height: box.height }
-  if (!prev || reduced) {
-    animate(el, frame, { duration: 0 })
-    if (!prev) {
-      animate(el, { scale: reduced ? 1 : [0.7, 1], opacity: [0, 1] }, reduced ? { duration: 0.12 } : { type: "spring", stiffness: 420, damping: 24 })
-    }
-  } else if (Math.abs(prev.left - box.left) > 1 || Math.abs(prev.width - box.width) > 1) {
-    animate(el, frame, { type: "spring", stiffness: 320, damping: 28 })
-    animate(el, { scaleX: [1, 1.22, 1], scaleY: [1, 0.86, 1] }, { duration: 0.46, ease: "easeInOut" })
-  } else {
-    animate(el, frame, { duration: 0 })
+/** The box around what a tab shows (its icon and label), not the whole slot it sits in. */
+function contentBox(el: HTMLElement): BubbleBox {
+  let left = Infinity
+  let top = Infinity
+  let right = -Infinity
+  let bottom = -Infinity
+  for (const child of Array.from(el.children)) {
+    const c = child.getBoundingClientRect()
+    if (c.width === 0) continue
+    left = Math.min(left, c.left)
+    top = Math.min(top, c.top)
+    right = Math.max(right, c.right)
+    bottom = Math.max(bottom, c.bottom)
   }
+  if (left === Infinity) return el.getBoundingClientRect()
+  return { left, top, width: right - left, height: bottom - top }
 }
 
-/** Fades the bubble out where nothing is selected. */
-export function hideBubble(el: HTMLElement, reduced: boolean) {
-  animate(el, { opacity: 0, scale: reduced ? 1 : 0.85 }, { duration: reduced ? 0.08 : 0.16 })
+/** Where the bubble goes for a tab, in viewport coordinates. */
+export function bubbleBox(el: HTMLElement, voice = false): BubbleBox {
+  if (voice) {
+    const b = (el.querySelector("button") ?? el).getBoundingClientRect()
+    return { left: b.left - VOICE_PAD, top: b.top - VOICE_PAD, width: b.width + VOICE_PAD * 2, height: b.height + VOICE_PAD * 2 }
+  }
+  const c = contentBox(el)
+  return { left: c.left - PILL_PAD_X, top: c.top - PILL_PAD_Y, width: c.width + PILL_PAD_X * 2, height: c.height + PILL_PAD_Y * 2 }
+}
+
+/** Puts the bubble at `box`: straight there the first time, a smooth slide after that. */
+export function slideBubble(el: HTMLElement, box: BubbleBox, prev: BubbleBox | null, reduced: boolean) {
+  el.style.opacity = "1"
+  animate(el, { x: box.left, y: box.top, width: box.width, height: box.height }, prev && !reduced ? GLIDE : { duration: 0 })
 }

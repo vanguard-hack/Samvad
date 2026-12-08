@@ -8,7 +8,7 @@ import { toggleVoiceMode, useVoiceActive } from "@/features/assistant/voice-mode
 import { useInterpreterControl } from "@/features/interpreter/interpreter-control"
 import { cn } from "@/lib/utils"
 import { AccountMenu } from "./account-menu"
-import { GLASS_BUBBLE, GLASS_SHADOW, GlassShine, glideBubble, hideBubble, type BubbleBox } from "./glass-bubble"
+import { bubbleBox, GLASS_BUBBLE, GLASS_SHADOW, slideBubble, type BubbleBox } from "./glass-bubble"
 import { ALL_NAV_ITEMS, isActivePath, TAB_BAR_LEFT, TAB_BAR_RIGHT, type NavItem } from "./nav"
 
 const byKey = (key: string) => ALL_NAV_ITEMS.find((i) => i.key === key) as NavItem
@@ -99,11 +99,7 @@ function AccountTab() {
   )
 }
 
-// How far the bubble reaches past its tab: a little wider, and just over the bar's edges.
-const BUBBLE_PAD_X = 4
-const BUBBLE_PAD_Y = 2
-
-/** A glass bubble behind the current section's tab, gliding to the next one when it changes. */
+/** A glass pill behind the current section's tab, sliding to the next one when it changes. */
 function useSelectionBubble() {
   const { pathname } = useLocation()
   const reduced = !!useReducedMotion()
@@ -119,17 +115,15 @@ function useSelectionBubble() {
       const tab = bar.querySelector<HTMLElement>('a[aria-current="page"]')
       if (!tab || tab.offsetWidth === 0) {
         // On a page with no tab of its own (settings, say), nothing is marked.
-        if (last.current) hideBubble(bubble, reduced)
+        bubble.style.opacity = "0"
         last.current = null
         return
       }
-      const box = {
-        left: tab.offsetLeft - BUBBLE_PAD_X,
-        top: tab.offsetTop - BUBBLE_PAD_Y,
-        width: tab.offsetWidth + BUBBLE_PAD_X * 2,
-        height: tab.offsetHeight + BUBBLE_PAD_Y * 2,
-      }
-      glideBubble(bubble, box, last.current, reduced)
+      // The bubble sits inside the bar, so its box is measured from the bar's corner.
+      const b = bubbleBox(tab)
+      const origin = bar.getBoundingClientRect()
+      const box = { ...b, left: b.left - origin.left, top: b.top - origin.top }
+      slideBubble(bubble, box, last.current, reduced)
       last.current = box
     }
     place()
@@ -159,12 +153,10 @@ export function MobileTabBar() {
             "pointer-events-none absolute top-0 left-0",
             GLASS_BUBBLE,
             GLASS_SHADOW,
-            // A faint tint and edge so the clear glass still reads on a plain light or dark bar.
-            "bg-black/[0.035] ring-1 ring-black/[0.06] dark:bg-white/[0.07] dark:ring-white/12",
+            // A faint tint, no edge, so the clear glass still reads on a plain light or dark bar.
+            "bg-black/[0.04] dark:bg-white/[0.08]",
           )}
-        >
-          <GlassShine />
-        </span>
+        />
         {TAB_BAR_LEFT.map((key) => (
           <Tab key={key} item={byKey(key)} />
         ))}

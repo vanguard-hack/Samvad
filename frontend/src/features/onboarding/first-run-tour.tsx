@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 
 import { useAuth } from "@/auth/auth-provider"
 import { Button } from "@/components/ui/button"
-import { GLASS_BUBBLE, GLASS_SHADOW_SCRIM, GlassShine, glideBubble, type BubbleBox } from "@/components/layout/glass-bubble"
+import { bubbleBox, GLASS_BUBBLE, GLASS_SHADOW_SCRIM, slideBubble, type BubbleBox } from "@/components/layout/glass-bubble"
 import { useSidebar } from "@/components/ui/sidebar"
 import { DoctorIcon } from "@/features/assistant/doctor-icon"
 import { useVoiceShortcutLabel } from "@/features/settings/speech-settings"
@@ -52,25 +52,6 @@ const CARD_WIDTH = 320
 const GAP = 14
 const EDGE = 16
 const SPOT_PAD = 4
-// On phones the spotlight is a glass bubble over a tab, a little larger than the tab, as the
-// selection bubble in a phone's own tab bar is.
-const BUBBLE_PAD_X = 6
-const BUBBLE_PAD_Y = 3
-
-/** The element's box grown to cover its direct children (the voice button rises out of its slot). */
-function coveringBox(el: HTMLElement) {
-  const r = el.getBoundingClientRect()
-  let { left, top, right, bottom } = r
-  for (const child of Array.from(el.children)) {
-    const c = child.getBoundingClientRect()
-    if (c.width === 0) continue
-    left = Math.min(left, c.left)
-    top = Math.min(top, c.top)
-    right = Math.max(right, c.right)
-    bottom = Math.max(bottom, c.bottom)
-  }
-  return { left, top, width: right - left, height: bottom - top, right, bottom }
-}
 
 function useTourVisibility() {
   const { user, isLoaded } = useAuth()
@@ -151,14 +132,14 @@ function Tour({ onClose }: { onClose: () => void }) {
     const el = target
       ? Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)).find((e) => e.getBoundingClientRect().width > 0)
       : undefined
-    const r = el ? coveringBox(el) : undefined
+    const r = el?.getBoundingClientRect()
     const place = (top: number, left: number) => {
       card.style.top = `${Math.round(top)}px`
       card.style.left = `${Math.round(left)}px`
       card.style.visibility = "visible"
     }
 
-    if (!r || r.width === 0) {
+    if (!el || !r || r.width === 0) {
       spot.style.display = "none"
       scrim.style.display = "block"
       lastBubble.current = null
@@ -170,12 +151,12 @@ function Tour({ onClose }: { onClose: () => void }) {
     // The spotlight's spread shadow is the scrim, leaving its own box clear.
     scrim.style.display = "none"
     spot.style.display = "block"
-    const padX = isMobile ? BUBBLE_PAD_X : SPOT_PAD
-    const padY = isMobile ? BUBBLE_PAD_Y : SPOT_PAD
-    const box: BubbleBox = { left: r.left - padX, top: r.top - padY, width: r.width + padX * 2, height: r.height + padY * 2 }
+    const box: BubbleBox = isMobile
+      ? bubbleBox(el, stop.key === "voice")
+      : { left: r.left - SPOT_PAD, top: r.top - SPOT_PAD, width: r.width + SPOT_PAD * 2, height: r.height + SPOT_PAD * 2 }
 
     if (isMobile) {
-      glideBubble(spot, box, lastBubble.current, reduced)
+      slideBubble(spot, box, lastBubble.current, reduced)
       lastBubble.current = box
     } else {
       spot.style.width = `${box.width}px`
@@ -191,7 +172,7 @@ function Tour({ onClose }: { onClose: () => void }) {
       const below = bottom + GAP
       place(below + ch + EDGE <= vh ? below : Math.max(EDGE, box.top - GAP - ch), Math.min(Math.max(EDGE, box.left), vw - cw - EDGE))
     }
-  }, [isMobile, reduced, stop.desktopTarget, stop.target])
+  }, [isMobile, reduced, stop.desktopTarget, stop.key, stop.target])
 
   useLayoutEffect(() => {
     measure()
@@ -271,9 +252,7 @@ function Tour({ onClose }: { onClose: () => void }) {
             ? [GLASS_BUBBLE, GLASS_SHADOW_SCRIM]
             : "rounded-[9px] shadow-[0_0_0_9999px_rgb(0_0_0/0.5)] outline-2 outline-white/80 transition-transform duration-200 ease-out motion-reduce:transition-none",
         )}
-      >
-        {isMobile && <GlassShine />}
-      </div>
+      />
       {/* The spotlight lets clicks through to nothing: a transparent layer keeps the tour in charge until it ends. */}
       <div aria-hidden="true" className="fixed inset-0" />
 
