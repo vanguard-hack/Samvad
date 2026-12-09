@@ -1,5 +1,5 @@
 import { ArrowLeftRight, Trash2, VolumeX } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { VoiceBeam } from "voice-glow"
 
@@ -7,12 +7,12 @@ import { useAuth } from "@/auth/auth-provider"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
 import { registerInterpreterControl } from "@/features/interpreter/interpreter-control"
 import { LanguageSelect } from "@/features/interpreter/language-select"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
-import { PatientBoard } from "@/features/interpreter/patient-board"
 import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
 import { demoKeepFor, IDLE_MINUTES, saveDemoKeep, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
@@ -58,6 +58,14 @@ function LanguagePicker({
  * language, then Samvad listens to both, works out who spoke from the language, says each
  * sentence aloud in the other person's language and shows the conversation as a chat.
  */
+// The signing avatar brings three.js (about 600 KB): loaded only when the Deaf patient toggle is on.
+const SignAvatarPanel = lazy(() => import("@/features/interpreter/sign-avatar/sign-avatar-panel").then((m) => ({ default: m.SignAvatarPanel })))
+
+/** The avatar signs from English, so a deaf patient's sentences are translated into it. */
+const SIGN_SOURCE = "en"
+/** Right of the conversation on wide screens; above it on smaller ones. */
+const AVATAR_PANEL = "mx-4 mt-4 h-[42%] shrink-0 rounded-xl md:mx-6 md:mt-6 lg:order-last lg:my-6 lg:ms-0 lg:h-auto lg:w-[40%] lg:max-w-xl"
+
 export function InterpreterPage() {
   const { t, i18n } = useTranslation()
   const isMobile = useIsMobile()
@@ -73,21 +81,22 @@ export function InterpreterPage() {
     saveDemoKeep()
     setPatientLangState(code)
   }
-  // A deaf patient: Samvad listens only to the doctor and shows each sentence to the patient in
-  // large text instead of speaking it. Kept with the conversation, like the patient's language.
+  // A deaf patient: Samvad listens only to the doctor, and a 3D avatar beside the conversation signs
+  // each sentence in Indian Sign Language (from its English translation) instead of Samvad speaking
+  // it. Kept with the conversation, like the patient's language.
   const [deaf, setDeafState] = useState(() => demoKeepFor(user?.id).deafPatient)
   const setDeaf = (on: boolean) => {
     demoKeepFor(user?.id).deafPatient = on
     saveDemoKeep()
     setDeafState(on)
   }
-  const pair = useMemo(() => ({ doctor: doctorLang, patient: patientLang }), [doctorLang, patientLang])
+  const pair = useMemo(() => ({ doctor: doctorLang, patient: deaf ? SIGN_SOURCE : patientLang }), [deaf, doctorLang, patientLang])
   const interp = useInterpreter(pair, { deafPatient: deaf })
   // How long a pause Samvad waits for before speaking (Settings), for the hint.
   const speechSettings = useSpeechSettings()
 
-  const same = !!doctorLang && doctorLang === patientLang
-  const ready = !!doctorLang && !!patientLang && !same
+  const same = !deaf && !!doctorLang && doctorLang === patientLang
+  const ready = !!doctorLang && (deaf || (!!patientLang && !same))
 
   // What this pair of languages can't do, said up front (any pair works, within these limits).
   const name = (code: string) => getLanguage(code).englishName
@@ -96,7 +105,7 @@ export function InterpreterPage() {
   // doctor's side can fall short.
   if (ready) {
     if (!deaf && !getLanguage(patientLang).voice) notes.push(t("interpreter.textOnlyPatient", { language: name(patientLang) }))
-    if (!getLanguage(doctorLang).voice) notes.push(t("interpreter.textOnlyDoctor", { language: name(doctorLang) }))
+    if (!deaf && !getLanguage(doctorLang).voice) notes.push(t("interpreter.textOnlyDoctor", { language: name(doctorLang) }))
     for (const code of deaf ? [doctorLang] : [doctorLang, patientLang]) {
       if (HEARD_AS[code]) notes.push(t("interpreter.heardAs", { language: name(code), via: name(HEARD_AS[code]) }))
     }
@@ -160,9 +169,9 @@ export function InterpreterPage() {
     </div>
   )
 
-  const page = (
+  const conversation = (
     // Phones: room at the bottom for the tab bar's raised button, which starts the interpreter here.
-    <div className="flex h-full flex-col gap-3 p-4 pb-6 md:p-6 md:pb-3">
+    <div className={cn("flex flex-col gap-3 p-4 pb-6 md:p-6 md:pb-3", deaf ? "min-h-0 min-w-0 flex-1" : "h-full")}>
       <header className="flex flex-wrap items-end gap-3">
         <div className="flex w-full items-end gap-2 md:w-auto md:gap-3">
           <LanguagePicker
@@ -172,24 +181,29 @@ export function InterpreterPage() {
             onChange={setDoctorLang}
             disabled={interp.active}
           />
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="shrink-0 text-muted-foreground"
-            onClick={swapLanguages}
-            disabled={interp.active || !doctorLang || !patientLang}
-            aria-label={t("interpreter.swapLanguages")}
-            title={t("interpreter.swapLanguages")}
-          >
-            <ArrowLeftRight />
-          </Button>
-          <LanguagePicker
-            id="interp-patient"
-            label={t(deaf ? "interpreter.patientReads" : "interpreter.patientSpeaks")}
-            value={patientLang}
-            onChange={setPatientLang}
-            disabled={interp.active}
-          />
+          {/* A deaf patient's language is Indian Sign Language: the avatar, not a picker. */}
+          {!deaf && (
+            <>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="shrink-0 text-muted-foreground"
+                onClick={swapLanguages}
+                disabled={interp.active || !doctorLang || !patientLang}
+                aria-label={t("interpreter.swapLanguages")}
+                title={t("interpreter.swapLanguages")}
+              >
+                <ArrowLeftRight />
+              </Button>
+              <LanguagePicker
+                id="interp-patient"
+                label={t("interpreter.patientSpeaks")}
+                value={patientLang}
+                onChange={setPatientLang}
+                disabled={interp.active}
+              />
+            </>
+          )}
         </div>
         {/* Set before a session, like the languages. */}
         <div className="flex h-8 items-center gap-2 md:mb-0.5" title={t("interpreter.deafPatientHint")}>
@@ -225,7 +239,6 @@ export function InterpreterPage() {
       </header>
 
       <section aria-label={t("interpreter.emptyTitle")} className="flex min-h-0 flex-1 flex-col">
-        {deaf && <PatientBoard turns={interp.turns} onRetry={interp.retry} />}
         <InterpreterChat
           turns={interp.turns}
           speakingId={interp.speakingId}
@@ -272,6 +285,19 @@ export function InterpreterPage() {
         </div>
       </footer>
     </div>
+  )
+
+  // A deaf patient: the signing avatar splits the screen, on the right (above the conversation on
+  // smaller screens, where there is no room beside it).
+  const page = deaf ? (
+    <div className="flex h-full flex-col lg:flex-row">
+      <Suspense fallback={<Skeleton className={AVATAR_PANEL} />}>
+        <SignAvatarPanel turns={interp.turns} className={AVATAR_PANEL} />
+      </Suspense>
+      {conversation}
+    </div>
+  ) : (
+    conversation
   )
 
   // Phone: the Voice Glow rises from the bottom edge while the microphone is live.

@@ -302,6 +302,11 @@ export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { de
       requests.current.set(turn.id, ctrl)
       const current = () => requests.current.get(turn.id) === ctrl && !ctrl.signal.aborted
       audio.current.delete(turn.id)
+      // For a deaf patient the avatar signs from English: a doctor already speaking English needs no translation.
+      if (turn.forDeaf && turn.language === turn.target) {
+        update(turn.id, { status: "shown", translation: turn.text, spoken: null, engine: null })
+        return
+      }
       update(turn.id, { status: "translating", translation: null, spoken: null, engine: null })
       // Only when the turn is taken to be in one of the two people's languages (not a third one heard),
       // and never for a deaf patient's visit: only the doctor speaks then.

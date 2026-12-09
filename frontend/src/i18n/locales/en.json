@@ -302,7 +302,7 @@
     "hint": {
       "listening": "Take turns, and pause when you finish: Samvad speaks after about {{seconds}} seconds of quiet.",
       "speaking": "Samvad doesn’t listen while it speaks. Stop voice to talk now.",
-      "listeningDeaf": "Pause when you finish: Samvad shows your words after about {{seconds}} seconds of quiet."
+      "listeningDeaf": "Pause when you finish: the avatar signs after about {{seconds}} seconds of quiet."
     },
     "mic": {
       "denied": "Microphone access was blocked",
@@ -325,13 +325,19 @@
     "basicHint": "Translated by the backup service. Check it before relying on it.",
     "ttsError": "Couldn’t play the voice. Try again.",
     "deafPatient": "Deaf patient",
-    "deafPatientHint": "The patient can’t hear: Samvad listens only to you and shows your words to them in large text, in their language. It doesn’t speak them.",
-    "patientReads": "Patient reads",
-    "emptyBodyDeaf": "Choose both languages and press Start. Samvad listens to you and shows each sentence to the patient in large text, in their language. It doesn’t speak them.",
-    "emptyBodyDeafShort": "Pick both languages, tap the mic and talk. Samvad shows your words to the patient.",
-    "forPatient": "For the patient",
-    "showToPatient": "Full screen",
-    "shownToPatient": "shown to patient"
+    "deafPatientHint": "The patient can’t hear: Samvad listens only to you, and an avatar on screen signs what you say in Indian Sign Language.",
+    "emptyBodyDeaf": "Choose your language and press Start. Samvad listens to you, and the avatar signs each sentence in Indian Sign Language.",
+    "emptyBodyDeafShort": "Pick your language, tap the mic and talk. The avatar signs what you say.",
+    "shownToPatient": "for the signing avatar",
+    "avatar": {
+      "title": "Indian Sign Language",
+      "again": "Sign again",
+      "loading": "Loading the avatar…",
+      "loadError": "Couldn’t load the avatar.",
+      "waiting": "The avatar signs what you say.",
+      "noSigns": "No signs are added yet, so the avatar can’t sign. It will once Sign-Kit’s signs are added.",
+      "cantSign": "Can’t sign: {{words}}"
+    }
   },
   "auth": {
     "title": "Sign in to Samvad",
