@@ -7,10 +7,12 @@ import { useAuth } from "@/auth/auth-provider"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
 import { registerInterpreterControl } from "@/features/interpreter/interpreter-control"
 import { LanguageSelect } from "@/features/interpreter/language-select"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
+import { PatientBoard } from "@/features/interpreter/patient-board"
 import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
 import { demoKeepFor, IDLE_MINUTES, saveDemoKeep, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
@@ -71,8 +73,16 @@ export function InterpreterPage() {
     saveDemoKeep()
     setPatientLangState(code)
   }
+  // A deaf patient: Samvad listens only to the doctor and shows each sentence to the patient in
+  // large text instead of speaking it. Kept with the conversation, like the patient's language.
+  const [deaf, setDeafState] = useState(() => demoKeepFor(user?.id).deafPatient)
+  const setDeaf = (on: boolean) => {
+    demoKeepFor(user?.id).deafPatient = on
+    saveDemoKeep()
+    setDeafState(on)
+  }
   const pair = useMemo(() => ({ doctor: doctorLang, patient: patientLang }), [doctorLang, patientLang])
-  const interp = useInterpreter(pair)
+  const interp = useInterpreter(pair, { deafPatient: deaf })
   // How long a pause Samvad waits for before speaking (Settings), for the hint.
   const speechSettings = useSpeechSettings()
 
@@ -82,13 +92,15 @@ export function InterpreterPage() {
   // What this pair of languages can't do, said up front (any pair works, within these limits).
   const name = (code: string) => getLanguage(code).englishName
   const notes: string[] = []
+  // With a deaf patient only the doctor is heard and nothing is spoken to the patient, so only the
+  // doctor's side can fall short.
   if (ready) {
-    if (!getLanguage(patientLang).voice) notes.push(t("interpreter.textOnlyPatient", { language: name(patientLang) }))
+    if (!deaf && !getLanguage(patientLang).voice) notes.push(t("interpreter.textOnlyPatient", { language: name(patientLang) }))
     if (!getLanguage(doctorLang).voice) notes.push(t("interpreter.textOnlyDoctor", { language: name(doctorLang) }))
-    for (const code of [doctorLang, patientLang]) {
+    for (const code of deaf ? [doctorLang] : [doctorLang, patientLang]) {
       if (HEARD_AS[code]) notes.push(t("interpreter.heardAs", { language: name(code), via: name(HEARD_AS[code]) }))
     }
-    if (soundAlike(doctorLang, patientLang)) notes.push(t("interpreter.soundAlike", { a: name(doctorLang), b: name(patientLang) }))
+    if (!deaf && soundAlike(doctorLang, patientLang)) notes.push(t("interpreter.soundAlike", { a: name(doctorLang), b: name(patientLang) }))
   }
   // Samvad couldn't speak a translation: say so once each time it happens.
   const { voiceError } = interp
@@ -130,7 +142,7 @@ export function InterpreterPage() {
     interp.phase === "speaking"
       ? t("interpreter.hint.speaking")
       : interp.phase === "listening"
-        ? t("interpreter.hint.listening", { seconds: pauseSeconds(speechSettings) })
+        ? t(deaf ? "interpreter.hint.listeningDeaf" : "interpreter.hint.listening", { seconds: pauseSeconds(speechSettings) })
         : micFailed
           ? t(interp.micState === "noAudio" ? "audioInput.noAudioHelp" : "interpreter.micHelp")
           : null
@@ -142,7 +154,7 @@ export function InterpreterPage() {
         {/* Phones: a big title and one short line. */}
         <p className="text-sm font-medium max-md:text-2xl max-md:font-semibold">{t("interpreter.emptyTitle")}</p>
         <p className="text-xs text-muted-foreground max-md:text-base max-md:text-balance">
-          {t(isMobile ? "interpreter.emptyBodyShort" : "interpreter.emptyBody")}
+          {t(deaf ? (isMobile ? "interpreter.emptyBodyDeafShort" : "interpreter.emptyBodyDeaf") : isMobile ? "interpreter.emptyBodyShort" : "interpreter.emptyBody")}
         </p>
       </div>
     </div>
@@ -173,11 +185,21 @@ export function InterpreterPage() {
           </Button>
           <LanguagePicker
             id="interp-patient"
-            label={t("interpreter.patientSpeaks")}
+            label={t(deaf ? "interpreter.patientReads" : "interpreter.patientSpeaks")}
             value={patientLang}
             onChange={setPatientLang}
             disabled={interp.active}
           />
+        </div>
+        {/* Set before a session, like the languages. */}
+        <div className="flex h-8 items-center gap-2 md:mb-0.5" title={t("interpreter.deafPatientHint")}>
+          <Switch id="interp-deaf" checked={deaf} onCheckedChange={setDeaf} disabled={interp.active} aria-describedby="interp-deaf-hint" />
+          <Label htmlFor="interp-deaf" className="text-sm font-normal">
+            {t("interpreter.deafPatient")}
+          </Label>
+          <span id="interp-deaf-hint" className="sr-only">
+            {t("interpreter.deafPatientHint")}
+          </span>
         </div>
         {same && <p className="pb-1.5 text-xs text-caution">{t("interpreter.sameLanguage")}</p>}
         {!interp.active && interp.turns.length > 0 && (
@@ -203,6 +225,7 @@ export function InterpreterPage() {
       </header>
 
       <section aria-label={t("interpreter.emptyTitle")} className="flex min-h-0 flex-1 flex-col">
+        {deaf && <PatientBoard turns={interp.turns} onRetry={interp.retry} />}
         <InterpreterChat
           turns={interp.turns}
           speakingId={interp.speakingId}

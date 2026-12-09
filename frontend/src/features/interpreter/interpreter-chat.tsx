@@ -81,8 +81,8 @@ function TurnBubble({ turn, speaking, onReplay, onRetry }: { turn: Turn; speakin
                 <p lang={to.code} dir={to.dir} className="flex-1 py-0.5 break-words whitespace-pre-wrap select-text">
                   {turn.translation}
                 </p>
-                {/* No voice for the listener's language: they read it, it is never spoken. */}
-                {to.voice && (
+                {/* No voice for the listener's language, or a deaf patient: they read it, it is never spoken. */}
+                {to.voice && !turn.forDeaf && (
                   <Button
                     variant="ghost"
                     size="icon-xs"
@@ -102,7 +102,7 @@ function TurnBubble({ turn, speaking, onReplay, onRetry }: { turn: Turn; speakin
           <span>
             {who} · {time}
             {turn.status === "silent" && ` · ${t("interpreter.notPlayed")}`}
-            {turn.status === "shown" && ` · ${t("interpreter.textOnly")}`}
+            {turn.status === "shown" && ` · ${t(turn.forDeaf ? "interpreter.shownToPatient" : "interpreter.textOnly")}`}
           </span>
           {turn.engine === "sarvam" && (
             <Badge variant="outline" className={CHECK_BADGE} title={t("interpreter.basicHint")}>

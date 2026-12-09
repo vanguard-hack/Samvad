@@ -301,7 +301,8 @@
     },
     "hint": {
       "listening": "Take turns, and pause when you finish: Samvad speaks after about {{seconds}} seconds of quiet.",
-      "speaking": "Samvad doesn’t listen while it speaks. Stop voice to talk now."
+      "speaking": "Samvad doesn’t listen while it speaks. Stop voice to talk now.",
+      "listeningDeaf": "Pause when you finish: Samvad shows your words after about {{seconds}} seconds of quiet."
     },
     "mic": {
       "denied": "Microphone access was blocked",
@@ -322,7 +323,15 @@
     "checkSpeakerHint": "Samvad wasn’t sure who said this. Swap it if it’s wrong.",
     "basic": "Check",
     "basicHint": "Translated by the backup service. Check it before relying on it.",
-    "ttsError": "Couldn’t play the voice. Try again."
+    "ttsError": "Couldn’t play the voice. Try again.",
+    "deafPatient": "Deaf patient",
+    "deafPatientHint": "The patient can’t hear: Samvad listens only to you and shows your words to them in large text, in their language. It doesn’t speak them.",
+    "patientReads": "Patient reads",
+    "emptyBodyDeaf": "Choose both languages and press Start. Samvad listens to you and shows each sentence to the patient in large text, in their language. It doesn’t speak them.",
+    "emptyBodyDeafShort": "Pick both languages, tap the mic and talk. Samvad shows your words to the patient.",
+    "forPatient": "For the patient",
+    "showToPatient": "Full screen",
+    "shownToPatient": "shown to patient"
   },
   "auth": {
     "title": "Sign in to Samvad",

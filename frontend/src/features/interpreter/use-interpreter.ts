@@ -27,7 +27,12 @@ import { useMicLevel } from "./use-mic-level"
  * "samvad.demo.interpreter.*" localStorage entries.
  */
 const DEMO_KEY = "samvad.demo.interpreter"
-const DEMO_KEEP: { userId: string | null; turns: Turn[]; patientLanguage: string } = { userId: null, turns: [], patientLanguage: "" }
+const DEMO_KEEP: { userId: string | null; turns: Turn[]; patientLanguage: string; deafPatient: boolean } = {
+  userId: null,
+  turns: [],
+  patientLanguage: "",
+  deafPatient: false,
+}
 try {
   localStorage.removeItem(DEMO_KEY) // the old entry shared by every account on this browser
 } catch {
@@ -41,12 +46,14 @@ export function demoKeepFor(userId: string | null | undefined) {
     DEMO_KEEP.userId = id
     DEMO_KEEP.turns = []
     DEMO_KEEP.patientLanguage = ""
+    DEMO_KEEP.deafPatient = false
     if (id) {
       try {
         const saved = JSON.parse(localStorage.getItem(`${DEMO_KEY}.${id}`) ?? "null")
         if (saved && Array.isArray(saved.turns)) {
           DEMO_KEEP.turns = saved.turns
           DEMO_KEEP.patientLanguage = String(saved.patientLanguage ?? "")
+          DEMO_KEEP.deafPatient = saved.deafPatient === true
         }
       } catch {
         // nothing saved, or storage blocked
@@ -59,8 +66,8 @@ export function demoKeepFor(userId: string | null | undefined) {
 export function saveDemoKeep() {
   if (!DEMO_KEEP.userId) return
   try {
-    const { turns, patientLanguage } = DEMO_KEEP
-    localStorage.setItem(`${DEMO_KEY}.${DEMO_KEEP.userId}`, JSON.stringify({ turns, patientLanguage }))
+    const { turns, patientLanguage, deafPatient } = DEMO_KEEP
+    localStorage.setItem(`${DEMO_KEY}.${DEMO_KEEP.userId}`, JSON.stringify({ turns, patientLanguage, deafPatient }))
   } catch {
     // storage full or blocked: the chat still lasts until a reload
   }
@@ -96,6 +103,8 @@ export type Turn = {
   engine: Engine | null
   status: TurnStatus
   at: number
+  /** Said for a deaf patient: the translation is shown to them in large text, never spoken. */
+  forDeaf?: boolean
 }
 
 export type InterpreterPhase = "idle" | "connecting" | "listening" | "speaking" | "error"
@@ -136,8 +145,11 @@ function waitUntil(ready: () => boolean, maxMs: number) {
  * would translate it straight back, in a loop. The doctor can stop the voice at any time to talk.
  *
  * The conversation lives in memory only and is gone when the page closes.
+ *
+ * With `deafPatient`, the patient can't hear and doesn't speak: everything heard is the doctor,
+ * and each translation is shown to the patient (in large text, on the page) instead of spoken.
  */
-export function useInterpreter(pair: LanguagePair) {
+export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { deafPatient?: boolean } = {}) {
   // The chosen microphone, or this device's audio (a shared tab/screen); when it ends, so does the session.
   const endRef = useRef<(reason?: "idle" | "failed") => void>(() => {})
   const onInputEnded = useCallback(() => endRef.current(), [])
@@ -159,12 +171,16 @@ export function useInterpreter(pair: LanguagePair) {
   const [pausedIdle, setPausedIdle] = useState(false)
 
   const activeRef = useRef(false)
+  const deafRef = useRef(deafPatient)
   const pairRef = useRef(pair)
   const turnsRef = useRef<Turn[]>([])
   const speakingIdRef = useRef<number | null>(null)
   useEffect(() => {
     pairRef.current = pair
   }, [pair])
+  useEffect(() => {
+    deafRef.current = deafPatient
+  }, [deafPatient])
   useEffect(() => {
     turnsRef.current = turns
   }, [turns])
@@ -287,8 +303,10 @@ export function useInterpreter(pair: LanguagePair) {
       const current = () => requests.current.get(turn.id) === ctrl && !ctrl.signal.aborted
       audio.current.delete(turn.id)
       update(turn.id, { status: "translating", translation: null, spoken: null, engine: null })
-      // Only when the turn is taken to be in one of the two people's languages (not a third one heard).
-      const detecting = detect && !manual.current.has(turn.id) && (turn.language === turn.langs.doctor || turn.language === turn.langs.patient)
+      // Only when the turn is taken to be in one of the two people's languages (not a third one heard),
+      // and never for a deaf patient's visit: only the doctor speaks then.
+      const detecting =
+        detect && !turn.forDeaf && !manual.current.has(turn.id) && (turn.language === turn.langs.doctor || turn.language === turn.langs.patient)
       let target = turn.target
       let voiced = false
       const voice = (async (): Promise<Blob | null> => {
@@ -309,7 +327,8 @@ export function useInterpreter(pair: LanguagePair) {
             }
           }
           // Never spoken in a stand-in voice: without a voice for the listener's language, it is read.
-          voiced = getLanguage(target).voice
+          // A deaf patient reads it too.
+          voiced = getLanguage(target).voice && !turn.forDeaf
           update(turn.id, { ...moved, translation: out.text, spoken, engine: out.engine, status: voiced ? "queued" : "shown" })
         } catch {
           if (current()) update(turn.id, { status: "failed" })
@@ -347,7 +366,11 @@ export function useInterpreter(pair: LanguagePair) {
       floorBusy.current = false
       lastVoiceAt.current = Date.now()
       const langs = pairRef.current
-      const who = attributeSpeaker(language, confidence, langs, lastSpeaker.current)
+      const deaf = deafRef.current
+      // A deaf patient doesn't speak: whatever is heard is the doctor, in the doctor's language.
+      const who = deaf
+        ? { speaker: "doctor" as const, sure: true, detected: language, language: langs.doctor }
+        : attributeSpeaker(language, confidence, langs, lastSpeaker.current)
       lastSpeaker.current = who.speaker
       const resumed = continuing.current
       continuing.current = false
@@ -375,6 +398,7 @@ export function useInterpreter(pair: LanguagePair) {
         engine: null,
         status: "translating",
         at: Date.now(),
+        forDeaf: deaf,
       }
       openTurn.current = turn
       setTurns((ts) => [...ts, turn])
@@ -445,7 +469,7 @@ export function useInterpreter(pair: LanguagePair) {
   const replay = useCallback(
     (id: number) => {
       const turn = turnsRef.current.find((t) => t.id === id)
-      if (!turn?.translation || !getLanguage(turn.target).voice) return
+      if (!turn?.translation || turn.forDeaf || !getLanguage(turn.target).voice) return
       if (speakingIdRef.current === id) {
         dropVoices()
         return
