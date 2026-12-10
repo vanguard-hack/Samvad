@@ -19,9 +19,11 @@ Endpoints (all under /api, all need a Supabase access token except health):
   /api/appointments/{id}/report  consultation report: AI draft, edit, approve, freeze, PDF, files
   /api/appointments/{id}/prescription  prescription: write, translate, approve, PDF
   GET  /api/patients/{id}/history the patient's appointments with their reports' state
+  /api/voice/*           phone calls through Vyora: webhook, scheduler tick, opt-in, call log (see endpoints/voice.py)
   GET  /api/health       liveness (no auth)
 """
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -30,6 +32,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.router import api_router
 from app.core import metrics
 from app.core.config import get_settings
+from app.services import voice_call_service
 
 settings = get_settings()
 
@@ -38,9 +41,13 @@ settings = get_settings()
 async def lifespan(_app: FastAPI):
     # Performance events (timings only, no content) go to Supabase in the background.
     await metrics.start()
+    # Phone-call scheduler for local development only; production triggers it from pg_cron.
+    voice_ticks = asyncio.create_task(voice_call_service.run_inprocess_ticks()) if settings.voice_inprocess_tick else None
     try:
         yield
     finally:
+        if voice_ticks:
+            voice_ticks.cancel()
         await metrics.stop()
 
 

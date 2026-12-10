@@ -67,7 +67,8 @@
     "interpreter": "Interpreter",
     "profile": "Profile",
     "conversations": "Conversations",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "phoneCalls": "Phone calls"
   },
   "topbar": {
     "search": "Search patients, IDs…"
@@ -1221,5 +1222,104 @@
     "stop": "Stop",
     "voiceStart": "Start voice mode",
     "voiceStop": "Stop voice mode"
+  },
+  "voice": {
+    "purpose": {
+      "medicine_reminder": "Medicine reminders",
+      "follow_up": "Follow-up reminders",
+      "booking": "Booking a visit",
+      "prescription_readback": "Reading back the prescription",
+      "test": "Test call"
+    },
+    "method": {
+      "verbal_in_clinic": "Said yes in the clinic",
+      "written": "Signed a form"
+    },
+    "status": {
+      "planned": "Planned",
+      "blocked": "Blocked",
+      "dry_run": "Dry run",
+      "dialing": "Dialling",
+      "registered": "Placed",
+      "ongoing": "On the call",
+      "completed": "Answered",
+      "no_answer": "No answer",
+      "voicemail": "Voicemail",
+      "failed": "Failed"
+    },
+    "outcome": {
+      "acknowledged": "Patient acknowledged",
+      "not_taken": "Patient says not taken",
+      "wants_reschedule": "Wants another time",
+      "chose_slot": "Chose a slot",
+      "question_for_doctor": "Has a question for the doctor",
+      "opt_out": "Asked not to be called again",
+      "wrong_person": "Wrong person answered",
+      "unclear": "Unclear: listen to the transcript"
+    },
+    "prefs": {
+      "title": "Phone calls",
+      "hint": "Automated calls from the clinic. Separate from recording consent.",
+      "unavailable": "Phone calls aren't set up on this server yet.",
+      "none": "The patient hasn't agreed to phone calls. Samvad never calls without it.",
+      "optedOut": "Calls stopped by clinic staff on {{when}}.",
+      "optedOutOnCall": "The patient asked on a call not to be called again ({{when}}).",
+      "status": "Status",
+      "optedIn": "Agreed to calls",
+      "purposes": "Calls about",
+      "phone": "Mobile number",
+      "language": "Call language",
+      "time": "Preferred time",
+      "anyTime": "Any time in calling hours",
+      "agreed": "Agreed",
+      "languageNotLive": "Calls in this language aren't switched on yet, so none will be placed until its wording is reviewed.",
+      "record": "Record agreement",
+      "change": "Change",
+      "stop": "Stop all calls",
+      "saved": "Phone-call agreement saved.",
+      "stopped": "Calls stopped. Samvad won't call this patient.",
+      "saveError": "Couldn't save: {{message}}"
+    },
+    "optIn": {
+      "title": "Agreement to phone calls",
+      "hint": "Read this to the patient, in their language, and record their answer.",
+      "script": "The clinic can call you on your mobile to remind you about your medicines and appointments. The calls are made by a computer voice, not a person, from a shared number. Each call is recorded and the recording is kept by our calling service, Vyora, for up to 60 days. You can say “stop calling me” on any call, or tell us, and the calls stop. Do you agree to these calls?",
+      "purposes": "The patient agreed to calls about",
+      "pickLanguage": "Choose a language",
+      "noVoice": "The patient's language has no calling voice yet. Choose one they understand well, or don't record an agreement.",
+      "method": "How they agreed",
+      "confirm": "I read this to the patient and they agreed.",
+      "save": "Save agreement"
+    },
+    "calls": {
+      "title": "Phone calls",
+      "subtitle": "Every automated call Samvad planned, blocked or placed, newest first.",
+      "refresh": "Refresh",
+      "loadError": "Couldn't load the calls: {{message}}",
+      "mode": {
+        "off": "Phone calls are switched off. Nothing is planned or dialled.",
+        "dryRun": "Dry run: calls are recorded here but never dialled.",
+        "live": "Live: Samvad is placing real calls."
+      },
+      "today": "Today: {{live}} of {{cap}} calls, about {{credits}} of {{creditCap}} credits, {{dryRuns}} dry runs, {{blocked}} blocked",
+      "window": "calling hours {{window}}",
+      "allowlist_one": "only {{count}} test number can be called",
+      "allowlist_other": "only {{count}} test numbers can be called",
+      "missing": "Not configured on the server: {{names}}",
+      "empty": "No calls yet.",
+      "testNumber": "Test number ••{{last4}}",
+      "needsReview": "Needs review",
+      "credits_one": "~{{count}} credit",
+      "credits_other": "~{{count}} credits",
+      "unverified": "What patients say on calls is their own report: it isn't checked and is never added to the medical record.",
+      "col": {
+        "when": "When",
+        "patient": "Patient",
+        "purpose": "About",
+        "status": "Status",
+        "result": "Result or reason",
+        "length": "Length"
+      }
+    }
   }
 }

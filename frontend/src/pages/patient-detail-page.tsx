@@ -11,6 +11,7 @@ import { getPatient, intakeAudioUrls, maskPhone, patientCode, type PatientRow } 
 import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientReports } from "@/features/reports/patient-reports"
+import { CallPreferencesSection } from "@/features/voice/call-preferences-section"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { SkeletonDetails } from "@/components/loading-skeletons"
@@ -178,6 +179,8 @@ export function PatientDetailPage() {
           <Row label={t("patients.col.lastVisit")}>{date(patient.last_visit)}</Row>
           <Row label={t("patients.col.visits")}>{patient.visits}</Row>
         </Section>
+        {/* Automated phone calls: their own opt-in, separate from recording consent. Saved patients only. */}
+        {!unsaved && <CallPreferencesSection patientId={patient.id} />}
       </div>
 
       {patient.intake_log.length > 0 && (

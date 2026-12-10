@@ -1,0 +1,272 @@
+"""Phone calls through Vyora.ai (logic in services/voice_call_service.py; plan in docs/voice-agent/PLAN.md).
+
+No user sign-in (checked by a shared secret instead):
+  POST /api/voice/vyora/webhook      Vyora's call_completed deliveries (HMAC signature)
+  POST /api/voice/tick               the scheduler, from pg_cron every 5 minutes (X-Voice-Tick-Secret)
+Clinic staff:
+  GET  /api/voice/status             switches, caps, agents and today's numbers
+  GET  /api/voice/calls              the call log, newest first
+  GET  /api/voice/patients/{id}/call-preferences   a patient's phone-call opt-in
+  PUT  /api/voice/patients/{id}/call-preferences   record it, change it, or stop all calls
+Operators (ADMIN_EMAILS):
+  POST /api/voice/test-call          a test call to a number on VOICE_TEST_ALLOWLIST
+  GET  /api/voice/vyora/agents       the workspace's agents and their variables (setup)
+  GET  /api/voice/vyora/numbers      the from-number ids (setup: VYORA_FROM_NUMBER_ID)
+"""
+
+import datetime as dt
+import hmac
+import json
+import logging
+import uuid
+from collections.abc import Callable
+from typing import Any
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Path, Query, Request, status
+
+from app.api.dependencies import current_admin, current_session
+from app.core.config import get_settings
+from app.core.vyora import VyoraClient, shared_client
+from app.repositories.voice_repository import StaffVoiceRepository, VoiceServiceStore
+from app.schemas.voice import (
+    CallPreferences,
+    CallPreferencesIn,
+    CallPreferencesView,
+    CallTestIn,
+    VoiceAgentInfo,
+    VoiceCall,
+    VoiceStatus,
+)
+from app.services import voice_call_service, voice_guards
+from app.services.voice_call_service import CallRequest
+from app.services.voice_wording import OPT_IN_TEXT_VERSION, args_for_test_call
+
+log = logging.getLogger("samvad.voice")
+
+router = APIRouter(prefix="/voice", tags=["voice"])
+
+PatientId = Path(pattern=r"^[0-9a-fA-F-]{36}$", description="patients.id (uuid)")
+
+
+# ---- dependencies (overridden in tests) ----
+
+
+def service_store_factory() -> Callable[[], VoiceServiceStore]:
+    """Not called until the request has passed its secret check."""
+    return VoiceServiceStore.from_settings
+
+
+def vyora_client_factory() -> Callable[[], VyoraClient]:
+    return shared_client
+
+
+def staff_repository(session: tuple[str, str] = Depends(current_session)) -> StaffVoiceRepository:
+    return StaffVoiceRepository(session[1])
+
+
+# ---- webhook and scheduler ----
+
+
+@router.post("/vyora/webhook")
+async def vyora_webhook(
+    request: Request,
+    background: BackgroundTasks,
+    x_vyora_signature: str = Header(default=""),
+    x_vyora_event: str = Header(default=""),
+    store_factory: Callable[[], VoiceServiceStore] = Depends(service_store_factory),
+) -> dict:
+    """Verify, store, answer 200 at once (Vyora allows 5 s), then process in the background."""
+    secret = get_settings().vyora_webhook_secret
+    if not secret:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The Vyora webhook is not configured")
+    raw = await request.body()
+    if not voice_call_service.signature_ok(raw, x_vyora_signature, secret):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid signature")
+    try:
+        payload = json.loads(raw)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Body is not JSON") from exc
+    if not isinstance(payload, dict):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Body is not a JSON object")
+
+    store = store_factory()
+    event = str(payload.get("event") or x_vyora_event or "unknown")[:60]
+    call_id = payload.get("call_id")
+    row = await store.inbox_add(str(call_id)[:100] if call_id else None, event, payload)
+    if row is not None:
+        background.add_task(_process_quietly, row, store)
+    return {"ok": True, "duplicate": row is None}
+
+
+async def _process_quietly(row: dict[str, Any], store: VoiceServiceStore) -> None:
+    try:
+        await voice_call_service.process_event(row, store)
+    except Exception:  # noqa: BLE001 - the next tick retries it
+        log.exception("Webhook event %s not processed yet; the next tick retries it", row.get("id"))
+
+
+def _require_tick_secret(x_voice_tick_secret: str = Header(default="")) -> None:
+    secret = get_settings().voice_tick_secret
+    if not secret:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The scheduler is not configured (VOICE_TICK_SECRET)")
+    if not hmac.compare_digest(secret.encode(), x_voice_tick_secret.encode()):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid scheduler secret")
+
+
+@router.post("/tick", status_code=status.HTTP_202_ACCEPTED)
+async def run_tick(
+    background: BackgroundTasks,
+    _auth: None = Depends(_require_tick_secret),
+    store_factory: Callable[[], VoiceServiceStore] = Depends(service_store_factory),
+    client_factory: Callable[[], VyoraClient] = Depends(vyora_client_factory),
+) -> dict:
+    """Accepted at once (pg_net waits 10 s at most); the tick itself runs in the background."""
+    background.add_task(_tick_quietly, store_factory(), client_factory)
+    return {"accepted": True}
+
+
+async def _tick_quietly(store: VoiceServiceStore, client_factory: Callable[[], VyoraClient]) -> None:
+    try:
+        summary = await voice_call_service.tick(store, client_factory=client_factory)
+        log.info("Voice tick: %s", summary)
+    except Exception:  # noqa: BLE001
+        log.exception("Voice tick failed")
+
+
+# ---- clinic staff ----
+
+
+@router.get("/status", response_model=VoiceStatus)
+async def voice_status(repo: StaffVoiceRepository = Depends(staff_repository)) -> VoiceStatus:
+    s = get_settings()
+    today = await repo.calls_since(voice_guards.ist_day_start(dt.datetime.now(dt.UTC)))
+    live = [c for c in today if c["mode"] == "live" and c["status"] not in ("planned", "blocked")]
+    return VoiceStatus(
+        enabled=s.voice_enabled,
+        dry_run=s.voice_dry_run,
+        allowlist_count=len(s.voice_test_allowlist),
+        daily_call_cap=s.voice_daily_call_cap,
+        daily_credit_cap=s.voice_daily_credit_cap,
+        window=f"{s.voice_window_start}-{s.voice_window_end} IST",
+        configured={
+            "vyoraApiKey": bool(s.vyora_api_key),
+            "webhookSecret": bool(s.vyora_webhook_secret),
+            "fromNumber": bool(s.vyora_from_number_id),
+            "supabaseSecretKey": bool(s.supabase_secret_key),
+            "tickSecret": bool(s.voice_tick_secret),
+            "clinicName": bool(s.clinic_name),
+        },
+        agents=[VoiceAgentInfo.model_validate(a) for a in await repo.agents()],
+        today_live_calls=len(live),
+        today_credits_estimate=sum(c.get("billed_credits_estimate") or 0 for c in live),
+        today_dry_runs=sum(1 for c in today if c["status"] == "dry_run"),
+        today_blocked=sum(1 for c in today if c["status"] == "blocked"),
+    )
+
+
+@router.get("/calls", response_model=list[VoiceCall])
+async def list_calls(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    patient_id: str | None = Query(default=None, alias="patientId", pattern=r"^[0-9a-fA-F-]{36}$"),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+) -> list[VoiceCall]:
+    rows = await repo.calls(limit=limit, offset=offset, patient_id=patient_id)
+    return [_call_view(r) for r in rows]
+
+
+def _call_view(row: dict[str, Any]) -> VoiceCall:
+    patient = row.get("patients") or {}
+    return VoiceCall.model_validate(
+        {**row, "patient_name": patient.get("full_name"), "patient_number": patient.get("patient_number")}
+    )
+
+
+@router.get("/patients/{patient_id}/call-preferences", response_model=CallPreferencesView)
+async def get_call_preferences(
+    patient_id: str = PatientId, repo: StaffVoiceRepository = Depends(staff_repository)
+) -> CallPreferencesView:
+    patient = await repo.patient(patient_id)
+    if patient is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
+    row = await repo.preferences(patient_id)
+    return CallPreferencesView(
+        preferences=CallPreferences.model_validate(row) if row else None,
+        patient_phone=patient.get("phone"),
+        patient_language=patient["language"],
+        callable_languages=_callable(await repo.agents()),
+        opt_in_text_version=OPT_IN_TEXT_VERSION,
+    )
+
+
+@router.put("/patients/{patient_id}/call-preferences", response_model=CallPreferences)
+async def save_call_preferences(
+    body: CallPreferencesIn, patient_id: str = PatientId, repo: StaffVoiceRepository = Depends(staff_repository)
+) -> CallPreferences:
+    """Opting in records the wording version the patient agreed to; the database stamps who and when.
+    Opting out (optedIn false) stops every call at once and keeps the old details for the audit trail."""
+    if await repo.patient(patient_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
+    if body.opted_in and body.opt_in_text_version != OPT_IN_TEXT_VERSION:
+        raise HTTPException(status.HTTP_409_CONFLICT, "The opt-in wording has changed. Reload and read the new wording to the patient")
+    row: dict[str, Any] = {"patient_id": patient_id, "opted_in": body.opted_in}
+    if body.opted_in:
+        row |= {
+            "opt_in_method": body.opt_in_method,
+            "opt_in_text_version": body.opt_in_text_version,
+            "purposes": body.purposes,
+            "call_phone": body.call_phone,
+            "call_language": body.call_language,
+            "preferred_time": body.preferred_time.strftime("%H:%M") if body.preferred_time else None,
+        }
+    else:
+        row["opt_out_source"] = "staff"
+    return CallPreferences.model_validate(await repo.save_preferences(row))
+
+
+def _callable(agents: list[dict[str, Any]]) -> list[str]:
+    return sorted({a["language"] for a in agents if a.get("role") == "production" and a.get("active") and a.get("wording_reviewed")})
+
+
+# ---- operators ----
+
+
+@router.post("/test-call", response_model=VoiceCall)
+async def test_call(
+    body: CallTestIn,
+    _admin: str = Depends(current_admin),
+    session: tuple[str, str] = Depends(current_session),
+    store_factory: Callable[[], VoiceServiceStore] = Depends(service_store_factory),
+    client_factory: Callable[[], VyoraClient] = Depends(vyora_client_factory),
+) -> VoiceCall:
+    """A test call through every guard (switched off and dry run by default). Live, it costs at
+    least 15 credits and only reaches numbers on VOICE_TEST_ALLOWLIST."""
+    args = args_for_test_call(body.language, clinic_name=get_settings().clinic_name, callee_name=body.name)
+    if args is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "No test-call wording for this language yet")
+    request = CallRequest(
+        purpose="test",
+        idempotency_key=f"test:{uuid.uuid4()}",
+        language=body.language,
+        phone=body.phone,
+        custom_args=args,
+        requested_by=session[0],
+    )
+    row, _ = await voice_call_service.dispatch(request, store_factory(), client_factory=client_factory)
+    return _call_view(row)
+
+
+@router.get("/vyora/agents")
+async def vyora_agents(
+    _admin: str = Depends(current_admin), client_factory: Callable[[], VyoraClient] = Depends(vyora_client_factory)
+) -> list[dict]:
+    keep = ("id", "name", "language", "agent_type", "variables")
+    return [{k: a.get(k) for k in keep} for a in await client_factory().list_agents()]
+
+
+@router.get("/vyora/numbers")
+async def vyora_numbers(
+    _admin: str = Depends(current_admin), client_factory: Callable[[], VyoraClient] = Depends(vyora_client_factory)
+) -> list[dict]:
+    keep = ("id", "phone_number", "display_name")
+    return [{k: n.get(k) for k in keep} for n in await client_factory().list_numbers()]

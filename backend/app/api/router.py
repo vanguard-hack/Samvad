@@ -15,6 +15,7 @@ from app.api.endpoints import (
     stt,
     translate,
     tts,
+    voice,
 )
 
 api_router = APIRouter(prefix="/api")
@@ -30,3 +31,4 @@ api_router.include_router(appointments.router)
 api_router.include_router(reports.router)
 api_router.include_router(prescriptions.router)
 api_router.include_router(conversations.router)
+api_router.include_router(voice.router)

@@ -171,6 +171,17 @@ The backend signs in to Google as the clinic's Google account (OAuth), from env 
 While the consent screen is in *Testing*, Google expires the refresh token after 7 days: run the
 script again, or set the app to *In production* (an unverified app you use yourself is fine).
 
+## Phone calls (Vyora.ai)
+
+Automated outbound calls to patients who opted in (medicine and follow-up reminders, booking,
+prescription read-back). Plan, decisions and setup steps: `docs/voice-agent/PLAN.md`. Code:
+`api/endpoints/voice.py`, `services/voice_*.py`, `core/vyora.py`. Everything is off by default:
+`VOICE_ENABLED=false`, and with it on, `VOICE_DRY_RUN` stays on until set to exactly `false`. Live
+calls also need `VOICE_TEST_ALLOWLIST` (while set, only those numbers are dialled), stay under
+`VOICE_DAILY_CALL_CAP` / `VOICE_DAILY_CREDIT_CAP`, and only happen 09:30–20:30 IST. The scheduler and
+webhook have no signed-in user, so they use `SUPABASE_SECRET_KEY` (server only, never `VITE_*`). The
+tests fake both Supabase and Vyora; they never dial.
+
 ## Production
 
 The root `Dockerfile` runs this API and Caddy in one container; Caddy serves

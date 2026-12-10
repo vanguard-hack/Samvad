@@ -74,6 +74,25 @@ class Settings:
     google_oauth_refresh_token: str = ""
     google_calendar_id: str = ""
     google_calendar_timezone: str = "Asia/Kolkata"
+    # Supabase secret key (sb_secret_... or the legacy service_role JWT). Used ONLY by the voice
+    # repository, for the scheduler tick and the Vyora webhook, which have no signed-in user.
+    supabase_secret_key: str = ""
+    # Phone calls through Vyora.ai (docs/voice-agent/PLAN.md). Every default is the safe one:
+    # switched off, dry run, small caps. The API key and webhook secret are Railway secrets.
+    vyora_api_key: str = ""
+    vyora_base_url: str = "https://api.vyora.ai"
+    vyora_webhook_secret: str = ""
+    vyora_from_number_id: str = ""
+    voice_enabled: bool = False
+    voice_dry_run: bool = True
+    voice_test_allowlist: tuple[str, ...] = ()  # E.164 numbers; while set, only these are dialled
+    voice_daily_call_cap: int = 10
+    voice_daily_credit_cap: int = 150
+    voice_window_start: str = "09:30"  # IST; TRAI allows 9 AM-9 PM
+    voice_window_end: str = "20:30"
+    voice_tick_secret: str = ""
+    voice_inprocess_tick: bool = False  # local development only; production uses pg_cron
+    clinic_name: str = ""
 
     @property
     def google_oauth_enabled(self) -> bool:
@@ -123,4 +142,28 @@ def get_settings() -> Settings:
         # Unset: the signed-in account's main calendar ("primary").
         google_calendar_id=env("GOOGLE_CALENDAR_ID", "").strip() or "primary",
         google_calendar_timezone=env("GOOGLE_CALENDAR_TIMEZONE", "Asia/Kolkata").strip(),
+        supabase_secret_key=env("SUPABASE_SECRET_KEY", "").strip(),
+        vyora_api_key=env("VYORA_API_KEY", "").strip(),
+        vyora_base_url=env("VYORA_BASE_URL", "https://api.vyora.ai").strip().rstrip("/"),
+        vyora_webhook_secret=env("VYORA_WEBHOOK_SECRET", "").strip(),
+        vyora_from_number_id=env("VYORA_FROM_NUMBER_ID", "").strip(),
+        voice_enabled=env("VOICE_ENABLED", "false").strip().lower() == "true",
+        # Dry run unless set to exactly "false": a typo never dials.
+        voice_dry_run=env("VOICE_DRY_RUN", "true").strip().lower() != "false",
+        voice_test_allowlist=tuple(n.strip() for n in env("VOICE_TEST_ALLOWLIST", "").split(",") if n.strip()),
+        voice_daily_call_cap=_int(env("VOICE_DAILY_CALL_CAP", ""), 10),
+        voice_daily_credit_cap=_int(env("VOICE_DAILY_CREDIT_CAP", ""), 150),
+        voice_window_start=env("VOICE_WINDOW_START", "09:30").strip(),
+        voice_window_end=env("VOICE_WINDOW_END", "20:30").strip(),
+        voice_tick_secret=env("VOICE_TICK_SECRET", "").strip(),
+        voice_inprocess_tick=env("VOICE_INPROCESS_TICK", "false").strip().lower() == "true",
+        clinic_name=env("CLINIC_NAME", "").strip(),
     )
+
+
+def _int(value: str, default: int) -> int:
+    """A non-negative integer setting; blank or invalid falls back to the (safe) default."""
+    try:
+        return max(0, int(value))
+    except ValueError:
+        return default

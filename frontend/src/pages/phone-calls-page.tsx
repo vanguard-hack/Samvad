@@ -1,0 +1,171 @@
+import { RefreshCw } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
+
+import { SkeletonList } from "@/components/loading-skeletons"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { patientCode } from "@/features/patients/patients-api"
+import { getVoiceStatus, listCalls, type CallStatus, type VoiceCall, type VoiceStatus } from "@/features/voice/voice-api"
+import { getLanguage } from "@/i18n/languages"
+import { cn } from "@/lib/utils"
+
+const STATUS_STYLE: Record<CallStatus, string> = {
+  planned: "text-muted-foreground",
+  blocked: "border-caution/40 bg-caution-soft text-caution",
+  dry_run: "text-muted-foreground",
+  dialing: "border-primary/40 text-primary",
+  registered: "border-primary/40 text-primary",
+  ongoing: "border-primary/40 text-primary",
+  completed: "border-success/40 text-success",
+  no_answer: "text-muted-foreground",
+  voicemail: "text-muted-foreground",
+  failed: "border-danger/30 bg-danger-soft text-danger",
+}
+
+/** Every phone call Samvad planned, dry-ran, blocked or placed, newest first, with the switches above. */
+export function PhoneCallsPage() {
+  const { t, i18n } = useTranslation()
+  const [status, setStatus] = useState<VoiceStatus | null>(null)
+  const [calls, setCalls] = useState<VoiceCall[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const [s, c] = await Promise.all([getVoiceStatus(signal), listCalls({ limit: 100 }, signal)])
+      setStatus(s)
+      setCalls(c)
+      setError(null)
+    } catch (err) {
+      if (!signal?.aborted) setError((err as Error).message)
+    } finally {
+      if (!signal?.aborted) setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void load(controller.signal)
+    return () => controller.abort()
+  }, [load])
+
+  const when = (iso: string) =>
+    new Date(iso).toLocaleString(i18n.language, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+  const mode = !status ? null : !status.enabled ? "off" : status.dryRun ? "dryRun" : "live"
+  const missing = status ? Object.entries(status.configured).filter(([, ok]) => !ok).map(([k]) => k) : []
+
+  return (
+    <section className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-lg font-semibold">{t("voice.calls.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("voice.calls.subtitle")}</p>
+        </div>
+        <Button variant="outline" size="sm" disabled={loading} onClick={() => {
+            setLoading(true)
+            void load()
+          }}>
+          <RefreshCw className={cn(loading && "animate-spin")} />
+          {t("voice.calls.refresh")}
+        </Button>
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-sm border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
+          {t("voice.calls.loadError", { message: error })}
+        </p>
+      )}
+
+      {status && mode && (
+        <div
+          className={cn(
+            "flex flex-col gap-1 rounded-md border px-3 py-2 text-sm",
+            mode === "live" ? "border-primary/40 bg-primary/5" : "bg-muted/40",
+          )}
+        >
+          <p className="font-medium">{t(`voice.calls.mode.${mode}`)}</p>
+          <p className="text-xs text-muted-foreground">
+            {t("voice.calls.today", {
+              live: status.todayLiveCalls,
+              cap: status.dailyCallCap,
+              credits: status.todayCreditsEstimate,
+              creditCap: status.dailyCreditCap,
+              dryRuns: status.todayDryRuns,
+              blocked: status.todayBlocked,
+            })}{" "}
+            · {t("voice.calls.window", { window: status.window })}
+            {status.allowlistCount > 0 && <> · {t("voice.calls.allowlist", { count: status.allowlistCount })}</>}
+          </p>
+          {missing.length > 0 && <p className="text-xs text-caution">{t("voice.calls.missing", { names: missing.join(", ") })}</p>}
+        </div>
+      )}
+
+      {!calls ? (
+        !error && <SkeletonList rows={6} />
+      ) : calls.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("voice.calls.empty")}</p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("voice.calls.col.when")}</TableHead>
+              <TableHead>{t("voice.calls.col.patient")}</TableHead>
+              <TableHead>{t("voice.calls.col.purpose")}</TableHead>
+              <TableHead>{t("voice.calls.col.status")}</TableHead>
+              <TableHead>{t("voice.calls.col.result")}</TableHead>
+              <TableHead className="text-end">{t("voice.calls.col.length")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {calls.map((c) => (
+              <TableRow key={c.id}>
+                <TableCell className="whitespace-nowrap tabular-nums">{when(c.createdAt)}</TableCell>
+                <TableCell>
+                  {c.patientId ? (
+                    <Link to={`/patients/${c.patientId}`} className="hover:underline">
+                      {c.patientName ?? "—"}
+                      {c.patientNumber != null && (
+                        <span className="ms-1.5 font-mono text-xs text-muted-foreground">{patientCode(c.patientNumber)}</span>
+                      )}
+                    </Link>
+                  ) : (
+                    <span className="text-muted-foreground">{t("voice.calls.testNumber", { last4: c.toPhoneLast4 ?? "????" })}</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {t(`voice.purpose.${c.purpose}`)}
+                  <span className="block text-xs text-muted-foreground">{getLanguage(c.language).englishName}</span>
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap gap-1">
+                    <Badge variant="outline" className={STATUS_STYLE[c.status]}>
+                      {t(`voice.status.${c.status}`)}
+                    </Badge>
+                    {c.needsReview && (
+                      <Badge variant="outline" className="border-caution/40 bg-caution-soft text-caution">
+                        {t("voice.calls.needsReview")}
+                      </Badge>
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell className="max-w-xs text-xs break-words whitespace-normal">
+                  {c.blockedReason ?? c.error ?? (c.outcome ? t(`voice.outcome.${c.outcome}`) : "—")}
+                </TableCell>
+                <TableCell className="text-end text-xs whitespace-nowrap tabular-nums">
+                  {c.durationSeconds != null ? `${Math.floor(c.durationSeconds / 60)}:${String(c.durationSeconds % 60).padStart(2, "0")}` : "—"}
+                  {c.billedCreditsEstimate ? (
+                    <span className="block text-muted-foreground">{t("voice.calls.credits", { count: c.billedCreditsEstimate })}</span>
+                  ) : null}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+      <p className="text-xs text-muted-foreground">{t("voice.calls.unverified")}</p>
+    </section>
+  )
+}

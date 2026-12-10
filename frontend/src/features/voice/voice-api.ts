@@ -1,0 +1,127 @@
+import { api } from "@/lib/api"
+
+/**
+ * Phone calls placed by Samvad through Vyora (backend /api/voice/*). Calls are outbound only,
+ * automated, and need the patient's own phone-call opt-in, separate from recording consent.
+ * Plan: docs/voice-agent/PLAN.md.
+ */
+
+export const CALL_PURPOSES = ["medicine_reminder", "follow_up", "booking", "prescription_readback"] as const
+export type CallPurpose = (typeof CALL_PURPOSES)[number]
+export type OptInMethod = "verbal_in_clinic" | "written"
+
+/** Languages Vyora has voices for. Any other language is never called (no stand-in voice). */
+export const CALL_LANGUAGES = ["en", "hi", "bn", "te", "mr", "ta", "gu", "kn", "or", "ml", "pa"] as const
+
+/**
+ * What staff read to the patient before recording an opt-in. Its version is stored with the
+ * opt-in; the server refuses an opt-in made with an older version. Change the text → change the
+ * version here AND OPT_IN_TEXT_VERSION in backend/app/services/voice_wording.py.
+ */
+export const OPT_IN_TEXT_VERSION = "2026-12-10-v1"
+
+export interface CallPreferences {
+  patientId: string
+  optedIn: boolean
+  optedInAt: string | null
+  optInMethod: OptInMethod | null
+  optInTextVersion: string | null
+  purposes: CallPurpose[]
+  callPhone: string | null
+  callLanguage: string | null
+  preferredTime: string | null
+  optedOutAt: string | null
+  optOutSource: "staff" | "patient_on_call" | null
+}
+
+export interface CallPreferencesView {
+  preferences: CallPreferences | null
+  patientPhone: string | null
+  patientLanguage: string
+  /** Languages with an active, reviewed agent: only these can really be called today. */
+  callableLanguages: string[]
+  optInTextVersion: string
+}
+
+export interface OptInInput {
+  optedIn: true
+  optInMethod: OptInMethod
+  optInTextVersion: string
+  purposes: CallPurpose[]
+  callPhone: string
+  callLanguage: string
+  preferredTime: string | null
+}
+
+export type CallStatus =
+  | "planned" | "blocked" | "dry_run" | "dialing" | "registered" | "ongoing" | "completed" | "no_answer" | "voicemail" | "failed"
+
+export interface VoiceCall {
+  id: string
+  patientId: string | null
+  patientName: string | null
+  patientNumber: number | null
+  purpose: CallPurpose | "test"
+  language: string
+  toPhoneLast4: string | null
+  mode: "dry_run" | "live"
+  status: CallStatus
+  blockedReason: string | null
+  vyoraStatus: string | null
+  dialedAt: string | null
+  completedAt: string | null
+  durationSeconds: number | null
+  billedCreditsEstimate: number | null
+  outcome: string | null
+  needsReview: boolean
+  error: string | null
+  createdAt: string
+}
+
+export interface VoiceStatus {
+  enabled: boolean
+  dryRun: boolean
+  allowlistCount: number
+  dailyCallCap: number
+  dailyCreditCap: number
+  window: string
+  configured: Record<string, boolean>
+  agents: { language: string; vyoraLocale: string; role: string; scriptVersion: string; wordingReviewed: boolean; active: boolean }[]
+  todayLiveCalls: number
+  todayCreditsEstimate: number
+  todayDryRuns: number
+  todayBlocked: number
+}
+
+const json = { "Content-Type": "application/json" }
+
+export async function getCallPreferences(patientId: string, signal?: AbortSignal): Promise<CallPreferencesView> {
+  return (await api(`/voice/patients/${patientId}/call-preferences`, { signal })).json()
+}
+
+export async function saveOptIn(patientId: string, input: OptInInput): Promise<CallPreferences> {
+  const res = await api(`/voice/patients/${patientId}/call-preferences`, { method: "PUT", headers: json, body: JSON.stringify(input) })
+  return res.json()
+}
+
+export async function stopCalls(patientId: string): Promise<CallPreferences> {
+  const res = await api(`/voice/patients/${patientId}/call-preferences`, {
+    method: "PUT",
+    headers: json,
+    body: JSON.stringify({ optedIn: false }),
+  })
+  return res.json()
+}
+
+export async function listCalls(
+  { limit = 50, offset = 0, patientId }: { limit?: number; offset?: number; patientId?: string } = {},
+  signal?: AbortSignal,
+): Promise<VoiceCall[]> {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  if (patientId) params.set("patientId", patientId)
+  return (await api(`/voice/calls?${params}`, { signal })).json()
+}
+
+export async function getVoiceStatus(signal?: AbortSignal): Promise<VoiceStatus> {
+  return (await api("/voice/status", { signal })).json()
+}
