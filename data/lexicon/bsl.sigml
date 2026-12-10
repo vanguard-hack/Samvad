@@ -1,0 +1,51 @@
+<sigml>
+<hamgestural_sign gloss="B">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="bi:"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="pinch12open"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_hand location="tip" digits="12"/>
+      <location_hand location="tip" digits="12"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+<hamgestural_sign gloss="S">
+  <sign_manual>
+    <handconfig handshape="cee12open" ceeopening="tight" bend1="round" bend2="hooked" bend3="hooked" bend4="hooked"/>
+    <split_handconfig>
+      <handconfig extfidir="o" second_extfidir="l" palmor="d"/>
+      <handconfig extfidir="or" palmor="ur"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="midjoint" digits="5"/>
+      <location_hand location="nail" digits="5" side="palmar"/>
+      <location_bodyarm location="chest" second_location="stomach" contact="close"/>
+    </handconstellation>
+    <nomotion/>
+  </sign_manual>
+</hamgestural_sign>
+<hamgestural_sign gloss="L">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="d"/>
+      <handconfig extfidir="or" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="nail" digits="2" side="palmar"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

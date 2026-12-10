@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="Austria">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="O:stri:_H"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger23" thumbpos="across"/>
+    <handconfig extfidir="ul" second_extfidir="u"/>
+    <handconfig palmor="d"/>
+    <split_location>
+      <location_bodyarm location="chest" contact="close"/>
+      <location_bodyarm location="chest"/>
+    </split_location>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger23" thumbpos="across" bend2="round" bend3="round"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

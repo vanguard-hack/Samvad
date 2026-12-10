@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="with">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="fist"/>
+      <handconfig handshape="fist"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="palm"/>
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="clap">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <split_handconfig>
+      <handconfig palmor="ul"/>
+      <handconfig palmor="dr"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="tip" digits="2345"/>
+    </handconstellation>
+    <tgt_motion>
+      <wristmotion motion="nodding" size="small"/>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

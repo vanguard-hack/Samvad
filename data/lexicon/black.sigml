@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="black">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="bl{k"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="across"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="u" second_palmor="l"/>
+    <location_bodyarm location="cheek" contact="touch"/>
+    <directedmotion direction="do" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="wrestling">
+  <sign_manual both_hands="true">
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders" side="right_at"/>
+    <directedmotion direction="l" fast="true"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

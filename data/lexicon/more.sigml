@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="more">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="l"/>
+      <handconfig extfidir="r" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="handback"/>
+      <location_hand location="palm"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <split_motion>
+          <directedmotion direction="i"/>
+          <nomotion/>
+        </split_motion>
+        <handconstellation contact="close"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

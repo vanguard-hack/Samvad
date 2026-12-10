@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-esbuild/
+apps/lab/lab.js
+*.tsbuildinfo
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+tools/avatar-builder/*.js

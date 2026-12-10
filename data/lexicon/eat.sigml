@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="eat">
+  <sign_manual>
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="chin" contact="close"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

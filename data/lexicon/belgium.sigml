@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="Belgium">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="beld_ZVm"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="lips" side="right_at" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="flat" thumbpos="across"/>
+        <handconfig extfidir="u" palmor="l"/>
+        <location_bodyarm location="cheek" contact="touch">
+          <location_hand digits="2"/>
+        </location_bodyarm>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

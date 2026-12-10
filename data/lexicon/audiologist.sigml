@@ -1,0 +1,35 @@
+<sigml>
+<hamgestural_sign gloss="audiologist">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" mainbend="round" thumbpos="out"/>
+      <handconfig handshape="flat" mainbend="round" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="l"/>
+      <handconfig extfidir="r" palmor="r"/>
+    </split_handconfig>
+    <location_bodyarm location="ear" contact="touch"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2"/>
+        <handconfig extfidir="l" palmor="l"/>
+        <location_bodyarm location="neck" side="right_at"/>
+      </tgt_motion>
+      <circularmotion axis="o" size="small"/>
+    </par_motion>
+    <tgt_motion>
+      <par_motion>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig handshape="finger2" mainbend="round" thumbpos="out"/>
+          <handconfig extfidir="u" palmor="dl"/>
+        </tgt_motion>
+        <directedmotion direction="d"/>
+      </par_motion>
+      <location_bodyarm location="stomach"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

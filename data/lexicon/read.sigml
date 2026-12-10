@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="read">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="shoulders"/>
+    <directedmotion direction="r"/>
+    <tgt_motion>
+      <directedmotion direction="l"/>
+      <handconstellation contact="close"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

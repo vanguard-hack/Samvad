@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="aeroplane">
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="out" bend2="hooked" bend4="hooked" bend5="hooked"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="stomach"/>
+    <tgt_motion>
+      <directedmotion direction="u"/>
+      <location_bodyarm location="neck"/>
+    </tgt_motion>
+    <directedmotion direction="ul"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

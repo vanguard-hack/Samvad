@@ -1,0 +1,12 @@
+<sigml>
+<hamgestural_sign gloss="problem">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="out"/>
+    <handconfig extfidir="il"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="forehead" side="right_at" contact="touch">
+      <location_hand digits="1"/>
+    </location_bodyarm>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

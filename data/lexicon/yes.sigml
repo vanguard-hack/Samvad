@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="yes">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="stomach" side="right_at" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <wristmotion motion="nodding"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="communicate">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="ceeall" ceeopening="slack"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="close">
+      <location_hand location="nail" digits="3" side="palmar"/>
+      <location_hand location="nail" digits="3" side="palmar"/>
+      <location_bodyarm location="neck"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <seq_motion>
+        <directedmotion direction="o"/>
+        <directedmotion direction="i"/>
+      </seq_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

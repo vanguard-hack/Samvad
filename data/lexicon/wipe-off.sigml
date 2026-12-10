@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="wipe - off">
+  <sign_manual>
+    <handconfig handshape="finger23spread" thumbpos="out" specialfingers="245"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dr"/>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <directedmotion direction="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

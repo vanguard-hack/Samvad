@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="achakan">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders"/>
+    <tgt_motion>
+      <directedmotion direction="i" curve="l"/>
+      <location_bodyarm location="stomach"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="flat" thumbpos="out"/>
+      <handconfig extfidir="l" palmor="l"/>
+      <location_bodyarm location="neck" side="left_at" contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

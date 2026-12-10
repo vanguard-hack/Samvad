@@ -1,0 +1,28 @@
+<sigml>
+<hamgestural_sign gloss="quarter past">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="d"/>
+      <handconfig extfidir="u" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="side" digits="1"/>
+      <location_hand location="palm"/>
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <directedmotion direction="do"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="flat" thumbpos="out"/>
+        <handconfig extfidir="dr" palmor="dr"/>
+      </tgt_motion>
+      <wristmotion motion="stircw" size="big"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

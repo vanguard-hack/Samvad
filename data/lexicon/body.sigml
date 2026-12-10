@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="body">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="close">
+      <location_bodyarm location="shoulders" contact="touch"/>
+    </handconstellation>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <location_bodyarm location="belowstomach" contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

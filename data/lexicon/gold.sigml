@@ -1,0 +1,28 @@
+<sigml>
+<hamgestural_sign gloss="gold">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="gld"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist"/>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="l"/>
+      <handconfig extfidir="or" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="thumbside"/>
+      <location_hand location="pinkyside"/>
+      <location_bodyarm location="chest" second_location="stomach"/>
+    </handconstellation>
+    <par_motion>
+      <directedmotion direction="ur"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2345" thumbpos="out" second_handshape="flat"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

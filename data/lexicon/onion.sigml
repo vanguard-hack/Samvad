@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="onion">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="eyes"/>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <location_bodyarm location="cheek" contact="touch"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger23spread" thumbpos="out"/>
+      <handconfig palmor="l"/>
+      <location_bodyarm location="shoulders"/>
+    </tgt_motion>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig palmor="d"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

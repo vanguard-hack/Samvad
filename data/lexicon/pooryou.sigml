@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="poor you">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ol" second_extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest"/>
+    <rpt_motion repetition="fromstart">
+      <circularmotion axis="l"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="whistle">
+  <sign_manual>
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="teeth"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="o" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="x-ray">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="forehead" side="right_beside" contact="touch"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" thumbpos="out"/>
+      <handconfig extfidir="l" palmor="l"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+    <directedmotion direction="o"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

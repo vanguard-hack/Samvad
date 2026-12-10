@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="escape">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="d"/>
+      <handconfig extfidir="r" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="palm"/>
+      <location_hand location="handback"/>
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="u" palmor="d"/>
+      <location_bodyarm location="head" side="right_beside"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

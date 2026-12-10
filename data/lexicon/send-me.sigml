@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="send-me">
+  <sign_manual>
+    <handconfig handshape="pinchall"/>
+    <handconfig extfidir="i" second_extfidir="il"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="armextended"/>
+    <par_motion>
+      <directedmotion direction="i" curve="d"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="flat"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

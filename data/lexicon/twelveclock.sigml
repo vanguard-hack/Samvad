@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="twelve clock">
+  <sign_manual>
+    <handconfig handshape="pinch12" mainbend="hooked" specialfingers="23" exempteddigits="23"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="d"/>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger23spread" thumbpos="opposed"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

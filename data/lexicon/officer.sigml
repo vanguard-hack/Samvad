@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="officer">
+  <sign_manual>
+    <handconfig handshape="pinch12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" side="right_at"/>
+    <tgt_motion>
+      <directedmotion direction="d" zigzag_style="zigzag"/>
+      <location_bodyarm location="stomach"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist" thumbpos="out"/>
+      <handconfig extfidir="l" palmor="l"/>
+      <location_bodyarm location="shoulders"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

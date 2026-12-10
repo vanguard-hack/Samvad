@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="acting">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders"/>
+    <rpt_motion repetition="fromstart_several">
+      <split_motion>
+        <circularmotion axis="i"/>
+        <circularmotion axis="o"/>
+      </split_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

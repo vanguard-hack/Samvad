@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="chase">
+  <sign_manual both_hands="true">
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="stomach" contact="close"/>
+    <directedmotion direction="ol" zigzag_style="wavy" zigzag_size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

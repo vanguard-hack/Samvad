@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="hard of hearing">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="d"/>
+      <handconfig extfidir="or" palmor="u" second_palmor="ur"/>
+    </split_handconfig>
+    <location_bodyarm location="chest" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="or"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

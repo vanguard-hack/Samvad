@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="go">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <directedmotion direction="ol"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

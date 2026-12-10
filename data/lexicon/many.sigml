@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="many">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <handconstellation contact="touch">
+      <location_hand location="tip" digits="3"/>
+      <location_hand location="tip" digits="3"/>
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+    <par_motion>
+      <directedmotion direction="r" size="small"/>
+      <fingerplay/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

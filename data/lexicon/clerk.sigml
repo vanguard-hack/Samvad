@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="clerk">
+  <sign_manual>
+    <handconfig handshape="ceeall"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders"/>
+    <fingerplay/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="cee12"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

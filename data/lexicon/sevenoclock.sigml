@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="seven o clock">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out" bend3="hooked" bend4="hooked" bend5="hooked"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig palmor="ul"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

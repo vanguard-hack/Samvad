@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="angel">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" mainbend="bent" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shouldertop"/>
+    <directedmotion direction="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

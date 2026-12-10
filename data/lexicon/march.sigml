@@ -1,0 +1,23 @@
+<sigml>
+<hamgestural_sign gloss="march">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="across" bend5="hooked"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="stomach" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="cee12"/>
+      <handconfig extfidir="u" palmor="l"/>
+    </tgt_motion>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="flat" thumbpos="out"/>
+        <handconfig extfidir="u" palmor="dl"/>
+      </tgt_motion>
+      <directedmotion direction="or"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

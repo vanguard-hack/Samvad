@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="cement">
+  <sign_manual both_hands="true">
+    <split_handconfig>
+      <handconfig handshape="flat" mainbend="round"/>
+      <handconfig handshape="flat" mainbend="round"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="l"/>
+      <handconfig extfidir="ur" palmor="r"/>
+    </split_handconfig>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="c">
+  <sign_manual>
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

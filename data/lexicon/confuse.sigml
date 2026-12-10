@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="confuse">
+  <sign_manual both_hands="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="close">
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart_several">
+      <directedmotion direction="ol" curve="u" curve_size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

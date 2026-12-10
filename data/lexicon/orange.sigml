@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="orange">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="O:rInd_Z"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d" second_palmor="l"/>
+    <location_bodyarm location="neck" side="right_at" second_location="chin" second_side="right_at"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="pinchall"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

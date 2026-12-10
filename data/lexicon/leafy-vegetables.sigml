@@ -1,0 +1,12 @@
+<sigml>
+<hamgestural_sign gloss="leafy-vegetables">
+  <sign_manual>
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="shoulders"/>
+    <directedmotion direction="o"/>
+    <wristmotion motion="swinging"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

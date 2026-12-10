@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="lorry">
+  <sign_manual both_hands="true">
+    <split_handconfig>
+      <handconfig handshape="fist"/>
+      <handconfig handshape="fist"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="u"/>
+      <handconfig extfidir="o" palmor="u"/>
+    </split_handconfig>
+    <location_bodyarm location="stomach" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="l" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

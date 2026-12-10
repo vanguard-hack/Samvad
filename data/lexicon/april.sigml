@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="april">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="stomach" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="u" palmor="l"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig extfidir="ol" palmor="d"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

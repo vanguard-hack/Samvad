@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="clown">
+  <sign_manual>
+    <handconfig handshape="flat" mainbend="round"/>
+    <handconfig extfidir="i"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="nose" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="l" palmor="d"/>
+      <location_bodyarm location="headtop" contact="touch"/>
+    </tgt_motion>
+    <directedmotion direction="r"/>
+    <nomotion/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="wait">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="head" side="right_at"/>
+    <wristmotion motion="swinging"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

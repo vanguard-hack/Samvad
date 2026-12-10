@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="red">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="red"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="lips"/>
+    <par_motion>
+      <directedmotion direction="d" size="small"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2" mainbend="hooked" thumbpos="across"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

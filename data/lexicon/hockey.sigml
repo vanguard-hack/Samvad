@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="hockey">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="d"/>
+    <handconfig palmor="dr"/>
+    <location_bodyarm location="chest"/>
+    <directedmotion direction="ir" zigzag_style="zigzag"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

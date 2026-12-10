@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="may">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="across" bend5="hooked"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="stomach" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig extfidir="ul" palmor="dl"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig extfidir="uo" palmor="d"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

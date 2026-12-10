@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="cucumber">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="ur"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="pinch12"/>
+        <handconfig extfidir="l" palmor="d"/>
+      </tgt_motion>
+      <directedmotion direction="r"/>
+    </par_motion>
+    <directedmotion direction="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

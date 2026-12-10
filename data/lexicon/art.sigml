@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="art">
+  <sign_manual>
+    <handconfig handshape="finger23"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="forehead" side="right_at"/>
+    <tgt_motion>
+      <directedmotion direction="d" zigzag_style="zigzag" zigzag_size="big"/>
+      <location_bodyarm location="chest" side="right_at"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

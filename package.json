@@ -1,0 +1,18 @@
+{
+  "name": "isl-sign-avatar",
+  "private": true,
+  "description": "Indian Sign Language 3D avatar: HamNoSys/SiGML interpreter for three.js, React 19 components and a FastAPI backend",
+  "workspaces": ["packages/sigml-core", "packages/avatar-three", "packages/react", "apps/demo"],
+  "scripts": {
+    "dev": "npm run dev -w apps/demo",
+    "build": "npm run build -w packages/sigml-core -w packages/avatar-three -w packages/react && npm run build -w apps/demo",
+    "test": "npm run test -w packages/sigml-core",
+    "typecheck": "tsc -b packages/sigml-core packages/avatar-three packages/react",
+    "lab": "bash tools/build-lab.sh && npx serve -l 8765 ."
+  },
+  "devDependencies": {
+    "esbuild": "latest",
+    "typescript": "^5.9.0"
+  },
+  "engines": { "node": ">=20" }
+}

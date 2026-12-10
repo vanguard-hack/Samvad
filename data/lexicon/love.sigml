@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="love">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="ul"/>
+      <handconfig extfidir="ur" palmor="ur"/>
+    </split_handconfig>
+    <location_bodyarm location="chest" side="left_at" contact="touch"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

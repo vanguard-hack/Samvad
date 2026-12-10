@@ -1,0 +1,27 @@
+<sigml>
+<hamgestural_sign gloss="cauliflower">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="finger2345" mainbend="round"/>
+      <handconfig handshape="finger2345" mainbend="round"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="u"/>
+      <handconfig extfidir="u" palmor="u"/>
+    </split_handconfig>
+    <location_bodyarm location="neck"/>
+    <rpt_motion repetition="fromstart_several">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="fist"/>
+      </tgt_motion>
+    </rpt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+      <handconfig extfidir="ur" palmor="ur"/>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

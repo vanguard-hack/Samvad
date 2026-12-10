@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="christian">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="i"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="forehead"/>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <location_bodyarm location="shoulders" side="left_at" contact="touch"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="r"/>
+      <location_bodyarm location="shoulders" side="right_at" contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="fight">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="shoulders"/>
+    <directedmotion direction="r"/>
+    <tgt_motion>
+      <directedmotion direction="l"/>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

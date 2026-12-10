@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="offer">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <directedmotion direction="o"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig palmor="u"/>
+      </tgt_motion>
+      <directedmotion direction="o" size="small"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

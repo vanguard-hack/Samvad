@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="Greece">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="gri:k"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="across" second_handshape="pinchall"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="d"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

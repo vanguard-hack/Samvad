@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="desk">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="touch">
+      <location_hand location="side" digits="23"/>
+      <location_hand location="side" digits="23"/>
+    </handconstellation>
+    <directedmotion direction="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

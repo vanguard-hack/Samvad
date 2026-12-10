@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="afternoon">
+  <sign_manual>
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="headtop" side="right_at"/>
+    <wristmotion motion="nodding"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

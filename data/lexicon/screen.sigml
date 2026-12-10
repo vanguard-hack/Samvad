@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="screen">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <directedmotion direction="r"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="o" palmor="d"/>
+      </tgt_motion>
+      <directedmotion direction="d"/>
+    </par_motion>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="ol"/>
+        <handconstellation contact="close"/>
+      </tgt_motion>
+      <directedmotion direction="l"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

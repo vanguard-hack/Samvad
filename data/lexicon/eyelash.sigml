@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="eyelash">
+  <sign_manual>
+    <handconfig handshape="flat" mainbend="bent" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="eyes" side="right_at" contact="close"/>
+    <wristmotion motion="swinging" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

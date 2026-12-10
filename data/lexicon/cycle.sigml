@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="cycle">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest"/>
+    <rpt_motion repetition="fromstart_several">
+      <circularmotion axis="o" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

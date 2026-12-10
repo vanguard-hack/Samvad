@@ -1,0 +1,12 @@
+<sigml>
+<hamgestural_sign gloss="girl">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="nose" side="right_at" contact="touch">
+      <location_hand location="nail" digits="2" side="palmar"/>
+    </location_bodyarm>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

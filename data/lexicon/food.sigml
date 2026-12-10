@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="food">
+  <sign_manual>
+    <handconfig handshape="pinchall" mainbend="bent"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="chin" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="i" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

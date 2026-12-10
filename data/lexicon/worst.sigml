@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="worst">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="w3:t"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist" bend5="bent"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="shoulders"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="o" palmor="dl"/>
+      </tgt_motion>
+      <directedmotion direction="d" curve="l"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

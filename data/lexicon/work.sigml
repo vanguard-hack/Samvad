@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="work">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="l"/>
+      <handconfig extfidir="or" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="nail" digits="2"/>
+      <location_hand location="pinkyside"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="o" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="who">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="head"/>
+    <circularmotion axis="o"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" thumbpos="out"/>
+      <handconfig extfidir="o"/>
+      <location_bodyarm location="shoulders"/>
+    </tgt_motion>
+    <wristmotion motion="swinging" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

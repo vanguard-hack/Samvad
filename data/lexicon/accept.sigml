@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="accept">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="flat"/>
+      <handconfig extfidir="il" palmor="dr"/>
+      <location_bodyarm location="chest" contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

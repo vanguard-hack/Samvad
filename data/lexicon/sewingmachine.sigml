@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="sewing machine">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="fist" thumbpos="across"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="d"/>
+      <handconfig extfidir="o" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="close"/>
+    <rpt_motion repetition="fromstart_several">
+      <circularmotion axis="l"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

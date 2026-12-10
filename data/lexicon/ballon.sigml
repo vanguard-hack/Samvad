@@ -1,0 +1,33 @@
+<sigml>
+<hamgestural_sign gloss="ballon">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="finger2" mainbend="hooked"/>
+      <handconfig handshape="finger2" mainbend="hooked"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="l"/>
+      <handconfig extfidir="r" palmor="r"/>
+    </split_handconfig>
+    <split_location>
+      <location_hand location="tip" digits="2"/>
+      <location_hand location="tip" digits="2"/>
+    </split_location>
+    <split_motion>
+      <directedmotion direction="l"/>
+      <nomotion/>
+    </split_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345"/>
+    </tgt_motion>
+    <tgt_motion>
+      <split_motion>
+        <directedmotion direction="l"/>
+        <nomotion/>
+      </split_motion>
+      <location_bodyarm location="cheek" side="right_at"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

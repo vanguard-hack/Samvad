@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="manner">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="u"/>
+    <split_location>
+      <location_bodyarm location="shoulders" side="right_at"/>
+      <location_bodyarm location="shoulders" side="left_at"/>
+    </split_location>
+    <rpt_motion repetition="reverse" second_repetition="reverse">
+      <split_motion>
+        <directedmotion direction="o"/>
+        <directedmotion direction="i"/>
+      </split_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

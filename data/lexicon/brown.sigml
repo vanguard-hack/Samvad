@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="brown">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="bra_Un"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2345" thumbpos="out" second_handshape="flat"/>
+      <handconfig handshape="fist" thumbpos="across"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" second_extfidir="ul" palmor="l"/>
+      <handconfig extfidir="r" second_extfidir="ur" palmor="r"/>
+    </split_handconfig>
+    <split_location>
+      <location_bodyarm location="chest" side="left_at" contact="close"/>
+      <location_bodyarm location="underchin" side="right_at" contact="close"/>
+    </split_location>
+    <circularmotion axis="i" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

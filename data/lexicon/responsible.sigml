@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="responsible">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" mainbend="round" thumbpos="out"/>
+      <handconfig handshape="flat" mainbend="hooked"/>
+    </split_handconfig>
+    <handconfig extfidir="ui"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shouldertop" contact="touch"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="ui"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

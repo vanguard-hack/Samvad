@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="come">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="shoulders" side="left_at"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <location_bodyarm location="stomach"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

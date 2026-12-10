@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="injection">
+  <sign_manual>
+    <handconfig handshape="finger2345" mainbend="round"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="ur"/>
+    <location_bodyarm location="shoulders" side="left_at"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" mainbend="round" thumbpos="across" bend2="hooked"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="n-n (norfolk)">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger23" thumbpos="across"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="d"/>
+      <handconfig extfidir="or" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="nail" digits="23" side="palmar"/>
+      <location_hand location="palm"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="d" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

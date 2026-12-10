@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="join">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" mainbend="hooked" thumbpos="across"/>
+      <handconfig handshape="pinch12"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="d"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <tgt_motion>
+      <directedmotion direction="l" curve="u" curve_size="small"/>
+      <handconstellation contact="close">
+        <location_hand location="tip" digits="1"/>
+        <location_hand location="nail" digits="2"/>
+      </handconstellation>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

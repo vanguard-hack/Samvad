@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="c-x">
+  <sign_manual>
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2"/>
+      <handconfig extfidir="ul" palmor="dl"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="vadodara">
+  <sign_manual>
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="forehead" side="right_at" contact="touch"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig palmor="ul"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

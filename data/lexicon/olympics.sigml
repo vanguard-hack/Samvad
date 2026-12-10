@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="olympics">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <seq_motion>
+      <directedmotion direction="uo"/>
+      <directedmotion direction="ui"/>
+    </seq_motion>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="u"/>
+      </tgt_motion>
+      <handconstellation contact="touch">
+        <location_hand location="nail" digits="2"/>
+        <location_hand location="nail" digits="2"/>
+      </handconstellation>
+    </tgt_motion>
+    <directedmotion direction="uo" zigzag_style="wavy" zigzag_size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

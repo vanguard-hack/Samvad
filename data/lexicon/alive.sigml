@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="alive">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="chin" side="right_beside"/>
+    <tgt_motion>
+      <circularmotion axis="ur"/>
+      <handconstellation contact="close"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

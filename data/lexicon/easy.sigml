@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="easy">
+  <sign_manual>
+    <handconfig handshape="pinchall" mainbend="bent"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="nostrils" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" thumbpos="out"/>
+      <handconfig extfidir="o" palmor="u"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

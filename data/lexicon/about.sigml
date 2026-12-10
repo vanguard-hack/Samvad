@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="about">
+  <sign_manual both_hands="true" lr_symm="true" outofphase="true">
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_hand location="side" digits="2"/>
+      <location_hand location="side" digits="2"/>
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <tgt_motion>
+      <circularmotion axis="o"/>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

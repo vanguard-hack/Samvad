@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="ooty">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="fist"/>
+      <handconfig handshape="finger2" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="l"/>
+      <handconfig extfidir="u" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <directedmotion direction="i"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

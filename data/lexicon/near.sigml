@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="near">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="pinch12"/>
+      <handconfig handshape="pinch12"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="l"/>
+      <handconfig extfidir="r" palmor="r"/>
+    </split_handconfig>
+    <location_bodyarm location="chest" contact="close"/>
+    <directedmotion direction="o" size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

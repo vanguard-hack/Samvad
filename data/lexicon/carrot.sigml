@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="carrot">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="teeth" side="left_beside"/>
+    <directedmotion direction="r" size="small"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <handconfig extfidir="ol"/>
+      <location_bodyarm location="underchin" side="right_at"/>
+    </tgt_motion>
+    <wristmotion motion="nodding"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

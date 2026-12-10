@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="Germany">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="d_Z3:mVni:"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="forehead" contact="touch">
+      <location_hand digits="1"/>
+    </location_bodyarm>
+    <directedmotion direction="o" size="small"/>
+    <directedmotion direction="i" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

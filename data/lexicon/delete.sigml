@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="delete">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="d" palmor="d"/>
+      <handconfig extfidir="o" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="tip" side="palmar"/>
+    </handconstellation>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2" thumbpos="across"/>
+        <handconfig extfidir="o" second_extfidir="u" palmor="d"/>
+      </tgt_motion>
+      <directedmotion direction="o" size="big" fast="true"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

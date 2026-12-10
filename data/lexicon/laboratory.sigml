@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="laboratory">
+  <sign_manual both_hands="true">
+    <handconfig handshape="finger2" thumbpos="opposed"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" side="right_at"/>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="pinch12"/>
+      </tgt_motion>
+      <handconstellation contact="touch">
+        <location_hand location="nail" digits="2"/>
+        <location_hand location="nail" digits="2"/>
+        <location_bodyarm location="chest" contact="close"/>
+      </handconstellation>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

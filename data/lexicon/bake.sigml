@@ -1,0 +1,36 @@
+<sigml>
+<hamgestural_sign gloss="bake">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="flat" thumbpos="out"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="l"/>
+      <handconfig extfidir="or" palmor="ur"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="pinkyside"/>
+    </handconstellation>
+    <split_motion>
+      <wristmotion motion="swinging"/>
+      <nomotion/>
+    </split_motion>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="fist"/>
+        <handconfig extfidir="l" palmor="l"/>
+      </tgt_motion>
+      <split_location>
+        <location_hand location="thumbside"/>
+        <location_hand location="pinkyside" contact="touch"/>
+      </split_location>
+    </tgt_motion>
+    <rpt_motion repetition="fromstart">
+      <wristmotion motion="stircw"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

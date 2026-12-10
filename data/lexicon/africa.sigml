@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="africa">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="cheek" side="right_beside"/>
+    <directedmotion direction="d" curve="r" curve_size="big"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <handconfig extfidir="o" palmor="l"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

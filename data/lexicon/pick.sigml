@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="pick">
+  <sign_manual>
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="armextended"/>
+    <directedmotion direction="ui"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="pinch12" mainbend="bent"/>
+      <handconfig extfidir="u"/>
+      <location_bodyarm location="shoulders"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

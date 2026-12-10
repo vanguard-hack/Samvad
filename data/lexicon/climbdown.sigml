@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="climbdown">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="neck"/>
+    <directedmotion direction="d" zigzag_style="wavy"/>
+    <directedmotion direction="d" zigzag_style="wavy"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2"/>
+      <handconfig extfidir="d" palmor="d"/>
+    </tgt_motion>
+    <split_motion>
+      <directedmotion direction="d"/>
+      <nomotion/>
+    </split_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

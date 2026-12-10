@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="slow">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="sl@_O:"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig handshape="flat" thumbpos="across"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="d" second_palmor="dl"/>
+      <handconfig extfidir="r" second_extfidir="or" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="handback"/>
+      <location_hand location="tip"/>
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <directedmotion direction="il" slow="true"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

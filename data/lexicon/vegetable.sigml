@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="vegetable">
+  <sign_manual>
+    <handconfig handshape="finger23spread" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l" second_palmor="ul"/>
+    <location_bodyarm location="chin" side="right_beside" second_location="lips" second_side="right_beside"/>
+    <rpt_motion repetition="fromstart_several">
+      <tgt_motion fast="true">
+        <changeposture/>
+        <handconfig handshape="finger23spread" thumbpos="across" bend3="bent" second_handshape="finger23spread" second_thumbpos="across" successivefingers="towards_pinky"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

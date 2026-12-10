@@ -1,0 +1,23 @@
+<sigml>
+<hamgestural_sign gloss="pot">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" mainbend="round"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="stomach"/>
+    <tgt_motion>
+      <directedmotion direction="u" curve="r"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="u" curve="r"/>
+      <location_bodyarm location="shoulders"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="u" curve="r"/>
+      <location_bodyarm location="ear"/>
+    </tgt_motion>
+    <directedmotion direction="u"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

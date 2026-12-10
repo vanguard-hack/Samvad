@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="bad">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="b{d"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2" specialfingers="5"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dl" second_palmor="l"/>
+    <location_bodyarm location="shouldertop" side="right_at" second_location="shoulders"/>
+    <directedmotion direction="do"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

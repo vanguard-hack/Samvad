@@ -1,0 +1,32 @@
+<sigml>
+<hamgestural_sign gloss="father">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="fA:D@"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger23" thumbpos="across"/>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="d" second_palmor="dl"/>
+      <handconfig extfidir="or" palmor="d" second_palmor="dr"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="nail" digits="23"/>
+      <location_hand location="nail" digits="23" side="palmar"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <split_motion>
+          <directedmotion direction="d"/>
+          <nomotion/>
+        </split_motion>
+        <handconstellation contact="touch">
+          <location_hand location="nail" digits="23"/>
+          <location_hand location="nail" digits="23" side="palmar"/>
+        </handconstellation>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

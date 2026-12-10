@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="do not like">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="O:rfl"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="flat" second_handshape="ceeall"/>
+    <handconfig extfidir="i" second_extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chin" second_location="underchin" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <par_motion>
+        <directedmotion direction="do" size="small"/>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig extfidir="u" palmor="u"/>
+        </tgt_motion>
+      </par_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

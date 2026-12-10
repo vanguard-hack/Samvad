@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="fill">
+  <sign_manual>
+    <handconfig handshape="finger23spread" mainbend="round" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <directedmotion direction="d" zigzag_style="zigzag"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

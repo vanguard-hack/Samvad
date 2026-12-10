@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="touch">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="d"/>
+      <handconfig extfidir="o" palmor="d"/>
+    </split_handconfig>
+    <split_location>
+      <location_hand location="handback"/>
+      <location_hand location="palm"/>
+    </split_location>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

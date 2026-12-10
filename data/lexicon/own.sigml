@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="own">
+  <sign_manual>
+    <handconfig handshape="finger2" mainbend="bent" thumbpos="across"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l" second_palmor="d"/>
+    <location_bodyarm location="stomach" second_location="chest" contact="touch"/>
+    <directedmotion direction="u" size="small"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <handconfig extfidir="l" second_extfidir="ul" palmor="l"/>
+      <location_bodyarm location="shoulders" contact="close"/>
+    </tgt_motion>
+    <directedmotion direction="i"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

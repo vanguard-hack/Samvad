@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="1month">
+  <sign_manual>
+    <handconfig handshape="pinchall"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" side="right_at"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig extfidir="l" palmor="dl"/>
+      <location_bodyarm location="shoulders" second_location="shoulders" second_side="left_at"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

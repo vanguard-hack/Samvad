@@ -1,0 +1,12 @@
+<sigml>
+<hamgestural_sign gloss="water1">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chin" contact="close">
+      <location_hand digits="1"/>
+    </location_bodyarm>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

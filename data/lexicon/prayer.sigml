@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="prayer">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_hand location="nail" digits="3" side="palmar"/>
+      <location_hand location="nail" digits="3" side="palmar"/>
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

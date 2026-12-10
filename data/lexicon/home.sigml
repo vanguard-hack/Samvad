@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="home">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="touch"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

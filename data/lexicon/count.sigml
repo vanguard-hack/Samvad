@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="count">
+  <sign_manual>
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="chest"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" mainbend="round"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" mainbend="round"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

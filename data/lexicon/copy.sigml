@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="copy">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" mainbend="round"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="d" palmor="d"/>
+      <handconfig extfidir="r" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="palm"/>
+      <location_hand location="palm"/>
+    </handconstellation>
+    <directedmotion direction="u" size="small"/>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="fist"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

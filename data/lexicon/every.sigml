@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="every">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="ev3ri:"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="across"/>
+    <handconfig extfidir="u" second_extfidir="i"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="cheek" contact="touch">
+      <location_hand location="midjoint" digits="3"/>
+    </location_bodyarm>
+    <par_motion>
+      <directedmotion direction="do" curve="u"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2345" thumbpos="out"/>
+        <handconfig extfidir="o" second_extfidir="uo" palmor="u"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

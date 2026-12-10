@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="resting_position">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" thumbpos="out" second_handshape="flat" second_mainbend="round" second_thumbpos="opposed"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <handconfig extfidir="dl"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_hand location="base" digits="3" side="dorsal"/>
+      <location_hand location="base" digits="3" side="palmar"/>
+      <location_bodyarm location="belowstomach"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

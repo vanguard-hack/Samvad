@@ -1,0 +1,12 @@
+<sigml>
+<hamgestural_sign gloss="his">
+  <sign_manual>
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest"/>
+    <directedmotion direction="or"/>
+    <directedmotion direction="or"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

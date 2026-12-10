@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="England">
+  <sign_nonmanual>
+    <eyegaze_tier>
+      <eye_gaze direction="FR"/>
+    </eyegaze_tier>
+    <mouthing_tier>
+      <mouth_picture picture="INglVnd"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="l"/>
+      <handconfig extfidir="or" palmor="d" second_palmor="dr"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="side" digits="2"/>
+      <location_hand location="side" digits="2"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="or"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

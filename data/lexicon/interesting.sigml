@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="interesting">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="hobe:s"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true" ud_symm="true" oi_symm="true">
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <rpt_motion repetition="reverse">
+      <seq_motion>
+        <directedmotion direction="u" size="small"/>
+        <directedmotion direction="d"/>
+      </seq_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

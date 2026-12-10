@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="go-with-you">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="close">
+      <location_hand location="side" digits="2"/>
+      <location_hand location="side" digits="2"/>
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+    <par_motion>
+      <directedmotion direction="o"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig palmor="d"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

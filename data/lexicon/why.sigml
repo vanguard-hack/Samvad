@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="why">
+  <sign_nonmanual>
+    <facialexpr_tier>
+      <eye_brows movement="RB"/>
+    </facialexpr_tier>
+    <mouthing_tier>
+      <mouth_picture picture="hwa_I"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="l" second_extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders" side="left_at" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="i"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

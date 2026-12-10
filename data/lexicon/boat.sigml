@@ -1,0 +1,30 @@
+<sigml>
+<hamgestural_sign gloss="boat">
+  <sign_manual both_hands="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="ul"/>
+    <handconstellation contact="touch">
+      <location_hand location="pinkyside"/>
+      <location_hand location="pinkyside"/>
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <directedmotion direction="u" size="small"/>
+    <directedmotion direction="u" size="small"/>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="fist" thumbpos="across"/>
+        <handconfig extfidir="o" palmor="ul"/>
+      </tgt_motion>
+      <handconstellation contact="close">
+        <location_hand location="palm"/>
+        <location_hand location="palm"/>
+      </handconstellation>
+    </tgt_motion>
+    <rpt_motion repetition="fromstart_several">
+      <directedmotion direction="l" curve="d" curve_size="big"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

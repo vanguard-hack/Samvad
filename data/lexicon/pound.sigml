@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="pound">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="u"/>
+      <handconfig extfidir="or" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="palm"/>
+      <location_hand location="midjoint" digits="2"/>
+    </handconstellation>
+    <tgt_motion>
+      <directedmotion direction="do"/>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

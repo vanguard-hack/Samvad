@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="just a moment">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="o" second_extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="stomach" side="right_beside"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="o" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

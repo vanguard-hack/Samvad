@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="lotus">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" mainbend="round"/>
+      <handconfig handshape="flat" mainbend="round"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l"/>
+      <handconfig extfidir="u" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="wristback"/>
+      <location_hand location="wristback"/>
+      <location_bodyarm location="shoulders" contact="close"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

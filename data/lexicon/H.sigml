@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="h">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="d"/>
+      <handconfig extfidir="or" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="handback"/>
+      <location_hand location="palm"/>
+      <location_bodyarm location="stomach" contact="close"/>
+    </handconstellation>
+    <directedmotion direction="or"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

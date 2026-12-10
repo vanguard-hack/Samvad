@@ -1,0 +1,35 @@
+<sigml>
+<hamgestural_sign gloss="Australia">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="O:stre_IljV"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="forehead" side="right_beside" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="il" second_extfidir="u" palmor="d"/>
+    </tgt_motion>
+    <par_motion>
+      <directedmotion direction="il" size="small" curve="u" rest="true"/>
+      <directedmotion direction="or" curve="d"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="fist"/>
+      </tgt_motion>
+    </par_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <handconfig extfidir="il" second_extfidir="u" palmor="d"/>
+      <location_bodyarm location="forehead" side="right_beside" contact="touch">
+        <location_hand location="nail" digits="3"/>
+      </location_bodyarm>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

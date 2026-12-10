@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="pay">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="pinchall" mainbend="bent"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="d"/>
+      <handconfig extfidir="r" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="tip" digits="2345"/>
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <directedmotion direction="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

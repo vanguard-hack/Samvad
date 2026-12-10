@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="table-tennis">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" thumbpos="out"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="l"/>
+      <handconfig extfidir="o" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="palm"/>
+      <location_hand location="pinkyside"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <directedmotion direction="o" zigzag_style="wavy" zigzag_size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

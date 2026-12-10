@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="grey">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="gre_I"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="fist" bend5="bent"/>
+      <handconfig handshape="fist" bend5="bent"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="nail" digits="1" side="palmar"/>
+      <location_hand location="nail" digits="5" side="palmar"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <circularmotion axis="u" size="small" start="ur" end="ur"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

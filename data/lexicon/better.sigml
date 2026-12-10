@@ -1,0 +1,27 @@
+<sigml>
+<hamgestural_sign gloss="better">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="bIt"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist" thumbpos="out"/>
+    <split_handconfig>
+      <handconfig extfidir="o" second_extfidir="ol" palmor="d"/>
+      <handconfig extfidir="or" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="nail" digits="1"/>
+      <location_hand location="nail" digits="1" side="palmar"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <split_motion>
+        <directedmotion direction="or" size="small"/>
+        <nomotion/>
+      </split_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

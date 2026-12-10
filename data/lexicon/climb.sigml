@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="climb">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="stomach"/>
+    <directedmotion direction="u" zigzag_style="wavy"/>
+    <tgt_motion>
+      <directedmotion direction="u" zigzag_style="wavy"/>
+      <location_bodyarm location="neck"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

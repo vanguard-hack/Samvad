@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="keyboard">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out" second_handshape="finger2345"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <fingerplay/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="cee12" second_handshape="finger2" second_thumbpos="opposed"/>
+      <handconfig extfidir="o" palmor="l"/>
+      <handconstellation contact="close"/>
+    </tgt_motion>
+    <directedmotion direction="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

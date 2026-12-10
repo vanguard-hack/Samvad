@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="angry">
+  <sign_manual>
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="ear" contact="touch"/>
+    <directedmotion direction="r"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger23" thumbpos="across"/>
+      <handconfig palmor="l"/>
+    </tgt_motion>
+    <directedmotion direction="r"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" bend1="round" bend5="round"/>
+      <handconfig palmor="l"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

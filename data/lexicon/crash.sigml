@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="crash">
+  <sign_manual>
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="d"/>
+      <handconfig extfidir="r" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="nail" digits="2345"/>
+      <location_hand location="nail" digits="2345"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <directedmotion direction="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

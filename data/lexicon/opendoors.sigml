@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="open doors">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch"/>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="r" second_extfidir="or" palmor="l"/>
+      </tgt_motion>
+      <handconstellation contact="close"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

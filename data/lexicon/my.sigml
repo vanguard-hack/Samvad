@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="my">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="ma_I"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="across"/>
+    <handconfig extfidir="ul" second_extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" second_location="shoulders"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="i" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

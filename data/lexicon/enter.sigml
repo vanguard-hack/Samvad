@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="enter">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="pinchall"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="i" second_extfidir="il" palmor="d"/>
+      <handconfig extfidir="r" palmor="d"/>
+    </split_handconfig>
+    <split_location>
+      <location_bodyarm location="chest" contact="armextended"/>
+      <location_bodyarm location="chest"/>
+    </split_location>
+    <par_motion>
+      <directedmotion direction="i" curve="d"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="flat"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="needle">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2"/>
+      <handconfig handshape="finger2"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="l"/>
+      <handconfig extfidir="r" palmor="r"/>
+    </split_handconfig>
+    <location_bodyarm location="chest" contact="close"/>
+    <circularmotion axis="o" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

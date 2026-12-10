@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="quarter to">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="d"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="l" palmor="dl"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

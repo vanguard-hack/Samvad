@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="person">
+  <sign_manual>
+    <handconfig handshape="cee12" mainbend="hooked"/>
+    <handconfig extfidir="ur"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" side="right_at" contact="close"/>
+    <directedmotion direction="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

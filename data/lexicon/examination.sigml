@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="examination">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <rpt_motion repetition="fromstart_several">
+      <seq_motion>
+        <directedmotion direction="uo" fast="true"/>
+        <directedmotion direction="di" fast="true"/>
+      </seq_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

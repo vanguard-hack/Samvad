@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="town">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="finger2"/>
+      <handconfig handshape="finger2"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="d"/>
+      <handconfig extfidir="ur" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="base" digits="2"/>
+      <location_hand location="tip" digits="2"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

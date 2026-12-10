@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="arrest">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="fist"/>
+      <handconfig handshape="fist"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" second_extfidir="u" palmor="u"/>
+      <handconfig extfidir="or" second_extfidir="u" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="wristback" side="palmar"/>
+      <location_hand location="wristback" side="dorsal"/>
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+    <directedmotion direction="o" size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

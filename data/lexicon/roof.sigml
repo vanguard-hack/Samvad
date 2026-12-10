@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="roof">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" mainbend="hooked" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <directedmotion direction="l"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

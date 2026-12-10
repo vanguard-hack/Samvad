@@ -1,0 +1,29 @@
+<sigml>
+<hamgestural_sign gloss="jeep">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="opposed"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="l"/>
+      <handconfig extfidir="or" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="base" digits="1"/>
+      <location_hand location="midjoint" digits="2"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <handconfig extfidir="o" palmor="ul"/>
+    </tgt_motion>
+    <seq_motion>
+      <directedmotion direction="do" curve="r" curve_size="big"/>
+      <rpt_motion repetition="fromstart">
+        <directedmotion direction="ui" curve="r" curve_size="big"/>
+      </rpt_motion>
+    </seq_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

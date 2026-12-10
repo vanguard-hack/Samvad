@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="tippi">
+  <sign_manual>
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="chest" contact="close"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

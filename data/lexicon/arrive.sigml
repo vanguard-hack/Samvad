@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="arrive">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="ui"/>
+    <handconfig palmor="ur"/>
+    <location_bodyarm location="shouldertop" side="right_beside"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2" thumbpos="across" second_handshape="finger2" second_mainbend="bent" second_thumbpos="across"/>
+      <handconfig extfidir="ol" palmor="d"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

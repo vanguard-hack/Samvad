@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="january">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <circularmotion axis="l"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="ul"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger23" thumbpos="across"/>
+      <handconfig extfidir="ol" palmor="d"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

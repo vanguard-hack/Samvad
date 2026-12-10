@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="responsibility">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ui"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders" side="right_at" contact="touch"/>
+    <rpt_motion repetition="fromstart_several">
+      <directedmotion direction="ui"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="university">
+  <sign_manual>
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="ur"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="shoulders" side="right_at"/>
+    <circularmotion axis="o" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

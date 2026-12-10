@@ -1,0 +1,32 @@
+<sigml>
+<hamgestural_sign gloss="worse">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="w3:s"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="fist" bend5="bent"/>
+      <handconfig handshape="fist" bend5="bent"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="ul"/>
+      <handconfig extfidir="o" palmor="ur"/>
+    </split_handconfig>
+    <split_location>
+      <location_bodyarm location="shoulders" side="right_at"/>
+      <location_bodyarm location="chest"/>
+    </split_location>
+    <rpt_motion repetition="fromstart">
+      <par_motion>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig extfidir="o" palmor="dl"/>
+        </tgt_motion>
+        <directedmotion direction="d" curve="l"/>
+      </par_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

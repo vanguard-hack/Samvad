@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="typist">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" mainbend="bent"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <wristmotion motion="nodding"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

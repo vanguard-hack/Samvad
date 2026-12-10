@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="impossible">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <split_location>
+      <location_bodyarm location="chest"/>
+      <location_bodyarm location="stomach"/>
+    </split_location>
+    <split_motion>
+      <directedmotion direction="l" size="small"/>
+      <directedmotion direction="r" size="small"/>
+    </split_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

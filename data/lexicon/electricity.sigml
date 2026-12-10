@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="electricity">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="neck" side="right_at"/>
+    <directedmotion direction="d" zigzag_style="zigzag"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

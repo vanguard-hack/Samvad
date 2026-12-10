@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="ticket">
+  <sign_manual>
+    <handconfig handshape="finger23spread" thumbpos="across"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <rpt_motion repetition="fromstart_several">
+      <directedmotion direction="o" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

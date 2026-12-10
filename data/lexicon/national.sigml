@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="national">
+  <sign_manual both_hands="true">
+    <handconfig handshape="flat" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="close">
+      <location_hand location="thumbside"/>
+      <location_hand location="pinkyside"/>
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+    <circularmotion axis="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

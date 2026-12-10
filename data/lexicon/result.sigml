@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="result">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders"/>
+    <tgt_motion>
+      <nomotion/>
+      <location_bodyarm location="stomach"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="catch-2">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" mainbend="round"/>
+      <handconfig handshape="flat" mainbend="round"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="d"/>
+      <handconfig extfidir="or" palmor="d"/>
+    </split_handconfig>
+    <split_location>
+      <location_hand location="wristback"/>
+      <location_hand location="palm"/>
+    </split_location>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

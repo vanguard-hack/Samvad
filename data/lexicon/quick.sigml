@@ -1,0 +1,39 @@
+<sigml>
+<hamgestural_sign gloss="quick">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="klK"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig handshape="finger2" thumbpos="across"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="l"/>
+      <handconfig extfidir="or" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="midjoint" digits="2"/>
+      <location_hand location="nail" digits="2" side="palmar"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <par_motion>
+        <directedmotion direction="ur" size="small"/>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig extfidir="ul" second_extfidir="u" palmor="l"/>
+        </tgt_motion>
+      </par_motion>
+    </rpt_motion>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="ol" palmor="l"/>
+      </tgt_motion>
+      <directedmotion direction="dl" size="small" fast="true"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="computer">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" mainbend="bent" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="close">
+      <location_hand location="thumbside"/>
+      <location_hand location="thumbside"/>
+    </handconstellation>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

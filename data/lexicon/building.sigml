@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="building">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger23" thumbpos="across"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="touch">
+      <location_hand location="side" digits="2"/>
+      <location_hand location="side" digits="2"/>
+      <location_bodyarm location="neck"/>
+    </handconstellation>
+    <directedmotion direction="r" size="big"/>
+    <par_motion>
+      <directedmotion direction="d" size="big"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig palmor="l"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="bible">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l"/>
+      <handconfig extfidir="u" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="tip" digits="3"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="uo" palmor="u"/>
+      <handconstellation contact="touch">
+        <location_hand location="pinkyside"/>
+        <location_hand location="pinkyside"/>
+      </handconstellation>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="bench">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="fist" thumbpos="across"/>
+      <handconfig handshape="fist" thumbpos="across"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <directedmotion direction="d"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="flat" mainbend="round" thumbpos="out"/>
+      <handconfig extfidir="o" palmor="d"/>
+    </tgt_motion>
+    <directedmotion direction="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,28 @@
+<sigml>
+<hamgestural_sign gloss="bogies">
+  <sign_manual both_hands="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="close">
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <seq_motion>
+        <directedmotion direction="o" curve="u" curve_size="big"/>
+        <directedmotion direction="i" curve="d" curve_size="big"/>
+      </seq_motion>
+    </rpt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="o" palmor="l"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+    <directedmotion direction="r"/>
+    <nomotion/>
+    <directedmotion direction="r"/>
+    <nomotion/>
+    <directedmotion direction="r" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

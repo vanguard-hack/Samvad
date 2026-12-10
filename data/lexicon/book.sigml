@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="book">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger23spread" mainbend="round"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="d"/>
+      <handconfig extfidir="or" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="palm"/>
+      <location_hand location="tip" digits="23"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <directedmotion direction="do" halt="true"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

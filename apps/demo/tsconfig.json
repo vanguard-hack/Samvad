@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "noEmit": true, "composite": false, "declaration": false, "declarationMap": false, "types": ["vite/client"],
+    "paths": { "@isl/sigml-core": ["../../packages/sigml-core/src"], "@isl/avatar-three": ["../../packages/avatar-three/src"], "@isl/react": ["../../packages/react/src"] } },
+  "include": ["src", "vite.config.ts"]
+}

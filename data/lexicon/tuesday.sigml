@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="tuesday">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across" bend5="hooked"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="dl"/>
+      <handconfig extfidir="or" palmor="ur" second_palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_bodyarm location="stomach"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="r" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

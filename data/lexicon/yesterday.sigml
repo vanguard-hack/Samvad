@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="yesterday">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="shoulders" side="right_at"/>
+    <directedmotion direction="u" size="big"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="i" palmor="d"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

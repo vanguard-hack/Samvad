@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="fly">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="r"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders" side="right_beside"/>
+    <wristmotion motion="nodding"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

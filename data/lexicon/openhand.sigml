@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="open hand">
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="out" bend2="round" bend3="round" bend4="round" bend5="round"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="stomach" contact="close"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

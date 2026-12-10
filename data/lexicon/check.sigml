@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="check">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="cheek" contact="touch"/>
+    <par_motion>
+      <directedmotion direction="do"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2" specialfingers="5"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

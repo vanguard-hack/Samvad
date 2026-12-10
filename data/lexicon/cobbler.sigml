@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="cobbler">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="finger2" mainbend="round"/>
+      <handconfig handshape="finger2" mainbend="round"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="d"/>
+      <handconfig extfidir="o" palmor="d"/>
+    </split_handconfig>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="i"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="flat"/>
+      <split_handconfig>
+        <handconfig extfidir="l"/>
+        <handconfig extfidir="ol"/>
+      </split_handconfig>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

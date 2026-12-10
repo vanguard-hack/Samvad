@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="eight">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out" bend4="hooked" bend5="hooked"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <directedmotion direction="o" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

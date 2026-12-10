@@ -1,0 +1,39 @@
+<sigml>
+<hamgestural_sign gloss="experience">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2"/>
+      <handconfig handshape="finger2"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="d"/>
+      <handconfig extfidir="or" palmor="d"/>
+    </split_handconfig>
+    <split_location>
+      <location_hand location="midjoint" digits="2"/>
+      <location_hand location="midjoint" digits="2"/>
+    </split_location>
+    <tgt_motion>
+      <directedmotion direction="u"/>
+      <location_bodyarm location="head" contact="touch"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="ol" palmor="d"/>
+      <handconstellation contact="close"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig palmor="u"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig palmor="d"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="office">
+  <sign_manual>
+    <handconfig handshape="pinch12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" side="right_at"/>
+    <circularmotion axis="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

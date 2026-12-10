@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="hill">
+  <sign_manual>
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="r"/>
+    <location_bodyarm location="stomach"/>
+    <tgt_motion>
+      <directedmotion direction="o" curve="r"/>
+      <location_bodyarm location="shouldertop"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="o" palmor="l"/>
+    </tgt_motion>
+    <directedmotion direction="d" curve="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="anything">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <par_motion>
+      <directedmotion direction="r" size="small"/>
+      <fingerplay/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2" thumbpos="across"/>
+        <handconfig extfidir="u" palmor="u"/>
+      </tgt_motion>
+    </par_motion>
+    <tgt_motion>
+      <directedmotion direction="l" size="small"/>
+      <handconstellation contact="touch">
+        <location_hand location="pinkyside"/>
+        <location_hand location="pinkyside"/>
+      </handconstellation>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

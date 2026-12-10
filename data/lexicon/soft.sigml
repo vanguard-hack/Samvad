@@ -1,0 +1,28 @@
+<sigml>
+<hamgestural_sign gloss="soft">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="sA:ft"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out" second_handshape="flat" second_thumbpos="opposed"/>
+    <handconfig extfidir="ul" second_extfidir="u"/>
+    <handconfig palmor="ul"/>
+    <handconstellation contact="close">
+      <location_hand location="midjoint" digits="4"/>
+      <location_hand location="pinkyside"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <par_motion>
+        <directedmotion direction="d" size="small"/>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig handshape="pinchall" mainbend="bent"/>
+          <handconfig extfidir="o"/>
+        </tgt_motion>
+      </par_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

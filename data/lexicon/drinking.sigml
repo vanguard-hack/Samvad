@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="drinking">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chin" contact="close">
+      <location_hand digits="1"/>
+    </location_bodyarm>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist" thumbpos="out"/>
+      <handconfig extfidir="u" second_extfidir="i" palmor="l"/>
+      <location_bodyarm location="chin" contact="close">
+        <location_hand digits="1"/>
+      </location_bodyarm>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

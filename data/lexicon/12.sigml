@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="twelve">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="twelv"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="cee12" mainbend="bent" bend3="bent"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders"/>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="pinch12" mainbend="bent" bend3="bent"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

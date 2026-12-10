@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="at">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="tip" digits="2"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

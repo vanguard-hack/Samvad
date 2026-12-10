@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="pen">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="l"/>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="fist" mainbend="hooked" thumbpos="out"/>
+        <handconfig extfidir="ol" palmor="l"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

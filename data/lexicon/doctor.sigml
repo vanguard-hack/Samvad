@@ -1,0 +1,12 @@
+<sigml>
+<hamgestural_sign gloss="doctor">
+  <sign_manual>
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="chest" side="left_at" contact="touch"/>
+    <nomotion/>
+    <directedmotion direction="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

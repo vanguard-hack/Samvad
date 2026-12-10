@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="question">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="finger2" mainbend="hooked"/>
+      <handconfig handshape="pinchall"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="nail" digits="1"/>
+      <location_hand location="nail" digits="1"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <directedmotion direction="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

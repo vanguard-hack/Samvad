@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="every year">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="dl"/>
+      <handconfig extfidir="r" palmor="dr"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <circularmotion axis="l"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

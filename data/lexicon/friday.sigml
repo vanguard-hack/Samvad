@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="friday">
+  <sign_manual both_hands="true">
+    <handconfig handshape="finger23" thumbpos="across"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="touch">
+      <location_hand location="midjoint" digits="23"/>
+      <location_hand location="midjoint" digits="23"/>
+      <location_bodyarm location="stomach"/>
+    </handconstellation>
+    <circularmotion axis="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

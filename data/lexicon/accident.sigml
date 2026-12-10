@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="accident">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist" thumbpos="across"/>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <location_bodyarm location="chest"/>
+    <split_motion>
+      <directedmotion direction="ol"/>
+      <directedmotion direction="ir" size="big"/>
+    </split_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

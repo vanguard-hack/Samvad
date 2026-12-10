@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="tomato">
+  <sign_manual>
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="lips"/>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </tgt_motion>
+    <wristmotion motion="swinging"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

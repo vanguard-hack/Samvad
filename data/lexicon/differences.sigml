@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="differences">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="ul" second_extfidir="o"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="touch">
+      <location_hand location="midjoint" digits="2"/>
+      <location_hand location="midjoint" digits="2"/>
+      <location_bodyarm location="stomach"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <par_motion>
+          <directedmotion direction="r" size="big"/>
+          <tgt_motion>
+            <changeposture/>
+            <handconfig extfidir="o" palmor="d"/>
+          </tgt_motion>
+        </par_motion>
+        <handconstellation contact="close"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

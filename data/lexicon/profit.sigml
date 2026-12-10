@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="profit">
+  <sign_manual>
+    <handconfig handshape="pinchall" mainbend="bent" second_handshape="pinchall"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders" side="left_at" second_location="shoulders" contact="touch"/>
+    <directedmotion direction="d" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

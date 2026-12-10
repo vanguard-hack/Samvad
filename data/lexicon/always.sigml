@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="always">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest"/>
+    <rpt_motion repetition="continue_several">
+      <circularmotion axis="o" size="small" fast="true"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

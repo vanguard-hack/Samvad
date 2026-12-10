@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="north-pole">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" mainbend="round"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest"/>
+    <circularmotion axis="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

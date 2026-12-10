@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="announce">
+  <sign_manual both_hands="true">
+    <handconfig handshape="pinchall"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_hand location="tip" digits="12"/>
+      <location_hand location="tip" digits="12"/>
+      <location_bodyarm location="chin"/>
+    </handconstellation>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2345"/>
+        <handconfig extfidir="uo" palmor="d"/>
+      </tgt_motion>
+      <handconstellation contact="close">
+        <location_bodyarm location="shoulders"/>
+      </handconstellation>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

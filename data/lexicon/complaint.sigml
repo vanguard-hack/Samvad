@@ -1,0 +1,23 @@
+<sigml>
+<hamgestural_sign gloss="complaint">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="tongue" side="right_at" contact="touch">
+      <location_hand digits="2"/>
+    </location_bodyarm>
+    <tgt_motion>
+      <par_motion>
+        <directedmotion direction="o" curve="d"/>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig handshape="cee12"/>
+          <handconfig extfidir="u" palmor="l"/>
+        </tgt_motion>
+      </par_motion>
+      <location_bodyarm location="shoulders" second_location="shouldertop"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

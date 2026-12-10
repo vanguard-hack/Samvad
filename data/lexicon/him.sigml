@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="him">
+  <sign_manual>
+    <handconfig handshape="cee12" ceeopening="tight"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="nose"/>
+    <wristmotion motion="swinging"/>
+    <directedmotion direction="o" size="big"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2"/>
+      <handconfig extfidir="or" palmor="l"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

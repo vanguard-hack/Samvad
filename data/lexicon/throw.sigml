@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="throw">
+  <sign_manual both_hands="true">
+    <handconfig handshape="pinchall"/>
+    <handconfig extfidir="i" second_extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders" contact="armextended"/>
+    <par_motion>
+      <directedmotion direction="i" curve="d"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2345" thumbpos="out"/>
+        <handconfig extfidir="u" palmor="u"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="need">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="shoulders"/>
+    <directedmotion direction="d"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <location_bodyarm location="stomach"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

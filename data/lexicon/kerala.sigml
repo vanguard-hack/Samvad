@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="kerala">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="finger2" mainbend="hooked"/>
+      <handconfig handshape="finger2"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="u"/>
+      <handconfig extfidir="u" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="midjoint" digits="2"/>
+      <location_hand location="midjoint" digits="2"/>
+      <location_bodyarm location="shouldertop"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" thumbpos="out"/>
+      <handconfig extfidir="l" palmor="l"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

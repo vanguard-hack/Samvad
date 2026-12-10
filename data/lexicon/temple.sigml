@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="temple">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="flat" mainbend="bent"/>
+    </tgt_motion>
+    <directedmotion direction="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

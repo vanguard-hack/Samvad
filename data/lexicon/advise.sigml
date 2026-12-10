@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="advise">
+  <sign_manual both_hands="true" lr_symm="true" outofphase="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="chest"/>
+    <directedmotion direction="u" zigzag_style="wavy"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

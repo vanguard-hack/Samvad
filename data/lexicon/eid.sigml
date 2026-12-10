@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="eid">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="earlobe" contact="touch"/>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="ul" palmor="l"/>
+      </tgt_motion>
+      <handconstellation contact="touch">
+        <location_hand location="palm"/>
+        <location_hand location="palm"/>
+        <location_bodyarm location="shoulders" side="right_at" contact="touch"/>
+      </handconstellation>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="l" size="big"/>
+      <location_bodyarm location="shoulders" side="left_beside"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

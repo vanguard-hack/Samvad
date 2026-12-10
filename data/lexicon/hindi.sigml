@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="hindi">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="d"/>
+    <handconfig palmor="r"/>
+    <location_bodyarm location="forehead" contact="close"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

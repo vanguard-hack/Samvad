@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="hire">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist" thumbpos="across"/>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="d"/>
+      <handconfig extfidir="ur" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="base" digits="1"/>
+      <location_hand location="wristback"/>
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <directedmotion direction="i"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

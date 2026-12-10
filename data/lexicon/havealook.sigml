@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="have a look">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="ui"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="cheek" side="right_at"/>
+    <tgt_motion>
+      <directedmotion direction="o"/>
+      <handconstellation contact="close"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

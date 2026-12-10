@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="carry">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="u"/>
+    <handconstellation contact="touch">
+      <location_bodyarm location="chest" side="left_at"/>
+    </handconstellation>
+    <directedmotion direction="u"/>
+    <tgt_motion>
+      <directedmotion direction="r" size="big"/>
+      <location_bodyarm location="shoulders" side="right_beside"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

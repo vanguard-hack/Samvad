@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="few">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="fuw"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="pinchall" mainbend="bent"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="u"/>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

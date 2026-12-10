@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="tools">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="d"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="handback"/>
+      <location_hand location="tip" digits="2"/>
+    </handconstellation>
+    <wristmotion motion="stircw"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="brush">
+  <sign_manual both_hands="true">
+    <split_handconfig>
+      <handconfig handshape="fist" thumbpos="across"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="d" palmor="d"/>
+      <handconfig extfidir="or" palmor="u"/>
+    </split_handconfig>
+    <split_location>
+      <location_hand location="palm"/>
+      <location_hand location="pinkyside"/>
+    </split_location>
+    <split_motion>
+      <directedmotion direction="dr"/>
+      <nomotion/>
+    </split_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

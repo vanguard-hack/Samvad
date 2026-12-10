@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="wall-clock">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="pinchall"/>
+      <handconfig handshape="fist"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l"/>
+      <handconfig extfidir="o" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="handback"/>
+      <location_hand location="nail" digits="12"/>
+      <location_bodyarm location="shoulders" contact="close"/>
+    </handconstellation>
+    <circularmotion axis="i"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

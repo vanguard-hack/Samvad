@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="turnip">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <directedmotion direction="d" curve="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

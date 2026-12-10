@@ -1,0 +1,35 @@
+<sigml>
+<hamgestural_sign gloss="live">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="la_Iv"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="out" bend3="bent"/>
+    <handconfig extfidir="l" second_extfidir="ol"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" side="right_at" contact="touch">
+      <location_hand digits="3"/>
+    </location_bodyarm>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="d" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+<hamgestural_sign gloss="where">
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="o" second_extfidir="o"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="stomach" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="o" second_extfidir="o"/>
+        <location_bodyarm location="stomach" side="right_at"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

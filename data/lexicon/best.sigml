@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="best">
+  <sign_manual both_hands="true" oi_symm="true">
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest"/>
+    <tgt_motion>
+      <directedmotion direction="o"/>
+      <handconstellation contact="close">
+        <location_hand location="thumbside"/>
+        <location_hand location="thumbside"/>
+      </handconstellation>
+    </tgt_motion>
+    <directedmotion direction="o" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

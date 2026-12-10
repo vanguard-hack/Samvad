@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="broom">
+  <sign_manual both_hands="true">
+    <handconfig handshape="fist" thumbpos="across"/>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="ul"/>
+      <handconfig extfidir="or" palmor="dr"/>
+    </split_handconfig>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <directedmotion direction="dl" curve="d"/>
+        <handconstellation contact="close"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

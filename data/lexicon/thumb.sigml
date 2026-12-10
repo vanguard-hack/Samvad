@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="thumb">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" contact="close"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

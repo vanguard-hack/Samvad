@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="koli">
+  <sign_manual>
+    <handconfig handshape="ceeall"/>
+    <handconfig extfidir="dl"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="chest" contact="close"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

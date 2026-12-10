@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="their">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shouldertop"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+    </tgt_motion>
+    <directedmotion direction="o" zigzag_style="wavy" zigzag_size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,12 @@
+<sigml>
+<hamgestural_sign gloss="phone">
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="out" bend2="round" bend3="round" bend4="round"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l" second_palmor="dl"/>
+    <location_bodyarm location="ear" contact="touch">
+      <location_hand location="nail" digits="1" side="palmar"/>
+    </location_bodyarm>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

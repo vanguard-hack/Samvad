@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="q">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="stomach" side="right_at" contact="close"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

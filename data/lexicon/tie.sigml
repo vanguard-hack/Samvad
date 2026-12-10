@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="tie">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <circularmotion axis="o" size="small"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="o"/>
+    </tgt_motion>
+    <directedmotion direction="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

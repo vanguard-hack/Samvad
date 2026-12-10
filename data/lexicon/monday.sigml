@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="monday">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2345" thumbpos="out" bend1="hooked" bend5="hooked"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="d"/>
+      <handconfig extfidir="or" palmor="ur"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="nail" digits="234"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="ur" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

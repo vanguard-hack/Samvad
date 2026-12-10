@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="practice">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="fist"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="l"/>
+      <handconfig extfidir="o" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="pinkyside"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart_several">
+      <directedmotion direction="o" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

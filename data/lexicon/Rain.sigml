@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="rain">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="ra:_In"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chin" contact="close"/>
+    <par_motion>
+      <directedmotion direction="d" slow="true"/>
+      <fingerplay/>
+    </par_motion>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="bear with it">
+  <sign_manual>
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="underchin"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="o"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

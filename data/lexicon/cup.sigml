@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="cup">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" mainbend="round"/>
+      <handconfig handshape="flat" mainbend="round" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="d"/>
+      <handconfig extfidir="o" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="palm"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

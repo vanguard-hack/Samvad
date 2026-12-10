@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="mango">
+  <sign_manual>
+    <handconfig handshape="flat" mainbend="round" thumbpos="across"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l" second_palmor="d"/>
+    <location_bodyarm location="teeth" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist" thumbpos="across"/>
+      <handconfig extfidir="l" palmor="l" second_palmor="d"/>
+      <location_bodyarm location="chin" contact="close"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

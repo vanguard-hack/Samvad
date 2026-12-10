@@ -1,0 +1,34 @@
+<sigml>
+<hamgestural_sign gloss="begin">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="pinchall"/>
+      <handconfig handshape="flat" mainbend="hooked" thumbpos="opposed"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l"/>
+      <handconfig extfidir="r" palmor="u"/>
+    </split_handconfig>
+    <location_bodyarm location="stomach"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345"/>
+    </tgt_motion>
+    <directedmotion direction="u"/>
+    <tgt_motion>
+      <changeposture/>
+      <split_handconfig>
+        <handconfig extfidir="u"/>
+        <handconfig extfidir="or"/>
+      </split_handconfig>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <split_handconfig>
+        <handconfig palmor="u"/>
+        <handconfig palmor="r"/>
+      </split_handconfig>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

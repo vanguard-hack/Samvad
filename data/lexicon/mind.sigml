@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="mind">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="ear"/>
+    <directedmotion direction="r"/>
+    <tgt_motion>
+      <directedmotion direction="l"/>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+    <nomotion/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

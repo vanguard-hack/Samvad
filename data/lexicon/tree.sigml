@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="tree">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="belowstomach"/>
+    <tgt_motion>
+      <directedmotion direction="u" curve="r"/>
+      <location_bodyarm location="shoulders"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

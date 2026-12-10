@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="how are you">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="@_Uke_I"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" second_handshape="finger2345" second_thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl" second_palmor="l"/>
+    <location_bodyarm location="chest" side="right_at" contact="touch"/>
+    <par_motion>
+      <directedmotion direction="o"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="fist" thumbpos="out"/>
+        <handconfig extfidir="ol" palmor="ul" second_palmor="u"/>
+        <location_bodyarm location="chest" side="right_at" contact="armextended"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

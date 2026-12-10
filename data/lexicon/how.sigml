@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="how">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="ha_U"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" mainbend="hooked" thumbpos="out"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="close">
+      <location_hand location="side" digits="234"/>
+      <location_hand location="side" digits="234"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="l" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

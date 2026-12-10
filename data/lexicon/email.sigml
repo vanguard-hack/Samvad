@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="email">
+  <sign_manual>
+    <handconfig handshape="pinch12"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2" thumbpos="across"/>
+      </tgt_motion>
+      <directedmotion direction="o"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

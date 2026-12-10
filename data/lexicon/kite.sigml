@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="kite">
+  <sign_manual>
+    <handconfig handshape="finger2" mainbend="round" thumbpos="across"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="chest"/>
+    <directedmotion direction="ol"/>
+    <directedmotion direction="ir"/>
+    <directedmotion direction="ol"/>
+    <directedmotion direction="ir"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

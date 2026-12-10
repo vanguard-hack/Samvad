@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="doctor1">
+  <sign_manual>
+    <handconfig handshape="pinchall"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" side="left_at" second_location="shoulders" contact="touch"/>
+    <directedmotion direction="o" size="small"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="pinchall"/>
+      <handconfig extfidir="l" palmor="l"/>
+      <location_bodyarm location="shoulders" side="right_at" second_location="shoulders" contact="touch"/>
+    </tgt_motion>
+    <directedmotion direction="o" size="small"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="pinchall"/>
+      <handconfig extfidir="l" palmor="l"/>
+      <location_bodyarm location="stomach" second_location="chest" contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

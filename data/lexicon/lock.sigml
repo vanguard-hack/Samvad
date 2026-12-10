@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="lock">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="fist"/>
+      <handconfig handshape="flat" mainbend="round"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="d"/>
+      <handconfig extfidir="o" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="midjoint" digits="1"/>
+      <location_hand location="midjoint" digits="1"/>
+      <location_bodyarm location="chest" side="left_at" contact="close"/>
+    </handconstellation>
+    <wristmotion motion="nodding"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

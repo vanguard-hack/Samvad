@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="spelling">
+  <sign_manual both_hands="true">
+    <handconfig handshape="ceeall"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_hand location="nail" digits="12345" side="palmar"/>
+      <location_hand digits="12345"/>
+    </handconstellation>
+    <directedmotion direction="r" size="small"/>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

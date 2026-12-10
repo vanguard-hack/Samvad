@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="thread">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="pinch12"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <directedmotion direction="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

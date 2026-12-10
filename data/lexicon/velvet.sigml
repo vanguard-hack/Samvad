@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="velvet">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="pinch12"/>
+    <handconfig extfidir="il"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="flat" thumbpos="out"/>
+      <handconfig extfidir="o" palmor="d"/>
+    </tgt_motion>
+    <directedmotion direction="r"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="pinchall"/>
+      <handconfig extfidir="o" palmor="u"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

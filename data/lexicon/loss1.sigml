@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="loss1">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="shoulders" second_location="chest"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist" thumbpos="opposed"/>
+      <handconfig extfidir="o" palmor="d"/>
+    </tgt_motion>
+    <directedmotion direction="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

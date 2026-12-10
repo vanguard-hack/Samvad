@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="absorb">
+  <sign_manual both_hands="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="ir"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest"/>
+    <directedmotion direction="ol"/>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2345" mainbend="round"/>
+        <handconfig extfidir="o"/>
+      </tgt_motion>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

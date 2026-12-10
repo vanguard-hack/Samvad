@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="benefit">
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <par_motion>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig handshape="fist" thumbpos="across"/>
+          <location_bodyarm location="stomach" side="right_at"/>
+        </tgt_motion>
+        <directedmotion direction="il"/>
+      </par_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

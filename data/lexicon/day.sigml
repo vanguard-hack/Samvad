@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="day">
+  <sign_manual>
+    <handconfig handshape="finger23spread" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="ear" contact="close"/>
+    <wristmotion motion="swinging"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

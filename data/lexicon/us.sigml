@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="us">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="stomach"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="l" palmor="u"/>
+        <location_bodyarm location="stomach" side="right_at"/>
+      </tgt_motion>
+      <circularmotion axis="d"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

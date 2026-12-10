@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="across">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" thumbpos="out"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="l"/>
+      <handconfig extfidir="or" palmor="d"/>
+    </split_handconfig>
+    <tgt_motion>
+      <directedmotion direction="ol" curve="u"/>
+      <handconstellation contact="close">
+        <location_hand location="pinkyside"/>
+        <location_hand location="wristback"/>
+      </handconstellation>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="decrease">
+  <sign_manual>
+    <handconfig handshape="flat" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shouldertop" side="right_at" contact="close"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="pinchall" mainbend="bent"/>
+      </tgt_motion>
+      <directedmotion direction="d" slow="true"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

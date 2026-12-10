@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="allah">
+  <sign_manual both_hands="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="earlobe"/>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig palmor="u"/>
+      </tgt_motion>
+      <handconstellation contact="touch">
+        <location_hand location="pinkyside"/>
+        <location_hand location="pinkyside"/>
+        <location_bodyarm location="shoulders"/>
+      </handconstellation>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

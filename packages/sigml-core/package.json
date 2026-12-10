@@ -1,0 +1,13 @@
+{
+  "name": "@isl/sigml-core",
+  "version": "1.0.0",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist", "src"],
+  "scripts": { "build": "tsc -b", "test": "bash ../../tools/run-ts-test.sh test/core.test.ts" },
+  "dependencies": {},
+  "devDependencies": {}
+}

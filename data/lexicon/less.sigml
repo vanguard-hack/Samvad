@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="less">
+  <sign_manual>
+    <handconfig handshape="cee12open"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="dr"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <tgt_motion>
+      <directedmotion direction="di"/>
+      <location_bodyarm location="stomach"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

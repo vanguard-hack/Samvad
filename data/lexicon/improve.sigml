@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="improve">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="across" bend5="hooked"/>
+    <handconfig extfidir="uo" second_extfidir="ul"/>
+    <handconfig palmor="u" second_palmor="l"/>
+    <location_bodyarm location="stomach"/>
+    <rpt_motion repetition="continue">
+      <directedmotion direction="u"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

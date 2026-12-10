@@ -1,0 +1,12 @@
+<sigml>
+<hamgestural_sign gloss="thermometer">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="lips" contact="touch"/>
+    <directedmotion direction="d"/>
+    <wristmotion motion="swinging"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

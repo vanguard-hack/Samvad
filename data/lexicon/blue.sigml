@@ -1,0 +1,23 @@
+<sigml>
+<hamgestural_sign gloss="blue">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="blu"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <split_handconfig>
+      <handconfig extfidir="l" second_extfidir="dl" palmor="dl"/>
+      <handconfig extfidir="or" second_extfidir="dr" palmor="d" second_palmor="dr"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="handback"/>
+      <location_hand location="nail" digits="2345" side="palmar"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <circularmotion axis="d" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

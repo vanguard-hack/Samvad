@@ -1,0 +1,28 @@
+<sigml>
+<hamgestural_sign gloss="understand (not)">
+  <sign_nonmanual>
+    <head_tier>
+      <head_movement movement="SH"/>
+    </head_tier>
+    <facialexpr_tier>
+      <eye_brows movement="FU"/>
+    </facialexpr_tier>
+    <mouthing_tier>
+      <mouth_picture picture="a_IdnVd@st{d"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="forehead" side="right_beside"/>
+    <par_motion>
+      <directedmotion direction="o"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2" thumbpos="across"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

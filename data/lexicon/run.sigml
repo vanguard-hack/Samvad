@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="run">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="shoulders"/>
+    <circularmotion axis="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

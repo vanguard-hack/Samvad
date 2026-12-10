@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="train">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <location_bodyarm location="chest" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="o" curve="u"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

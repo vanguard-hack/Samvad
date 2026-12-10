@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="church">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="ceeall"/>
+      <handconfig handshape="flat" thumbpos="opposed"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="d"/>
+      <handconfig extfidir="r" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="handback"/>
+      <location_hand location="wristback"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <directedmotion direction="d"/>
+        <handconstellation contact="touch"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

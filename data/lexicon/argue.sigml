@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="argue">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="chest"/>
+    <rpt_motion repetition="fromstart_several">
+      <circularmotion axis="i" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

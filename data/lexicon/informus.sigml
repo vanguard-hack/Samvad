@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="inform us">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="head" contact="close"/>
+    <directedmotion direction="di"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="pinchall" mainbend="bent"/>
+      <handconfig extfidir="ul"/>
+      <location_bodyarm location="chest" contact="touch"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

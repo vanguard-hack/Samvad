@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="college">
+  <sign_manual>
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="cheek" side="right_beside"/>
+    <wristmotion motion="nodding"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

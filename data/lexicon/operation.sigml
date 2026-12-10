@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="operation">
+  <sign_manual>
+    <handconfig handshape="finger23"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <rpt_motion repetition="fromstart_several">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger23spread"/>
+      </tgt_motion>
+    </rpt_motion>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="l" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

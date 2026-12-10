@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="water-bottle">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="lips" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="flat"/>
+      <handconfig extfidir="u"/>
+      <location_bodyarm location="head" side="right_at"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

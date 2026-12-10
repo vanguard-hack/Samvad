@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="no">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="close">
+      <location_hand location="handback"/>
+      <location_hand location="palm"/>
+    </handconstellation>
+    <par_motion>
+      <directedmotion direction="r"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="or" second_extfidir="o"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

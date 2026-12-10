@@ -1,0 +1,23 @@
+<sigml>
+<hamgestural_sign gloss="Wales">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="we_Ilz"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="across" bend5="hooked"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="eyes" side="right_beside" contact="close"/>
+    <par_motion>
+      <directedmotion direction="d" size="big"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2345" bend5="dblbent" bend4="round" bend3="round" bend2="round"/>
+      </tgt_motion>
+    </par_motion>
+    <directedmotion direction="u" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

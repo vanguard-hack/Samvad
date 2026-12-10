@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="level">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="d"/>
+      <handconfig extfidir="u" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="wristback" side="palmar"/>
+      <location_hand location="side" digits="2" side="palmar"/>
+    </handconstellation>
+    <directedmotion direction="u" size="small" curve="r" curve_size="small"/>
+    <directedmotion direction="u" size="small" curve="r" curve_size="small"/>
+    <directedmotion direction="u" size="small" curve="r" curve_size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

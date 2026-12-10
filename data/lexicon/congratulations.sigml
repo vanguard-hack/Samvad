@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="congratulations">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="ol" second_extfidir="o"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_hand location="midjoint" digits="2345"/>
+      <location_hand location="midjoint" digits="2345"/>
+      <location_bodyarm location="chest" contact="armextended"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <circularmotion axis="l"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

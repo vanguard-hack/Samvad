@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="thirsty">
+  <sign_manual>
+    <handconfig handshape="finger2345" bend1="hooked"/>
+    <handconfig extfidir="il"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="neck" contact="close"/>
+    <directedmotion direction="i"/>
+    <directedmotion direction="d"/>
+    <directedmotion direction="u"/>
+    <directedmotion direction="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

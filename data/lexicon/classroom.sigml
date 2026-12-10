@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="classroom">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="ceeall"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_bodyarm location="shouldertop"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="flat"/>
+      <handconfig palmor="u"/>
+      <handconstellation contact="touch">
+        <location_hand location="pinkyside"/>
+        <location_hand location="pinkyside"/>
+      </handconstellation>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="your">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="jO:"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <directedmotion direction="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

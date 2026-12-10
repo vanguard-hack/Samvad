@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="quote">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger23spread"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="head" side="right_at"/>
+    <rpt_motion repetition="fromstart_several">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger23spread" mainbend="hooked"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

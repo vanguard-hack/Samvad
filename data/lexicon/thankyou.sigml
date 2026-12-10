@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="thank you">
+  <sign_manual>
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="chin" contact="touch">
+      <location_hand location="nail" digits="3" side="palmar"/>
+    </location_bodyarm>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="flat"/>
+      <handconfig extfidir="uol" palmor="u"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

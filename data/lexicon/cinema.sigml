@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="cinema">
+  <sign_manual>
+    <handconfig handshape="pinchall"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="eyes"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger23" thumbpos="across"/>
+      <handconfig extfidir="uo" palmor="dl"/>
+      <location_bodyarm location="neck" side="right_at"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="Asia">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="e_IZV"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="fist" thumbpos="across"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="l"/>
+      <handconfig extfidir="ur" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="handback"/>
+      <location_hand location="palm"/>
+      <location_bodyarm location="shouldertop" side="left_at" contact="close"/>
+    </handconstellation>
+    <directedmotion direction="dr" size="small"/>
+    <circularmotion axis="i" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

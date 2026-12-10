@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="bat">
+  <sign_manual both_hands="true">
+    <split_handconfig>
+      <handconfig handshape="fist" thumbpos="across"/>
+      <handconfig handshape="fist" thumbpos="across"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="u"/>
+      <handconfig extfidir="dr" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart_several">
+      <directedmotion direction="dl"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

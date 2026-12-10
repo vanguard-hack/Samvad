@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="ladder">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders"/>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <location_bodyarm location="stomach"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <handconfig palmor="d"/>
+    </tgt_motion>
+    <rpt_motion repetition="continue_several">
+      <directedmotion direction="uo" slow="true"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,27 @@
+<sigml>
+<hamgestural_sign gloss="electrician">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" mainbend="hooked"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="d"/>
+      <handconfig extfidir="uo" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="palm"/>
+      <location_hand location="tip" digits="2"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2" mainbend="hooked"/>
+    </tgt_motion>
+    <directedmotion direction="r" zigzag_style="wavy" zigzag_size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

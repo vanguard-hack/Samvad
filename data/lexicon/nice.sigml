@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="nice">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="nas"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="fist" second_handshape="fist" second_thumbpos="out"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="underchin" side="left_at" contact="touch"/>
+    <par_motion>
+      <directedmotion direction="r" size="small" curve="d"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="l" second_extfidir="ol" palmor="l"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="car">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="chest"/>
+    <directedmotion direction="d" curve="r" curve_size="small"/>
+    <directedmotion direction="u" curve="r" curve_size="small"/>
+    <directedmotion direction="d" curve="r" curve_size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

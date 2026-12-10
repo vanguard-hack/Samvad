@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="hers">
+  <sign_manual>
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" side="right_at"/>
+    <wristmotion motion="nodding"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

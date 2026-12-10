@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="remind">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="forehead" side="right_beside" contact="touch"/>
+    <directedmotion direction="o"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger23spread" thumbpos="across"/>
+      <handconfig extfidir="o" second_extfidir="u" palmor="u"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

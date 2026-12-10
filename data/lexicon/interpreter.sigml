@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="interpreter">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger23spread" thumbpos="across"/>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <location_bodyarm location="chest" second_location="chest" second_side="right_at" contact="close"/>
+    <rpt_motion repetition="fromstart" alternating="true">
+      <split_motion>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig extfidir="o"/>
+        </tgt_motion>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig extfidir="u"/>
+        </tgt_motion>
+      </split_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

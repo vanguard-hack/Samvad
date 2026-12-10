@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="cancel">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger23"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l" second_palmor="ul"/>
+      <handconfig extfidir="u" palmor="dr"/>
+    </split_handconfig>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

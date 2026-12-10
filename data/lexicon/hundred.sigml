@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="hundred">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="wVhunred"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <nomotion/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="l" palmor="d"/>
+      <location_bodyarm location="underchin" contact="touch"/>
+    </tgt_motion>
+    <directedmotion direction="l" size="small" curve="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

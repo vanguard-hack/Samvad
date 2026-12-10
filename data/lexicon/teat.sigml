@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="teat">
+  <sign_manual>
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shouldertop"/>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <location_bodyarm location="belowstomach"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2"/>
+      <handconfig extfidir="d" palmor="d"/>
+      <location_bodyarm location="shoulders"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

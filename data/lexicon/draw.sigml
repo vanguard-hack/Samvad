@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="draw">
+  <sign_manual>
+    <handconfig handshape="finger23" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <wristmotion motion="swinging"/>
+    <directedmotion direction="dl"/>
+    <wristmotion motion="swinging"/>
+    <directedmotion direction="r"/>
+    <wristmotion motion="swinging"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

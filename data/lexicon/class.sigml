@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="class">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="cee12"/>
+        <handconfig extfidir="u" palmor="u"/>
+      </tgt_motion>
+      <circularmotion axis="u" start="d"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

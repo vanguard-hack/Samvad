@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="trade-equipment">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger23spread"/>
+      <handconfig handshape="finger23spread"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <location_bodyarm location="chest" contact="close"/>
+    <directedmotion direction="r" zigzag_style="wavy" zigzag_size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

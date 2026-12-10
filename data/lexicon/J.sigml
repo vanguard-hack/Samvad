@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="j">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="dl"/>
+      <handconfig extfidir="u" second_extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="tip" digits="2"/>
+      <location_hand location="tip" digits="2"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <circularmotion axis="l" size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

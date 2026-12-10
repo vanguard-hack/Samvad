@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="chess">
+  <sign_manual>
+    <handconfig handshape="finger23" thumbpos="opposed"/>
+    <handconfig extfidir="d"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders"/>
+    <directedmotion direction="d" zigzag_style="wavy" zigzag_size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

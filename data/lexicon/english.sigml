@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="english">
+  <sign_manual>
+    <handconfig handshape="finger2" mainbend="hooked"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="r"/>
+    <location_bodyarm location="forehead" side="right_beside" contact="touch">
+      <location_hand location="side" digits="2"/>
+    </location_bodyarm>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="l" palmor="l"/>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

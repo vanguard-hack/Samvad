@@ -1,0 +1,31 @@
+<sigml>
+<hamgestural_sign gloss="actor">
+  <sign_manual>
+    <handconfig handshape="finger2" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="nose"/>
+    <tgt_motion>
+      <fingerplay/>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" thumbpos="out"/>
+      <handconfig extfidir="o" palmor="d"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+    <directedmotion direction="i" zigzag_style="wavy"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2" mainbend="round" thumbpos="out"/>
+      <handconfig extfidir="uo" palmor="dl"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="d"/>
+      <location_bodyarm location="stomach"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

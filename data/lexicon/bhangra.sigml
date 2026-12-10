@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="bhangra">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="head" side="right_beside"/>
+    <rpt_motion repetition="fromstart_several">
+      <directedmotion direction="u" size="small" fast="true"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

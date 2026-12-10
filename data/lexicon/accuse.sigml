@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="accuse">
+  <sign_manual>
+    <handconfig handshape="flat" mainbend="round" thumbpos="across" exempteddigits="5"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="cheek" side="right_beside"/>
+    <tgt_motion>
+      <directedmotion direction="dl"/>
+      <location_bodyarm location="stomach" side="left_beside"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="colours">
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="underchin" contact="close"/>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

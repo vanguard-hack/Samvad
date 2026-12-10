@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="how many">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <directedmotion direction="r" size="small"/>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

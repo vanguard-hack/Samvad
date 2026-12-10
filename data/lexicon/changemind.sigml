@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="change mind">
+  <sign_manual>
+    <handconfig handshape="finger23spread" thumbpos="across"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="forehead" side="right_at"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig palmor="l"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

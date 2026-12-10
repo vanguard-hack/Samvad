@@ -1,0 +1,29 @@
+<sigml>
+<hamgestural_sign gloss="purple">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="p3:pl"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="flat"/>
+    <split_handconfig>
+      <handconfig extfidir="ol" second_extfidir="u" palmor="d"/>
+      <handconfig extfidir="or" palmor="d"/>
+    </split_handconfig>
+    <split_location>
+      <location_bodyarm location="shoulders" second_location="chest" second_side="right_beside"/>
+      <location_bodyarm location="chest"/>
+    </split_location>
+    <rpt_motion repetition="fromstart">
+      <tgt_motion>
+        <changeposture/>
+        <split_handconfig>
+          <handconfig extfidir="ol" palmor="d"/>
+          <handconfig extfidir="or" palmor="d"/>
+        </split_handconfig>
+      </tgt_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

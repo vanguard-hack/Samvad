@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="big">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="chest"/>
+    <directedmotion direction="r"/>
+    <directedmotion direction="r"/>
+    <nomotion/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

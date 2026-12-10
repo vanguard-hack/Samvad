@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="bangali">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="stomach"/>
+    <rpt_motion repetition="fromstart_several">
+      <seq_motion>
+        <directedmotion direction="o" fast="true"/>
+        <directedmotion direction="i" fast="true"/>
+      </seq_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

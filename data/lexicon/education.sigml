@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="education">
+  <sign_manual>
+    <handconfig handshape="ceeall" mainbend="bent"/>
+    <handconfig extfidir="ui"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="head" side="right_at" contact="touch"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="o" palmor="d"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

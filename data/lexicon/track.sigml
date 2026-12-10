@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="track">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="l"/>
+      <handconfig extfidir="o" palmor="r"/>
+    </split_handconfig>
+    <location_bodyarm location="chest" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="o"/>
+    </rpt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="ceeall"/>
+      <handconfig extfidir="o" palmor="d"/>
+    </tgt_motion>
+    <directedmotion direction="o" size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

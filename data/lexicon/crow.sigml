@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="crow">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="cee12open"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shoulders" contact="armextended"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2345" thumbpos="out"/>
+        <handconfig extfidir="d"/>
+        <location_bodyarm location="elbowinside"/>
+      </tgt_motion>
+      <directedmotion direction="r"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

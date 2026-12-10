@@ -1,0 +1,43 @@
+<sigml>
+<hamgestural_sign gloss="another">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="anot"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger23spread" thumbpos="across" second_handshape="finger23" second_thumbpos="across"/>
+      <handconfig handshape="finger23spread" thumbpos="across" second_handshape="finger23" second_thumbpos="across"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="l"/>
+      <handconfig extfidir="or" palmor="r"/>
+    </split_handconfig>
+    <split_location>
+      <location_bodyarm location="chest" second_location="shoulders" second_side="right_beside"/>
+      <location_bodyarm location="chest"/>
+    </split_location>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="il" second_direction="u" curve="d"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+<hamgestural_sign gloss="time">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="dl" palmor="dl"/>
+      <handconfig extfidir="or" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="handback"/>
+      <location_hand location="nail" digits="2"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

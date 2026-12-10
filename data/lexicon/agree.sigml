@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="agree">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="l"/>
+    <directedmotion direction="l"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

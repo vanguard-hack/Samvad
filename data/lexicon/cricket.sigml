@@ -1,0 +1,33 @@
+<sigml>
+<hamgestural_sign gloss="cricket">
+  <sign_manual both_hands="true">
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l"/>
+      <handconfig extfidir="u" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="palm"/>
+      <location_bodyarm location="shouldertop" side="right_at"/>
+    </handconstellation>
+    <directedmotion direction="r"/>
+    <tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="or"/>
+      </tgt_motion>
+      <handconstellation contact="touch"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="d" size="big" curve="r" curve_size="big"/>
+      <handconstellation contact="touch">
+        <location_bodyarm location="chest"/>
+      </handconstellation>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

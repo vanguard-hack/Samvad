@@ -1,0 +1,12 @@
+<sigml>
+<hamgestural_sign gloss="alone">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="shouldertop" side="right_at"/>
+    <circularmotion axis="u"/>
+    <directedmotion direction="o" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

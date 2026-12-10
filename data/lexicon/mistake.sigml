@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="mistake">
+  <sign_manual>
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="underchin"/>
+    <rpt_motion repetition="fromstart_several">
+      <directedmotion direction="o" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

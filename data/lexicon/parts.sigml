@@ -1,0 +1,29 @@
+<sigml>
+<hamgestural_sign gloss="parts">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="d"/>
+      <handconfig extfidir="u" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_hand location="nail" digits="3" side="palmar"/>
+      <location_hand location="nail" digits="2" side="palmar"/>
+      <location_bodyarm location="shoulders"/>
+    </handconstellation>
+    <tgt_motion>
+      <directedmotion direction="d" size="small"/>
+      <handconstellation contact="touch">
+        <location_hand location="nail" digits="3" side="palmar"/>
+        <location_hand location="midjoint" digits="2"/>
+      </handconstellation>
+    </tgt_motion>
+    <rpt_motion repetition="continue_several">
+      <directedmotion direction="d" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

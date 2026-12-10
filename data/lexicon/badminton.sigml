@@ -1,0 +1,26 @@
+<sigml>
+<hamgestural_sign gloss="badminton">
+  <sign_manual>
+    <handconfig handshape="finger2" mainbend="round" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shouldertop" side="right_at"/>
+    <tgt_motion>
+      <directedmotion direction="d" fast="true" zigzag_style="wavy"/>
+      <location_bodyarm location="shoulders" side="left_at"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="d" fast="true" zigzag_style="wavy"/>
+      <location_bodyarm location="shoulders" side="right_at"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="d" fast="true" zigzag_style="wavy"/>
+      <location_bodyarm location="chest" side="left_at"/>
+    </tgt_motion>
+    <tgt_motion>
+      <directedmotion direction="d" fast="true" zigzag_style="wavy"/>
+      <location_bodyarm location="chest" side="right_at"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

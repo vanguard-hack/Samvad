@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="give-form">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="pinchall" mainbend="bent"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="u" second_palmor="l"/>
+    <split_location>
+      <location_bodyarm location="shoulders" side="right_at" contact="armextended"/>
+      <location_bodyarm location="stomach"/>
+    </split_location>
+    <directedmotion direction="o" curve="u"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

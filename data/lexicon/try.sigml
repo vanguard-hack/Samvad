@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="try">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="touch">
+      <location_hand location="side" digits="2"/>
+      <location_hand location="side" digits="2"/>
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <directedmotion direction="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

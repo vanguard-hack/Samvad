@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="engine">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="close"/>
+    <directedmotion direction="o" curve="u" curve_size="small" fast="true"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2345" thumbpos="out"/>
+        <handconfig extfidir="ul" palmor="l"/>
+      </tgt_motion>
+      <circularmotion axis="o" size="small"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

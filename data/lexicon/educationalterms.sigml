@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="educational terms">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_bodyarm location="underchin" contact="close"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="o" size="small"/>
+    </rpt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger23spread"/>
+      <handconfig extfidir="o" palmor="l"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+    <directedmotion direction="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

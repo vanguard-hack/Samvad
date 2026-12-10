@@ -1,0 +1,43 @@
+<sigml>
+<hamgestural_sign gloss="ambulance">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="fist"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol"/>
+      <handconfig extfidir="or"/>
+    </split_handconfig>
+    <handconfig palmor="d"/>
+    <handconstellation contact="touch">
+      <location_hand location="wristback"/>
+      <location_hand location="palm"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <handconfig extfidir="o" palmor="ul"/>
+    </tgt_motion>
+    <directedmotion direction="o" zigzag_style="wavy" zigzag_size="small"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345"/>
+      <handconfig extfidir="u" palmor="l"/>
+      <location_bodyarm location="cheek" side="right_beside"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="pinch12"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="pinch12"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

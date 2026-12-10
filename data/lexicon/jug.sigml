@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="jug">
+  <sign_manual>
+    <handconfig handshape="fist"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest"/>
+    <directedmotion direction="u"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="o" palmor="r"/>
+    </tgt_motion>
+    <directedmotion direction="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

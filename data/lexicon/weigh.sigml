@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="weigh">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="u"/>
+    <handconstellation contact="touch">
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="u" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

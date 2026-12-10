@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="compare">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="u"/>
+    <split_location>
+      <location_hand location="pinkyside"/>
+      <location_hand location="pinkyside"/>
+    </split_location>
+    <rpt_motion repetition="fromstart">
+      <seq_motion>
+        <directedmotion direction="uo"/>
+        <directedmotion direction="do"/>
+      </seq_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

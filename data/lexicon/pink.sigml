@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="pink">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="upperlip" side="left_at"/>
+    <tgt_motion>
+      <circularmotion axis="ui"/>
+      <handconstellation contact="close"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

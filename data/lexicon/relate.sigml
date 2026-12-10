@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="relate">
+  <sign_manual>
+    <handconfig handshape="cee12open"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="ul" palmor="d"/>
+      </tgt_motion>
+      <directedmotion direction="do"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

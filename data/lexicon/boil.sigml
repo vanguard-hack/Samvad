@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="boil">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="ul"/>
+    <handconstellation contact="close"/>
+    <rpt_motion repetition="fromstart_several">
+      <seq_motion>
+        <directedmotion direction="uo" fast="true"/>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig handshape="pinchall"/>
+        </tgt_motion>
+        <directedmotion direction="d" fast="true"/>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig handshape="finger2345" thumbpos="out"/>
+        </tgt_motion>
+      </seq_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

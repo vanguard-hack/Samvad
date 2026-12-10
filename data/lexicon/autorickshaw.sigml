@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="autorickshaw">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="across"/>
+    <handconfig extfidir="dl"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="belowstomach" side="right_beside"/>
+    <nomotion/>
+    <tgt_motion>
+      <directedmotion direction="o"/>
+      <location_bodyarm location="shoulders" side="right_beside"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

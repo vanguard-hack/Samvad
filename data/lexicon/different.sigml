@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="different">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dr"/>
+    <location_bodyarm location="stomach" side="right_at" contact="close"/>
+    <directedmotion direction="u" curve="l" curve_size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

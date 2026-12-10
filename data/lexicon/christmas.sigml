@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="christmas">
+  <sign_manual>
+    <handconfig handshape="finger23" thumbpos="across"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="cheek" side="right_at"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" thumbpos="out"/>
+      <handconfig extfidir="u" palmor="d"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+      <handconfig extfidir="u" palmor="l"/>
+    </tgt_motion>
+    <wristmotion motion="nodding"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

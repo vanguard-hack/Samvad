@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="hearing">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="ear" side="right_at" contact="touch"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="ul" palmor="dl"/>
+      <location_bodyarm location="chin"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

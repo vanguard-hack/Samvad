@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="E">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="i:"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig handshape="finger2345" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="dl"/>
+      <handconfig extfidir="or" palmor="dr"/>
+    </split_handconfig>
+    <handconstellation contact="interlock">
+      <location_hand location="tip" digits="2"/>
+      <location_hand location="tip" digits="2"/>
+      <location_bodyarm location="chest" side="left_at" second_location="chest"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

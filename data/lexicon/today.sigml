@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="today">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="d"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="d" fast="true"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

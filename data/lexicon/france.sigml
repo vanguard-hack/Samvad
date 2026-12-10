@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="France">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="frA:ns"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="nostrils" contact="touch"/>
+    <par_motion>
+      <directedmotion direction="r" size="small" curve="d" slow="true"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="pinch12"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

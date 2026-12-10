@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="bhagat">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l"/>
+      <handconfig extfidir="u" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="tip" digits="12345"/>
+      <location_hand location="tip" digits="12345"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="ceeall"/>
+      <handconfig extfidir="r" palmor="u"/>
+      <location_bodyarm location="shoulders"/>
+    </tgt_motion>
+    <directedmotion direction="do" size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="ugly">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="Vgli:"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="across" bend2="dblbent" bend3="dblbent" bend4="dblbent"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="nose" side="left_beside" contact="close"/>
+    <circularmotion axis="i"/>
+    <circularmotion axis="i" size="small" start="dr" end="u"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="below">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" mainbend="bent"/>
+      <handconfig handshape="flat" mainbend="bent"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="l"/>
+      <handconfig extfidir="u" palmor="r"/>
+    </split_handconfig>
+    <handconstellation contact="touch"/>
+    <directedmotion direction="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

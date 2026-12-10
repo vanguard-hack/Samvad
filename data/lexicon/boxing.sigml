@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="boxing">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="fist" thumbpos="across"/>
+      <handconfig handshape="fist" thumbpos="across"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="o" palmor="dl"/>
+      <handconfig extfidir="o" palmor="dr"/>
+    </split_handconfig>
+    <rpt_motion repetition="fromstart">
+      <split_motion>
+        <directedmotion direction="ol" size="big"/>
+        <directedmotion direction="d" curve="d" curve_size="big"/>
+      </split_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

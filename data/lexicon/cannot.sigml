@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="cannot">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="shouldertop"/>
+    <directedmotion direction="d" curve="u"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig palmor="l"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="weight">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" second_handshape="flat" second_mainbend="round"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="u"/>
+    <handconstellation contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <par_motion>
+        <directedmotion direction="ui" curve="d"/>
+        <directedmotion direction="uo" curve="d"/>
+      </par_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

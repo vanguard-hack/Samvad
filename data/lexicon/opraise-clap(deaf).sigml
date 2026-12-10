@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="opraise/clap(deaf)">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out" second_handshape="finger2345" second_thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="headtop"/>
+    <rpt_motion repetition="fromstart">
+      <wristmotion motion="twisting"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

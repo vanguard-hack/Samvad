@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="worry">
+  <sign_manual both_hands="true">
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="head" side="right_at"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="o" curve="l" curve_size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

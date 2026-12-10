@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="man">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="m{n"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="out"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="lips" side="left_at" contact="touch"/>
+    <par_motion>
+      <directedmotion direction="d" size="small"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2" thumbpos="out" bend1="round" bend2="round"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="bridge">
+  <sign_manual>
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" side="right_at"/>
+    <tgt_motion>
+      <directedmotion direction="u" curve="r" curve_size="small" slow="true"/>
+      <location_bodyarm location="chest" side="left_beside"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="dl" palmor="d"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

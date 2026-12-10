@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="cook">
+  <sign_manual>
+    <handconfig handshape="pinch12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="teeth" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="fist"/>
+      <handconfig extfidir="d" palmor="d"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+    <rpt_motion repetition="fromstart">
+      <wristmotion motion="stircw"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

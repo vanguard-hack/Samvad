@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="active">
+  <sign_manual both_hands="true" lr_symm="true">
+    <split_handconfig>
+      <handconfig handshape="fist"/>
+      <handconfig handshape="fist"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="u" palmor="d"/>
+      <handconfig extfidir="u" palmor="d"/>
+    </split_handconfig>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <split_motion>
+        <circularmotion axis="i"/>
+        <circularmotion axis="o"/>
+      </split_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

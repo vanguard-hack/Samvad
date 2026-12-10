@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="hello">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="hVlU"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out" second_handshape="finger2345"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shouldertop" side="right_at" contact="armextended"/>
+    <rpt_motion repetition="fromstart">
+      <wristmotion motion="swinging"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

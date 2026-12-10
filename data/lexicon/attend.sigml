@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="attend">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="uo"/>
+    <handconfig palmor="l" second_palmor="dl"/>
+    <location_bodyarm location="neck" side="right_at" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="uo" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

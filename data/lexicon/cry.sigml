@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="cry">
+  <sign_manual>
+    <handconfig handshape="finger23spread"/>
+    <handconfig extfidir="ui"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="eyes"/>
+    <rpt_motion repetition="fromstart_several">
+      <directedmotion direction="d"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="one rupee">
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2" mainbend="round" thumbpos="out"/>
+      <handconfig extfidir="o"/>
+    </tgt_motion>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

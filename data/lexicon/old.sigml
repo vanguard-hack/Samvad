@@ -1,0 +1,22 @@
+<sigml>
+<hamgestural_sign gloss="old">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="@_U"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="across" bend1="hooked" bend4="hooked" bend5="hooked"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="lips" contact="touch"/>
+    <par_motion>
+      <directedmotion direction="d" size="small"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger23" second_handshape="finger23" second_mainbend="hooked"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="call">
+  <sign_manual>
+    <handconfig handshape="flat" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="neck" contact="armextended"/>
+    <wristmotion motion="nodding"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,17 @@
+<sigml>
+<hamgestural_sign gloss="concentrate">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="eyes" side="right_beside" contact="close"/>
+    <par_motion>
+      <directedmotion direction="do" size="big"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig extfidir="uo"/>
+      </tgt_motion>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

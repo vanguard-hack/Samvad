@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="hindu">
+  <sign_manual>
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="d"/>
+    <handconfig palmor="r"/>
+    <location_bodyarm location="forehead" contact="close"/>
+    <directedmotion direction="o"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

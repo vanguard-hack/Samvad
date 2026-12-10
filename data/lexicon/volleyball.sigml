@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="volleyball">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger2345" mainbend="round" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <rpt_motion repetition="fromstart">
+      <directedmotion direction="o"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

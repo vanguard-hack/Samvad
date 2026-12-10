@@ -1,0 +1,14 @@
+<sigml>
+<hamgestural_sign gloss="f">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="finger23" thumbpos="across"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="touch">
+      <location_hand location="nail" digits="23" side="palmar"/>
+      <location_hand location="nail" digits="23"/>
+      <location_bodyarm location="stomach" contact="close"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

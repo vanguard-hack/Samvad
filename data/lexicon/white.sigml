@@ -1,0 +1,24 @@
+<sigml>
+<hamgestural_sign gloss="white">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="hwa_I"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="pinch12open"/>
+    <handconfig extfidir="ul" second_extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" side="right_at" contact="touch"/>
+    <rpt_motion repetition="fromstart">
+      <par_motion>
+        <directedmotion direction="do"/>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig extfidir="l" palmor="dl"/>
+        </tgt_motion>
+      </par_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

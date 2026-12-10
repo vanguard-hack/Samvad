@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="repeat">
+  <sign_manual>
+    <handconfig handshape="finger23spread" thumbpos="across"/>
+    <handconfig extfidir="o" second_extfidir="ol"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <wristmotion motion="swinging"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

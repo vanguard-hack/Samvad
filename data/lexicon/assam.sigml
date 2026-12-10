@@ -1,0 +1,28 @@
+<sigml>
+<hamgestural_sign gloss="assam">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="finger2345"/>
+      <handconfig handshape="finger2345"/>
+    </split_handconfig>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="shouldertop"/>
+    <par_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="pinchall"/>
+      </tgt_motion>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="finger2345"/>
+      </tgt_motion>
+    </par_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2"/>
+      <location_bodyarm location="ear" side="right_at" contact="close"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

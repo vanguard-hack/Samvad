@@ -1,0 +1,21 @@
+<sigml>
+<hamgestural_sign gloss="any">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" mainbend="bent" second_handshape="flat"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="u"/>
+    <location_bodyarm location="shoulders" side="right_at" contact="close"/>
+    <tgt_motion>
+      <par_motion>
+        <directedmotion direction="o" curve="d"/>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig handshape="finger2345" thumbpos="out" second_handshape="flat"/>
+          <handconfig extfidir="u" second_extfidir="or" palmor="d"/>
+        </tgt_motion>
+      </par_motion>
+      <location_bodyarm location="chest" side="right_at"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

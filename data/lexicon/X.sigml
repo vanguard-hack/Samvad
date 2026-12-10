@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="X">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="es"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="d"/>
+      <handconfig extfidir="ur" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="midjoint" digits="2"/>
+      <location_hand location="midjoint" digits="2"/>
+    </handconstellation>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

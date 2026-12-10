@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="area">
+  <sign_manual>
+    <handconfig handshape="finger2345"/>
+    <handconfig extfidir="ol"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest"/>
+    <rpt_motion repetition="fromstart">
+      <circularmotion axis="u"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

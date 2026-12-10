@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="morning">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="mO:nIN"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="flat" second_handshape="flat" second_mainbend="round"/>
+    <handconfig extfidir="l" second_extfidir="il"/>
+    <handconfig palmor="r"/>
+    <location_bodyarm location="chest" side="left_at" contact="touch">
+      <location_hand location="tip" digits="3"/>
+    </location_bodyarm>
+    <directedmotion direction="r" curve="r"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

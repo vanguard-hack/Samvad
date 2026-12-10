@@ -1,0 +1,20 @@
+<sigml>
+<hamgestural_sign gloss="criticize">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <handconfig handshape="finger2" mainbend="bent" specialfingers="5"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="close">
+      <location_hand location="pinkyside"/>
+      <location_hand location="thumbside"/>
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart_several">
+      <seq_motion>
+        <directedmotion direction="o" curve="u" curve_size="big"/>
+        <directedmotion direction="i" curve="d" curve_size="big"/>
+      </seq_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

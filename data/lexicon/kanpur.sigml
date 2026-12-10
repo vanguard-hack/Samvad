@@ -1,0 +1,15 @@
+<sigml>
+<hamgestural_sign gloss="kanpur">
+  <sign_manual>
+    <handconfig handshape="pinch12"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="earlobe" contact="touch"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="finger2" thumbpos="across"/>
+      <handconfig extfidir="ur" palmor="u"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

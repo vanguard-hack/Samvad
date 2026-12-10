@@ -1,0 +1,41 @@
+<sigml>
+<hamgestural_sign gloss="carpenter">
+  <sign_manual both_hands="true">
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="fist"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ol" palmor="dl"/>
+      <handconfig extfidir="r" palmor="r"/>
+    </split_handconfig>
+    <split_location>
+      <location_hand location="thumbside"/>
+      <location_hand location="palm"/>
+    </split_location>
+    <split_motion>
+      <rpt_motion repetition="fromstart">
+        <directedmotion direction="ol"/>
+      </rpt_motion>
+      <nomotion/>
+    </split_motion>
+    <rpt_motion repetition="fromstart_several">
+      <par_motion>
+        <tgt_motion>
+          <changeposture/>
+          <handconfig handshape="finger2" mainbend="round" thumbpos="out"/>
+          <handconfig extfidir="o" palmor="d"/>
+        </tgt_motion>
+        <directedmotion direction="ol" size="big"/>
+      </par_motion>
+    </rpt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig handshape="cee12"/>
+      <handconfig extfidir="r" palmor="l"/>
+      <location_bodyarm location="shouldertop" side="right_beside"/>
+    </tgt_motion>
+    <directedmotion direction="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

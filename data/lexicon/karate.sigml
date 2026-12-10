@@ -1,0 +1,23 @@
+<sigml>
+<hamgestural_sign gloss="karate">
+  <sign_manual both_hands="true" lr_symm="true" oi_symm="true" outofphase="true">
+    <split_handconfig>
+      <handconfig handshape="flat" thumbpos="out"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="d"/>
+      <handconfig extfidir="ur" palmor="d"/>
+    </split_handconfig>
+    <handconstellation contact="close">
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <rpt_motion repetition="fromstart_several">
+      <seq_motion>
+        <directedmotion direction="o" curve="r"/>
+        <directedmotion direction="i" curve="l"/>
+      </seq_motion>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

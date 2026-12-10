@@ -1,0 +1,31 @@
+<sigml>
+<hamgestural_sign gloss="marriage">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="m{rId_Z"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="pinchall"/>
+      <handconfig handshape="finger2345"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="l" palmor="d"/>
+      <handconfig extfidir="o" second_extfidir="ur" palmor="d"/>
+    </split_handconfig>
+    <split_location>
+      <location_bodyarm location="chest" second_location="shoulders" contact="armextended"/>
+      <location_bodyarm location="chest"/>
+    </split_location>
+    <par_motion>
+      <directedmotion direction="i" curve="u"/>
+      <tgt_motion>
+        <changeposture/>
+        <handconfig handshape="flat"/>
+      </tgt_motion>
+      <directedmotion direction="d" size="small"/>
+    </par_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

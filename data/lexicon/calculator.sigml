@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="calculator">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat" thumbpos="out"/>
+      <handconfig handshape="flat" thumbpos="out"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="dl" palmor="dl"/>
+      <handconfig extfidir="o" palmor="u"/>
+    </split_handconfig>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="tip" digits="3"/>
+    </handconstellation>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

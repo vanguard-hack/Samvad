@@ -1,0 +1,31 @@
+<sigml>
+<hamgestural_sign gloss="become">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat"/>
+    <split_handconfig>
+      <handconfig extfidir="ul" palmor="l"/>
+      <handconfig extfidir="or" palmor="ur"/>
+    </split_handconfig>
+    <handconstellation contact="touch"/>
+    <tgt_motion>
+      <par_motion>
+        <tgt_motion>
+          <changeposture/>
+          <split_handconfig>
+            <handconfig extfidir="uo"/>
+            <handconfig extfidir="u" second_extfidir="or"/>
+          </split_handconfig>
+        </tgt_motion>
+        <tgt_motion>
+          <changeposture/>
+          <split_handconfig>
+            <handconfig palmor="ul"/>
+            <handconfig palmor="dr"/>
+          </split_handconfig>
+        </tgt_motion>
+      </par_motion>
+      <handconstellation contact="close"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="mother">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="across"/>
+    <handconfig extfidir="ul"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="nose" contact="touch"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

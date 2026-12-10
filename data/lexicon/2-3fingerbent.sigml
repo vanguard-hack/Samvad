@@ -1,0 +1,10 @@
+<sigml>
+<hamgestural_sign gloss="2-3 finger bent">
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="across" bend2="round" bend3="round" bend4="dblbent" bend5="dblbent"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="stomach" contact="close"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

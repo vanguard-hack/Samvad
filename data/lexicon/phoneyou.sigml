@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="phone you">
+  <sign_manual>
+    <handconfig handshape="finger2" thumbpos="out" specialfingers="5"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="ear" side="right_at"/>
+    <directedmotion direction="do"/>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="ol" palmor="ul"/>
+      <location_bodyarm location="chest"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

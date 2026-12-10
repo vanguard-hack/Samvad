@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="beat">
+  <sign_manual>
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders" side="right_at"/>
+    <tgt_motion>
+      <directedmotion direction="dl" curve="l" fast="true"/>
+      <location_bodyarm location="stomach" side="left_at"/>
+    </tgt_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="ul"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

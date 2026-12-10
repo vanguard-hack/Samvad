@@ -1,0 +1,18 @@
+<sigml>
+<hamgestural_sign gloss="quran">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="flat" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="l"/>
+    <handconstellation contact="touch">
+      <location_hand location="palm"/>
+      <location_hand location="palm"/>
+      <location_bodyarm location="chest" contact="close"/>
+    </handconstellation>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig palmor="ul"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

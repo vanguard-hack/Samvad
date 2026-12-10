@@ -1,0 +1,16 @@
+<sigml>
+<hamgestural_sign gloss="under">
+  <sign_manual>
+    <split_handconfig>
+      <handconfig handshape="flat"/>
+      <handconfig handshape="flat"/>
+    </split_handconfig>
+    <split_handconfig>
+      <handconfig extfidir="dl" palmor="l"/>
+      <handconfig extfidir="r" palmor="d"/>
+    </split_handconfig>
+    <location_bodyarm location="chest" contact="close"/>
+    <directedmotion direction="dl" size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

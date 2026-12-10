@@ -1,0 +1,25 @@
+<sigml>
+<hamgestural_sign gloss="Switzerland">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="Sz_ir@lad"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="cee12"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="l"/>
+    <location_bodyarm location="shoulders"/>
+    <directedmotion direction="d" size="big"/>
+    <par_motion>
+      <directedmotion direction="ul"/>
+      <directedmotion direction="u"/>
+    </par_motion>
+    <tgt_motion>
+      <changeposture/>
+      <handconfig extfidir="dl" palmor="dl"/>
+    </tgt_motion>
+    <directedmotion direction="r" size="big"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

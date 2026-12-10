@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="around">
+  <sign_manual>
+    <handconfig handshape="finger2345" thumbpos="out"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="d"/>
+    <location_bodyarm location="chest" contact="close"/>
+    <circularmotion axis="i" size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

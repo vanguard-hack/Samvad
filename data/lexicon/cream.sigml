@@ -1,0 +1,19 @@
+<sigml>
+<hamgestural_sign gloss="cream">
+  <sign_nonmanual>
+    <mouthing_tier>
+      <mouth_picture picture="kri:m"/>
+    </mouthing_tier>
+  </sign_nonmanual>
+  <sign_manual>
+    <handconfig handshape="finger2"/>
+    <handconfig extfidir="u" second_extfidir="ul"/>
+    <handconfig palmor="dl" second_palmor="d"/>
+    <location_bodyarm location="lips" side="right_at"/>
+    <tgt_motion>
+      <directedmotion direction="d" size="small" curve="u"/>
+      <location_bodyarm location="chin" side="right_at"/>
+    </tgt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

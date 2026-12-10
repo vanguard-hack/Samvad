@@ -1,0 +1,11 @@
+<sigml>
+<hamgestural_sign gloss="those">
+  <sign_manual>
+    <handconfig handshape="flat"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="ul"/>
+    <location_bodyarm location="chest"/>
+    <directedmotion direction="r" zigzag_style="wavy" zigzag_size="small"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

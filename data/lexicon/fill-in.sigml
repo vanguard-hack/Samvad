@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="fill-in">
+  <sign_manual>
+    <handconfig handshape="finger23spread" mainbend="round"/>
+    <handconfig extfidir="u"/>
+    <handconfig palmor="dl"/>
+    <location_bodyarm location="shoulders" contact="close"/>
+    <rpt_motion repetition="continue_several">
+      <directedmotion direction="d" size="small"/>
+    </rpt_motion>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

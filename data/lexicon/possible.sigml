@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="possible">
+  <sign_manual both_hands="true" lr_symm="true">
+    <handconfig handshape="fist" thumbpos="out"/>
+    <handconfig extfidir="o"/>
+    <handconfig palmor="d"/>
+    <handconstellation contact="close">
+      <location_bodyarm location="chest"/>
+    </handconstellation>
+    <directedmotion direction="d"/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>

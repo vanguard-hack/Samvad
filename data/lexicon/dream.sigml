@@ -1,0 +1,13 @@
+<sigml>
+<hamgestural_sign gloss="dream">
+  <sign_manual>
+    <handconfig handshape="finger2" bend2="round"/>
+    <handconfig extfidir="l"/>
+    <handconfig palmor="dr"/>
+    <location_bodyarm location="ear" side="right_beside" contact="touch"/>
+    <fingerplay/>
+    <directedmotion direction="r"/>
+    <fingerplay/>
+  </sign_manual>
+</hamgestural_sign>
+</sigml>
