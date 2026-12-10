@@ -34,7 +34,8 @@ PHONE = "+919876543210"
 PATIENT = "11111111-1111-1111-1111-111111111111"
 SECRET = "whsec_test_secret"
 TICK_SECRET = "tick-secret"
-AGENT = {"language": "ta", "role": "production", "vyora_agent_id": "agent-ta", "active": True, "wording_reviewed": True,
+AGENT = {"id": "33333333-3333-3333-3333-333333333333", "language": "ta", "role": "production", "vyora_agent_id": "agent-ta",
+         "active": True, "wording_reviewed": True,
          "vyora_locale": "ta-IN", "script_version": "v1"}
 PREFS = {"patient_id": PATIENT, "opted_in": True, "purposes": ["medicine_reminder", "follow_up"], "call_phone": PHONE,
          "call_language": "ta"}
@@ -44,7 +45,7 @@ def settings(**changes: Any) -> config.Settings:
     base = config.Settings(
         sarvam_api_key="", supabase_url="https://db.example", supabase_publishable_key="pk", cors_origins=(),
         voice_enabled=True, voice_dry_run=True, vyora_from_number_id="num-1", vyora_webhook_secret=SECRET,
-        voice_tick_secret=TICK_SECRET, clinic_name="Asha Clinic",
+        voice_tick_secret=TICK_SECRET, clinic_name="Asha Clinic", vyora_api_key="vya_live_test",
     )
     return replace(base, **changes)
 
@@ -212,7 +213,7 @@ def test_guards_block(changes, setting_changes, expected):
 
 def test_test_calls_need_an_allowlist_but_not_reviewed_wording_or_opt_in():
     test = guard(purpose="test", preferences=None, agent={**AGENT, "wording_reviewed": False})
-    assert "VOICE_TEST_ALLOWLIST" in voice_guards.first_problem(test, settings())
+    assert "VYORA_TEST_NUMBERS" in voice_guards.first_problem(test, settings())
     assert voice_guards.first_problem(test, settings(voice_test_allowlist=(PHONE,))) is None
     # Several test calls a day are fine; the daily caps still apply.
     assert voice_guards.first_problem(replace(test, patient_calls_today=3), settings(voice_test_allowlist=(PHONE,))) is None
@@ -257,9 +258,9 @@ def test_odia_uses_vyoras_code_and_languages_without_voices_are_absent():
 
 
 def test_settings_default_to_safe_values(monkeypatch):
-    for name in ("VOICE_ENABLED", "VOICE_DRY_RUN", "VOICE_TEST_ALLOWLIST", "VOICE_DAILY_CALL_CAP"):
+    for name in ("VOICE_ENABLED", "VYORA_DRY_RUN", "VYORA_TEST_NUMBERS", "VOICE_DAILY_CALL_CAP"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("VOICE_DRY_RUN", "no")  # anything but "false" keeps dry run on
+    monkeypatch.setenv("VYORA_DRY_RUN", "no")  # anything but "false" keeps dry run on
     monkeypatch.setenv("VOICE_DAILY_CALL_CAP", "lots")
     config.get_settings.cache_clear()
     try:
@@ -555,14 +556,17 @@ def staff():
 
 
 URL = f"/api/voice/patients/{PATIENT}/call-preferences"
+OPT_IN_TEXT = "The clinic can call you on your mobile ... Do you agree to these calls?"
 OPT_IN = {"optedIn": True, "optInMethod": "verbal_in_clinic", "optInTextVersion": voice_wording.OPT_IN_TEXT_VERSION,
+          "optInText": OPT_IN_TEXT,
           "purposes": ["medicine_reminder", "follow_up", "medicine_reminder"], "callPhone": "98765 43210", "callLanguage": "ta",
           "preferredTime": "10:00"}
 
 
 def test_preferences_view_offers_defaults_and_callable_languages(staff):
     body = client.get(URL).json()
-    assert body == {"preferences": None, "patientPhone": "9876543210", "patientLanguage": "ta", "callableLanguages": ["ta"],
+    assert body == {"preferences": None, "patientPhone": "9876543210", "patientLanguage": "ta", "agentLanguages": ["hi", "ta"],
+                    "callableLanguages": ["ta"],
                     "optInTextVersion": voice_wording.OPT_IN_TEXT_VERSION}
     assert client.get("/api/voice/patients/22222222-2222-2222-2222-222222222222/call-preferences").status_code == 404
 
@@ -571,7 +575,8 @@ def test_opt_in_is_validated_and_stored_in_e164(staff):
     r = client.put(URL, json=OPT_IN)
     assert r.status_code == 200, r.text
     assert staff.saved[-1] == {"patient_id": PATIENT, "opted_in": True, "opt_in_method": "verbal_in_clinic",
-                               "opt_in_text_version": voice_wording.OPT_IN_TEXT_VERSION, "purposes": ["medicine_reminder", "follow_up"],
+                               "opt_in_text_version": voice_wording.OPT_IN_TEXT_VERSION, "opt_in_text": OPT_IN_TEXT,
+                               "purposes": ["medicine_reminder", "follow_up"],
                                "call_phone": PHONE, "call_language": "ta", "preferred_time": "10:00"}
 
 
@@ -652,3 +657,175 @@ def test_unconfigured_client_is_a_503(monkeypatch):
     with pytest.raises(VyoraError) as err:
         VyoraClient.from_settings()
     assert err.value.status_code == 503
+
+
+# ---------------------------------------------------------------------------
+# Foundation additions: setting names, fail closed, agent lookup by language, backoff, recordings
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("vyora", "voice", "dry"),
+    [("", "", True), ("false", "", False), ("", "false", False), ("false", "true", True), ("False ", "", False),
+     ("no", "", True), ("false", "false", False)],
+)
+def test_dry_run_switch_under_either_name(vyora, voice, dry):
+    assert config._dry_run(vyora, voice) is dry
+
+
+def test_test_numbers_under_either_name(monkeypatch):
+    monkeypatch.setenv("VYORA_TEST_NUMBERS", "+919876543210, +918888888888")
+    monkeypatch.setenv("VOICE_TEST_ALLOWLIST", "+918888888888,+917777777777")
+    config.get_settings.cache_clear()
+    try:
+        assert config.get_settings().voice_test_allowlist == ("+919876543210", "+918888888888", "+917777777777")
+    finally:
+        config.get_settings.cache_clear()
+
+
+def test_no_api_key_means_the_feature_is_off_even_for_dry_runs():
+    store, client = FakeStore(prefs={PATIENT: PREFS}), FakeVyora()
+    row, _ = run(svc.dispatch(request(), store, client_factory=lambda: client, now=NOON_IST, settings=settings(vyora_api_key="")))
+    assert row["status"] == "blocked" and "VYORA_API_KEY" in row["blocked_reason"] and client.placed == []
+
+
+def test_agent_is_looked_up_by_the_calls_language_and_never_borrowed():
+    hindi = {**PREFS, "call_language": "hi"}
+    store, client = FakeStore(prefs={PATIENT: hindi}), FakeVyora()  # only a Tamil agent exists
+    row, _ = run(svc.dispatch(request(language="hi"), store, client_factory=lambda: client, now=NOON_IST, settings=settings()))
+    assert row["status"] == "blocked" and "No active Vyora agent for language 'hi'" in row["blocked_reason"]
+
+    store.agents[("hi", "production")] = {**AGENT, "language": "hi", "vyora_locale": "hi-IN", "vyora_agent_id": "agent-hi"}
+    row, _ = run(svc.dispatch(request(language="hi", idempotency_key="k2"), store, client_factory=lambda: client, now=NOON_IST,
+                              settings=settings()))
+    assert row["status"] == "dry_run" and row["vyora_agent_id"] == "agent-hi"
+
+
+def test_an_agent_row_for_another_language_is_refused():
+    wrong = {**AGENT, "vyora_locale": "hi-IN"}  # a Hindi voice filed under Tamil
+    assert "not a 'ta' agent" in voice_guards.first_problem(guard(agent=wrong), settings())
+
+
+def test_disabled_agent_means_no_calls_in_that_language():
+    assert "No active Vyora agent" in voice_guards.first_problem(guard(agent={**AGENT, "active": False}), settings())
+
+
+def test_live_call_refuses_a_vyora_agent_speaking_another_language():
+    class HindiAgent(FakeVyora):
+        async def get_agent(self, agent_id):
+            return {"id": agent_id, "language": "hi-IN", "variables": list(voice_wording.THIN_SCRIPT_VARIABLES)}
+
+    store, client = FakeStore(prefs={PATIENT: PREFS}), HindiAgent()
+    row, _ = run(svc.dispatch(request(), store, client_factory=lambda: client, now=NOON_IST, settings=settings(voice_dry_run=False)))
+    assert row["status"] == "blocked" and "no stand-in voices" in row["blocked_reason"] and client.placed == []
+
+
+def test_custom_args_are_checked_against_the_agents_declared_variables():
+    agent = {"variables": ["name", "message", "callee_name"]}  # callee_name is filled by Vyora
+    assert vyora.variables_problem(agent, {"name": "x", "message": "y"}) is None
+    assert "agent also needs ['message']" in vyora.variables_problem(agent, {"name": "x"})
+    assert "agent lacks ['extra']" in vyora.variables_problem(agent, {"name": "x", "message": "y", "extra": "z"})
+
+
+def test_dry_run_logs_the_shape_of_the_request_without_patient_details(caplog):
+    store, client = FakeStore(prefs={PATIENT: PREFS}), FakeVyora()
+    with caplog.at_level("INFO", logger="samvad.voice"):
+        run(svc.dispatch(request(), store, client_factory=lambda: client, now=NOON_IST, settings=settings()))
+    line = next(r.getMessage() for r in caplog.records if "Dry run" in r.getMessage())
+    assert "agent=agent-ta" in line and "…3210" in line and "'message'" in line
+    assert PHONE not in line and args()["message"] not in line
+
+
+def test_429_backs_off_with_retry_after_then_exponentially(monkeypatch):
+    waits: list[float] = []
+
+    async def fake_sleep(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr(vyora.asyncio, "sleep", fake_sleep)
+    replies = iter([httpx.Response(429, headers={"Retry-After": "3"}), httpx.Response(429), httpx.Response(429),
+                    httpx.Response(200, json={"agents": []})])
+    assert run(mock_client(lambda r: next(replies)).list_agents()) == []
+    assert waits == [3.0, 2.0, 4.0]
+
+
+def test_429_gives_up_when_the_wait_is_too_long(monkeypatch):
+    waits: list[float] = []
+
+    async def fake_sleep(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr(vyora.asyncio, "sleep", fake_sleep)
+    with pytest.raises(VyoraError) as err:
+        run(mock_client(lambda r: httpx.Response(429, headers={"Retry-After": "120"})).list_agents())
+    assert err.value.status_code == 429 and waits == []
+
+
+def test_429_on_a_dial_is_retried_because_vyora_did_not_process_it(monkeypatch):
+    async def fake_sleep(seconds):
+        return None
+
+    monkeypatch.setattr(vyora.asyncio, "sleep", fake_sleep)
+    replies = iter([httpx.Response(429, headers={"Retry-After": "1"}), httpx.Response(200, json={"call_id": "c-9"})])
+    result = run(mock_client(lambda r: next(replies)).place_call(phone_number=PHONE, agent_id="a", from_number_id="n", custom_args={}))
+    assert result["call_id"] == "c-9"
+
+
+def test_only_the_recording_link_is_kept():
+    store, client = FakeStore(prefs={PATIENT: PREFS}), FakeVyora()
+    call = live_call(store, client)
+    payload = completed("vy-1", recording_url="https://recordings.vyora.ai/vy-1.mp3")
+    run(svc.process_event(run(store.inbox_add("vy-1", "call_completed", payload)), store, now=NOON_IST))
+    assert store.calls[call["id"]]["recording_url"] == "https://recordings.vyora.ai/vy-1.mp3"
+
+
+def test_webhook_accepts_the_test_event(wired):
+    store, _ = wired
+    body = json.dumps({"event": "test", "timestamp": "2026-12-10T10:00:00Z"}).encode()
+    r = client.post("/api/voice/vyora/webhook", content=body, headers={"X-Vyora-Signature": sign(body), "X-Vyora-Event": "test"})
+    assert r.status_code == 200 and store.inbox[0]["event"] == "test" and store.inbox[0]["processed_at"] is not None
+
+
+def test_opt_in_needs_the_wording_shown(staff):
+    assert client.put(URL, json={**OPT_IN, "optInText": None}).status_code == 422
+
+
+class StaffAgents(FakeStaff):
+    async def save_agent(self, row):
+        self.saved.append(row)
+        return {"id": "44444444-4444-4444-4444-444444444444", "script_version": "v1", "wording_reviewed": False, **row}
+
+    async def switch_agent(self, agent_id, active):
+        return {**AGENT, "active": active} if agent_id == AGENT["id"] else None
+
+
+@pytest.fixture
+def agents_api(monkeypatch):
+    repo, fake = StaffAgents(), FakeVyora()
+
+    async def remote(agent_id):
+        return {"agent-hi": {"id": "agent-hi", "language": "hi-IN"}, "agent-ta": {"id": "agent-ta", "language": "ta-IN"}}.get(agent_id)
+
+    fake.get_agent = remote
+    app.dependency_overrides[voice_ep.staff_repository] = lambda: repo
+    app.dependency_overrides[voice_ep.vyora_client_factory] = lambda: (lambda: fake)
+    yield repo
+    app.dependency_overrides.clear()
+
+
+def test_staff_map_a_language_only_to_an_agent_of_that_language(agents_api):
+    ok = client.put("/api/voice/agents", json={"language": "hi", "vyoraAgentId": "agent-hi", "active": True})
+    assert ok.status_code == 200 and ok.json()["wordingReviewed"] is False
+    assert agents_api.saved[-1] == {"language": "hi", "role": "production", "vyora_locale": "hi-IN", "vyora_agent_id": "agent-hi",
+                                    "active": True}
+    stand_in = client.put("/api/voice/agents", json={"language": "hi", "vyoraAgentId": "agent-ta"})
+    assert stand_in.status_code == 422 and "ta-IN" in stand_in.json()["detail"]
+    assert client.put("/api/voice/agents", json={"language": "hi", "vyoraAgentId": "nope"}).status_code == 422
+    assert client.put("/api/voice/agents", json={"language": "ur", "vyoraAgentId": "agent-hi"}).status_code == 422
+    assert len(agents_api.saved) == 1
+
+
+def test_staff_turn_an_agent_on_or_off(agents_api):
+    r = client.patch(f"/api/voice/agents/{AGENT['id']}", json={"active": False})
+    assert r.status_code == 200 and r.json()["active"] is False
+    assert client.patch("/api/voice/agents/55555555-5555-5555-5555-555555555555", json={"active": True}).status_code == 404

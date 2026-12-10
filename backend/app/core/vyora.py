@@ -33,6 +33,12 @@ AUTO_FILLED_VARIABLES = frozenset({"callee_name", "callee_first_name", "mobile_n
 
 _http = metrics.timed_client("vyora", timeout=20)
 
+# 429 Too Many Requests: wait for Retry-After (or 1, 2, 4 s without one) and try again, at most
+# MAX_429_ATTEMPTS times and never waiting longer than MAX_429_WAIT_S in all. A 429 means Vyora did
+# not process the request, so retrying is safe, even for a dial.
+MAX_429_ATTEMPTS = 4
+MAX_429_WAIT_S = 30.0
+
 
 class VyoraError(HTTPException):
     """A Vyora failure. `dialled_unknown`: a POST /v1/calls whose result is unknown (timeout or 5xx):
@@ -109,7 +115,8 @@ class VyoraClient:
     # ---- transport ----
 
     async def _request(self, method: str, path: str, *, params: dict | None = None, json: Any = None, dialling: bool = False) -> Any:
-        for attempt in (1, 2):
+        waited = 0.0
+        for attempt in range(1, MAX_429_ATTEMPTS + 1):
             await self._throttle()
             try:
                 r = await self.http.request(
@@ -120,11 +127,13 @@ class VyoraClient:
                 raise VyoraError(
                     status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach Vyora", dialled_unknown=dialling
                 ) from exc
-            if r.status_code == 429 and attempt == 1:
-                # Not processed, so retrying is safe, even for a dial. Wait at most 5 s.
+            if r.status_code == 429 and attempt < MAX_429_ATTEMPTS:
                 wait = _retry_after(r)
-                if wait is not None and wait <= 5:
+                wait = 2.0 ** (attempt - 1) if wait is None else max(0.0, wait)
+                if waited + wait <= MAX_429_WAIT_S:
+                    log.info("Vyora rate limit: retrying %s %s in %.1f s", method, path, wait)
                     await asyncio.sleep(wait)
+                    waited += wait
                     continue
             if r.status_code >= 400:
                 raise _error(r, dialling)
@@ -140,6 +149,18 @@ class VyoraClient:
             if len(self._sent) >= RATE_LIMIT_PER_MINUTE:
                 await asyncio.sleep(60 - (now - self._sent[0]))
             self._sent.append(time.monotonic())
+
+
+def variables_problem(agent: dict[str, Any], custom_args: dict[str, str]) -> str | None:
+    """Why `custom_args` don't fit the agent, or None. Vyora silently drops undeclared custom_args
+    and sends declared-but-missing ones empty, so they must match the agent's variables exactly
+    (its auto-filled ones aside)."""
+    declared = set(agent.get("variables") or []) - AUTO_FILLED_VARIABLES
+    sent = set(custom_args)
+    if declared == sent:
+        return None
+    missing, extra = sorted(declared - sent), sorted(sent - declared)
+    return f"The Vyora agent's variables don't match Samvad's (agent also needs {missing}, agent lacks {extra})"
 
 
 _shared: VyoraClient | None = None

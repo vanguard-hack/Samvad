@@ -6,10 +6,21 @@ import { Link } from "react-router"
 import { SkeletonList } from "@/components/loading-skeletons"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { patientCode } from "@/features/patients/patients-api"
-import { getVoiceStatus, listCalls, type CallStatus, type VoiceCall, type VoiceStatus } from "@/features/voice/voice-api"
+import {
+  getVoiceStatus,
+  listCalls,
+  switchAgent,
+  type CallStatus,
+  type VoiceAgent,
+  type VoiceCall,
+  type VoiceStatus,
+} from "@/features/voice/voice-api"
 import { getLanguage } from "@/i18n/languages"
+import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
 const STATUS_STYLE: Record<CallStatus, string> = {
@@ -103,6 +114,8 @@ export function PhoneCallsPage() {
         </div>
       )}
 
+      {status && <AgentSwitches agents={status.agents} onChange={(a) => setStatus((s) => s && { ...s, agents: s.agents.map((x) => (x.id === a.id ? a : x)) })} />}
+
       {!calls ? (
         !error && <SkeletonList rows={6} />
       ) : calls.length === 0 ? (
@@ -175,5 +188,55 @@ export function PhoneCallsPage() {
       )}
       <p className="text-xs text-muted-foreground">{t("voice.calls.unverified")}</p>
     </section>
+  )
+}
+
+/** One switch per language agent: off means no calls in that language at all. */
+function AgentSwitches({ agents, onChange }: { agents: VoiceAgent[]; onChange: (agent: VoiceAgent) => void }) {
+  const { t } = useTranslation()
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const flip = async (agent: VoiceAgent, active: boolean) => {
+    setBusy(agent.id)
+    try {
+      onChange(await switchAgent(agent.id, active))
+    } catch (err) {
+      toast.error(t("voice.agents.saveError", { message: (err as Error).message }))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <h2 className="text-sm font-semibold">{t("voice.agents.title")}</h2>
+        <p className="text-xs text-muted-foreground">{t("voice.agents.hint")}</p>
+      </div>
+      {agents.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("voice.agents.none")}</p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {agents.map((a) => {
+            const name = getLanguage(a.language).englishName
+            const id = `agent-${a.id}`
+            return (
+              <li key={a.id} className="flex items-center gap-3 rounded-md border px-3 py-2">
+                <Switch id={id} checked={a.active} disabled={busy === a.id} onCheckedChange={(on) => void flip(a, on)} />
+                <Label htmlFor={id} className="flex flex-col items-start gap-0 font-normal">
+                  <span className="text-sm font-medium">
+                    {name}
+                    {a.role === "staging" && <span className="ms-1.5 text-xs text-muted-foreground">{t("voice.agents.staging")}</span>}
+                  </span>
+                  <span className={cn("text-xs", a.wordingReviewed ? "text-muted-foreground" : "text-caution")}>
+                    {a.wordingReviewed ? t("voice.agents.reviewed") : t("voice.agents.notReviewed")}
+                  </span>
+                </Label>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }

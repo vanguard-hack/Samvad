@@ -23,11 +23,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.core.config import Settings, get_settings
-from app.core.vyora import AUTO_FILLED_VARIABLES, VyoraClient, VyoraError, shared_client
+from app.core.vyora import VyoraClient, VyoraError, shared_client, variables_problem
 from app.repositories.voice_repository import VoiceServiceStore
 from app.services import voice_guards
 from app.services.voice_guards import COUNTS_AS_CALLED, OPEN_STATUSES, GuardInput
-from app.services.voice_wording import CREDITS_PER_MINUTE, expected_credits
+from app.services.voice_wording import CREDITS_PER_MINUTE, VYORA_LOCALES, expected_credits
 
 log = logging.getLogger("samvad.voice")
 
@@ -92,7 +92,12 @@ async def dispatch(
         if problem := voice_guards.first_problem(guard, s):
             return await _block(store, row, problem), True
         if s.voice_dry_run:
-            # Everything a live call would do except dial; the row shows what would have been said.
+            # Everything a live call would do except dial. The full payload is on the call's row (the
+            # call log shows the message); the server log gets the shape only, no patient details.
+            log.info(
+                "Dry run, not dialled: POST /v1/calls agent=%s to=…%s from_number_id=%s custom_args keys=%s (call %s)",
+                agent["vyora_agent_id"], req.phone[-4:], s.vyora_from_number_id or "(unset)", sorted(req.custom_args), row["id"],
+            )
             return await store.update_call(row["id"], {"status": "dry_run", "vyora_agent_id": agent["vyora_agent_id"]}) or row, True
 
         try:
@@ -173,14 +178,9 @@ async def _live_problem(req: CallRequest, agent: dict[str, Any], client: VyoraCl
         return f"Could not check the Vyora agent: {exc.detail}"
     if remote is None:
         return "The Vyora agent for this language no longer exists"
-    # Undeclared custom_args are silently dropped by Vyora and missing ones are sent empty, so the
-    # agent's variables and what Samvad sends must match exactly.
-    declared = set(remote.get("variables") or []) - AUTO_FILLED_VARIABLES
-    sent = set(req.custom_args)
-    if declared != sent:
-        missing, extra = sorted(declared - sent), sorted(sent - declared)
-        return f"The Vyora agent's variables don't match Samvad's (agent also needs {missing}, agent lacks {extra})"
-    return None
+    if remote.get("language") and remote["language"] != VYORA_LOCALES.get(req.language):
+        return f"The Vyora agent speaks {remote['language']}, not '{req.language}': no stand-in voices"
+    return variables_problem(remote, req.custom_args)
 
 
 async def _block(store: VoiceServiceStore, row: dict[str, Any], reason: str) -> dict[str, Any]:
@@ -254,8 +254,10 @@ async def apply_result(call: dict[str, Any], payload: dict[str, Any], store: Voi
         "completed_at": now.isoformat(),
         "duration_seconds": max(0, seconds),
         "billed_credits_estimate": billed_estimate(status, seconds),
-        # Verbatim (Critical Rule 6). The recording is not stored: Vyora keeps it 60 days.
+        # Verbatim (Critical Rule 6).
         "transcript": payload.get("transcript"),
+        # A link to Vyora's copy only (kept there up to 60 days); never downloaded into Samvad.
+        "recording_url": str(payload["recording_url"])[:1000] if payload.get("recording_url") else None,
         "analysis": payload.get("analysis"),
         "outcome": outcome,
         "needs_review": status == "completed" and outcome != "acknowledged",

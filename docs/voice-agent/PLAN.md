@@ -199,7 +199,7 @@ Rule 6) · `analysis` jsonb (Vyora's, **unverified**) · `outcome` (normalised: 
 not_taken, wants_reschedule, chose_slot, question_for_doctor, opt_out, wrong_person, unclear`) ·
 `needs_review`, `reviewed_by`, `reviewed_at`.
 
-Recording URLs: not stored by default (they point at Vyora, which keeps them 60 days) (decision D9).
+Recordings are never copied into Samvad; only Vyora's `recording_url` link is kept on the call (Vyora keeps the audio up to 60 days) (decision D9, amended 11 Dec 2026).
 
 ### 4.5 `vyora_webhook_events`: inbox
 
@@ -243,8 +243,8 @@ guard in order and records the first one that fails as `blocked_reason`:
 6. Idempotency key not used yet (the unique index is the real lock).
 7. Per-patient cap: 1 call/day (A+B together), retries counted.
 8. Daily cap: `VOICE_DAILY_CALL_CAP` (default 10) and `VOICE_DAILY_CREDIT_CAP` (estimate, default 150).
-9. **Allowlist:** if `VOICE_TEST_ALLOWLIST` is set, only those numbers can be dialled.
-10. **Dry run** (`VOICE_DRY_RUN`, on unless set to exactly `false`): store `custom_args` and status `dry_run`; stop.
+9. **Allowlist:** if `VYORA_TEST_NUMBERS` is set, only those numbers can be dialled.
+10. **Dry run** (`VYORA_DRY_RUN`, on unless set to exactly `false`): store `custom_args` and status `dry_run`; stop.
 11. Live: status `dialing`, `place_call`, store `vyora_call_id`.
 
 Message composition (`voice_wording.py`, next to `prescription_wording.py`): fixed sentence templates
@@ -307,8 +307,8 @@ depend on the web process staying up. In-process stays as the local-dev trigger 
 | Guard | Default | Where |
 |---|---|---|
 | `VOICE_ENABLED` | `false` | nothing dials or even plans live calls |
-| `VOICE_DRY_RUN` | `true` (anything but `false`) | full pipeline, no Vyora call |
-| `VOICE_TEST_ALLOWLIST` | the owner's own number(s) | only these can be dialled while set |
+| `VYORA_DRY_RUN` | `true` (anything but `false`) | full pipeline, no Vyora call |
+| `VYORA_TEST_NUMBERS` | the owner's own number(s) | only these can be dialled while set |
 | `VOICE_DAILY_CALL_CAP` | 10 | count of `dialing+` rows today |
 | `VOICE_DAILY_CREDIT_CAP` | 150 (≈ 10 one-minute calls) | estimate: 15 × ceil(expected seconds / 60) |
 | Per-patient | 1 call/day; 1 retry for no-answer (decision D10) | service |
@@ -331,7 +331,7 @@ be opt-in and time-limited (decision D5).
    is never reached in dry-run, outside the window, over the cap, or for a non-allowlisted number.
 3. **Webhook tests**: payloads signed with a test secret; wrong signature → 401; duplicate → one update;
    unknown `call_id` → stored, ignored; reprocessing after a crash.
-4. **Dry-run in production**: enable the scheduler with `VOICE_DRY_RUN=true` for a few days; review the
+4. **Dry-run in production**: enable the scheduler with `VYORA_DRY_RUN=true` for a few days; review the
    `voice_calls` rows (who would have been called, what they would have heard) in the staff UI.
 5. **Free live reads**: `GET /v1/agents` to check declared variables match; `GET /v1/calls` to reconcile.
 6. **Vyora dashboard test calls**: the overview shows 1 test call with 0 credits charged in the last 30
@@ -429,6 +429,29 @@ Still to set in the Vyora dashboard by hand: post-call analysis custom fields `o
 outcome values in 4.4) and `opt_out` (yes/no). Without them every answered call is "unclear" and needs
 review, and a "stop calling" is only caught by staff reading the transcript.
 
+### Foundation additions (11 Dec 2026)
+
+Migration `supabase/migrations/20261211090000_voice_foundation_additions.sql` (**not applied yet**;
+apply it before deploying this code, which reads its new columns):
+- `patient_call_preferences.opt_in_text`: the exact wording shown, stored with its version.
+- `voice_calls.recording_url`: Vyora's link only (D9 amended: keep the reference, never the audio).
+- Clinic staff (only) can map a language to a Vyora agent and turn it on or off
+  (`GET/PUT /api/voice/agents`, `PATCH /api/voice/agents/{id}`, switches on the Phone calls page).
+  The API refuses an agent whose Vyora language isn't exactly that language's locale. Changing the
+  agent id resets `wording_reviewed` (trigger); marking wording reviewed stays an operator step in SQL.
+
+Behaviour:
+- Setting names `VYORA_DRY_RUN` and `VYORA_TEST_NUMBERS` (the older `VOICE_*` names still work: dry run
+  unless every name that is set says exactly `false`; both number lists count).
+- No `VYORA_API_KEY` = phone calls off entirely, dry runs included (fail closed).
+- Guards also refuse an agent row filed under another language; live calls also refuse a Vyora agent
+  whose language differs (no stand-in voices).
+- 429: wait Retry-After (or 1, 2, 4 s), up to 4 attempts and 30 s in all; safe for a dial too.
+- Dry run logs the request's shape (agent, last 4 digits, variable names), not patient details; the
+  full payload is on the call's row and shown in the call log.
+- Patient page: warns when the call language has no enabled agent (no calls) vs. an unreviewed one,
+  and lists the patient's last 5 calls.
+
 ### Phase A as built (10 Dec 2026, dry run only)
 
 `backend/app/services/medicine_reminders.py`, registered as the tick's planner; tests in
@@ -451,11 +474,11 @@ review, and a "stop calling" is only caught by staff reading the transcript.
 Before the first live test call, in order (each needs the owner):
 1. Apply both migrations (enables `pg_cron` and `pg_net`).
 2. Railway variables: `SUPABASE_SECRET_KEY`, `VYORA_API_KEY`, `VYORA_WEBHOOK_SECRET`,
-   `VYORA_FROM_NUMBER_ID`, `VOICE_TICK_SECRET`, `CLINIC_NAME`, `VOICE_TEST_ALLOWLIST` (owner's phone),
-   `VOICE_ENABLED=true`, still `VOICE_DRY_RUN=true`.
+   `VYORA_FROM_NUMBER_ID`, `VOICE_TICK_SECRET`, `CLINIC_NAME`, `VYORA_TEST_NUMBERS` (owner's phone),
+   `VOICE_ENABLED=true`, still `VYORA_DRY_RUN=true`.
 3. Vault secrets `voice_tick_url` (`https://<host>/api/voice/tick`) and `voice_tick_secret`.
 4. Vyora dashboard: webhook URL `https://<host>/api/voice/vyora/webhook`, copy its `whsec_` secret.
 5. D4: a staging thin-script agent with exactly the variables in `THIN_SCRIPT_VARIABLES`; a
    `voice_agents` row for it (role `staging`).
-6. Dry-run test call (`POST /api/voice/test-call`), check the row, then `VOICE_DRY_RUN=false` for one
+6. Dry-run test call (`POST /api/voice/test-call`), check the row, then `VYORA_DRY_RUN=false` for one
    allowlisted call.

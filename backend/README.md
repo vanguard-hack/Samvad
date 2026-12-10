@@ -175,9 +175,9 @@ script again, or set the app to *In production* (an unverified app you use yours
 
 Automated outbound calls to patients who opted in (medicine and follow-up reminders, booking,
 prescription read-back). Plan, decisions and setup steps: `docs/voice-agent/PLAN.md`. Code:
-`api/endpoints/voice.py`, `services/voice_*.py`, `core/vyora.py`. Everything is off by default:
-`VOICE_ENABLED=false`, and with it on, `VOICE_DRY_RUN` stays on until set to exactly `false`. Live
-calls also need `VOICE_TEST_ALLOWLIST` (while set, only those numbers are dialled), stay under
+`api/endpoints/voice.py`, `services/voice_*.py`, `core/vyora.py`. Everything is off by default, and without `VYORA_API_KEY` the feature is off entirely:
+`VOICE_ENABLED=false`, and with it on, `VYORA_DRY_RUN` stays on until set to exactly `false`. Live
+calls also need `VYORA_TEST_NUMBERS` (while set, only those numbers are dialled), stay under
 `VOICE_DAILY_CALL_CAP` / `VOICE_DAILY_CREDIT_CAP`, and only happen 09:30–20:30 IST. The scheduler and
 webhook have no signed-in user, so they use `SUPABASE_SECRET_KEY` (server only, never `VITE_*`). The
 tests fake both Supabase and Vyora; they never dial.

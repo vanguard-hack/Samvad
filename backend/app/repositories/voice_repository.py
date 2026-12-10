@@ -20,11 +20,12 @@ from app.repositories.supabase_rest import SupabaseTable, _db_error, _http
 
 CALL_LOG_COLUMNS = (
     "id,patient_id,purpose,language,to_phone_last4,mode,status,blocked_reason,vyora_status,dialed_at,completed_at,"
-    "duration_seconds,billed_credits_estimate,outcome,needs_review,error,created_at,requested_by,custom_args,"
+    "duration_seconds,billed_credits_estimate,outcome,needs_review,error,created_at,requested_by,custom_args,recording_url,"
     "patients(full_name,patient_number)"
 )
+AGENT_COLUMNS = "id,language,vyora_locale,vyora_agent_id,role,script_version,wording_reviewed,active"
 PREFERENCE_COLUMNS = (
-    "patient_id,opted_in,opted_in_at,opted_in_by,opt_in_method,opt_in_text_version,purposes,call_phone,call_language,"
+    "patient_id,opted_in,opted_in_at,opted_in_by,opt_in_method,opt_in_text_version,opt_in_text,purposes,call_phone,call_language,"
     "preferred_time,opted_out_at,opt_out_source,updated_at"
 )
 
@@ -224,8 +225,24 @@ class StaffVoiceRepository(SupabaseTable):
         return await self._on("GET", "voice_calls", params=params) or []
 
     async def agents(self) -> list[dict[str, Any]]:
-        params = {"select": "language,vyora_locale,role,script_version,wording_reviewed,active", "order": "language,role"}
+        params = {"select": AGENT_COLUMNS, "order": "language,role"}
         return await self._on("GET", "voice_agents", params=params) or []
+
+    async def save_agent(self, row: dict[str, Any]) -> dict[str, Any]:
+        """Map a language (and role) to a Vyora agent: insert, or change the existing mapping.
+        Changing the agent id resets wording_reviewed (database trigger)."""
+        rows = await self._on(
+            "POST",
+            "voice_agents",
+            params={"on_conflict": "language,role", "select": AGENT_COLUMNS},
+            json=row,
+            prefer="resolution=merge-duplicates,return=representation",
+        )
+        return rows[0]
+
+    async def switch_agent(self, agent_id: str, active: bool) -> dict[str, Any] | None:
+        rows = await self._on("PATCH", "voice_agents", params={"id": f"eq.{agent_id}", "select": AGENT_COLUMNS}, json={"active": active})
+        return rows[0] if rows else None
 
     async def patient(self, patient_id: str) -> dict[str, Any] | None:
         rows = await self._on("GET", "patients", params={"id": f"eq.{patient_id}", "select": "id,full_name,phone,language"})

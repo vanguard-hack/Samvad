@@ -8,8 +8,11 @@ Clinic staff:
   GET  /api/voice/calls              the call log, newest first
   GET  /api/voice/patients/{id}/call-preferences   a patient's phone-call opt-in
   PUT  /api/voice/patients/{id}/call-preferences   record it, change it, or stop all calls
+  GET  /api/voice/agents             language -> Vyora agent mappings
+  PUT  /api/voice/agents             map a language to a Vyora agent (checked against Vyora)
+  PATCH /api/voice/agents/{id}       turn a language's agent on or off
 Operators (ADMIN_EMAILS):
-  POST /api/voice/test-call          a test call to a number on VOICE_TEST_ALLOWLIST
+  POST /api/voice/test-call          a test call to a number on VYORA_TEST_NUMBERS
   GET  /api/voice/vyora/agents       the workspace's agents and their variables (setup)
   GET  /api/voice/vyora/numbers      the from-number ids (setup: VYORA_FROM_NUMBER_ID)
 """
@@ -33,13 +36,15 @@ from app.schemas.voice import (
     CallPreferencesIn,
     CallPreferencesView,
     CallTestIn,
+    VoiceAgentIn,
     VoiceAgentInfo,
+    VoiceAgentSwitch,
     VoiceCall,
     VoiceStatus,
 )
 from app.services import voice_call_service, voice_guards
 from app.services.voice_call_service import CallRequest
-from app.services.voice_wording import OPT_IN_TEXT_VERSION, args_for_test_call
+from app.services.voice_wording import OPT_IN_TEXT_VERSION, VYORA_LOCALES, args_for_test_call
 
 log = logging.getLogger("samvad.voice")
 
@@ -196,11 +201,13 @@ async def get_call_preferences(
     if patient is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
     row = await repo.preferences(patient_id)
+    agents = await repo.agents()
     return CallPreferencesView(
         preferences=CallPreferences.model_validate(row) if row else None,
         patient_phone=patient.get("phone"),
         patient_language=patient["language"],
-        callable_languages=_callable(await repo.agents()),
+        agent_languages=_callable(agents, reviewed_only=False),
+        callable_languages=_callable(agents),
         opt_in_text_version=OPT_IN_TEXT_VERSION,
     )
 
@@ -220,6 +227,7 @@ async def save_call_preferences(
         row |= {
             "opt_in_method": body.opt_in_method,
             "opt_in_text_version": body.opt_in_text_version,
+            "opt_in_text": body.opt_in_text,
             "purposes": body.purposes,
             "call_phone": body.call_phone,
             "call_language": body.call_language,
@@ -230,8 +238,56 @@ async def save_call_preferences(
     return CallPreferences.model_validate(await repo.save_preferences(row))
 
 
-def _callable(agents: list[dict[str, Any]]) -> list[str]:
-    return sorted({a["language"] for a in agents if a.get("role") == "production" and a.get("active") and a.get("wording_reviewed")})
+def _callable(agents: list[dict[str, Any]], *, reviewed_only: bool = True) -> list[str]:
+    return sorted({
+        a["language"] for a in agents
+        if a.get("role") == "production" and a.get("active") and (a.get("wording_reviewed") or not reviewed_only)
+    })
+
+
+@router.get("/agents", response_model=list[VoiceAgentInfo])
+async def list_agents(repo: StaffVoiceRepository = Depends(staff_repository)) -> list[VoiceAgentInfo]:
+    return [VoiceAgentInfo.model_validate(a) for a in await repo.agents()]
+
+
+@router.put("/agents", response_model=VoiceAgentInfo)
+async def save_agent(
+    body: VoiceAgentIn,
+    repo: StaffVoiceRepository = Depends(staff_repository),
+    client_factory: Callable[[], VyoraClient] = Depends(vyora_client_factory),
+) -> VoiceAgentInfo:
+    """The agent must exist in the Vyora workspace and speak exactly this language: never a stand-in
+    voice. A new or changed mapping is unreviewed, so it can make test calls only until an operator
+    marks its wording reviewed."""
+    locale = VYORA_LOCALES[body.language]
+    remote = await client_factory().get_agent(body.vyora_agent_id)
+    if remote is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "No such agent in the Vyora workspace")
+    if remote.get("language") != locale:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"That Vyora agent speaks {remote.get('language') or 'an unknown language'}, not {locale}",
+        )
+    row = {
+        "language": body.language,
+        "role": body.role,
+        "vyora_locale": locale,
+        "vyora_agent_id": body.vyora_agent_id,
+        "active": body.active,
+    }
+    return VoiceAgentInfo.model_validate(await repo.save_agent(row))
+
+
+@router.patch("/agents/{agent_id}", response_model=VoiceAgentInfo)
+async def switch_agent(
+    body: VoiceAgentSwitch,
+    agent_id: str = Path(pattern=r"^[0-9a-fA-F-]{36}$"),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+) -> VoiceAgentInfo:
+    row = await repo.switch_agent(agent_id, body.active)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Agent not found")
+    return VoiceAgentInfo.model_validate(row)
 
 
 # ---- operators ----
@@ -246,7 +302,7 @@ async def test_call(
     client_factory: Callable[[], VyoraClient] = Depends(vyora_client_factory),
 ) -> VoiceCall:
     """A test call through every guard (switched off and dry run by default). Live, it costs at
-    least 15 credits and only reaches numbers on VOICE_TEST_ALLOWLIST."""
+    least 15 credits and only reaches numbers on VYORA_TEST_NUMBERS."""
     args = args_for_test_call(body.language, clinic_name=get_settings().clinic_name, callee_name=body.name)
     if args is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "No test-call wording for this language yet")

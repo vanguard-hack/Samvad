@@ -149,9 +149,15 @@ def get_settings() -> Settings:
         vyora_webhook_secret=env("VYORA_WEBHOOK_SECRET", "").strip(),
         vyora_from_number_id=env("VYORA_FROM_NUMBER_ID", "").strip(),
         voice_enabled=env("VOICE_ENABLED", "false").strip().lower() == "true",
-        # Dry run unless set to exactly "false": a typo never dials.
-        voice_dry_run=env("VOICE_DRY_RUN", "true").strip().lower() != "false",
-        voice_test_allowlist=tuple(n.strip() for n in env("VOICE_TEST_ALLOWLIST", "").split(",") if n.strip()),
+        voice_dry_run=_dry_run(env("VYORA_DRY_RUN", ""), env("VOICE_DRY_RUN", "")),
+        # Test numbers (E.164, comma-separated) under either name; both lists count.
+        voice_test_allowlist=tuple(
+            dict.fromkeys(
+                n.strip()
+                for n in f'{env("VYORA_TEST_NUMBERS", "")},{env("VOICE_TEST_ALLOWLIST", "")}'.split(",")
+                if n.strip()
+            )
+        ),
         voice_daily_call_cap=_int(env("VOICE_DAILY_CALL_CAP", ""), 10),
         voice_daily_credit_cap=_int(env("VOICE_DAILY_CREDIT_CAP", ""), 150),
         voice_window_start=env("VOICE_WINDOW_START", "09:30").strip(),
@@ -161,6 +167,13 @@ def get_settings() -> Settings:
         voice_reminder_max_days=_int(env("VOICE_REMINDER_MAX_DAYS", ""), 14),
         clinic_name=env("CLINIC_NAME", "").strip(),
     )
+
+
+def _dry_run(*values: str) -> bool:
+    """VYORA_DRY_RUN (and its older name VOICE_DRY_RUN): dry run unless at least one is set and every
+    one that is set says exactly "false". Unset, a typo or a disagreement never dials."""
+    given = [v.strip().lower() for v in values if v.strip()]
+    return not given or any(v != "false" for v in given)
 
 
 def _int(value: str, default: int) -> int:

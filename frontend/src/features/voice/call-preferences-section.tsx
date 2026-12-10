@@ -1,6 +1,7 @@
 import { PhoneCall, PhoneOff } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -19,12 +20,14 @@ import {
   CALL_LANGUAGES,
   CALL_PURPOSES,
   getCallPreferences,
+  listCalls,
   OPT_IN_TEXT_VERSION,
   saveOptIn,
   stopCalls,
   type CallPreferencesView,
   type CallPurpose,
   type OptInMethod,
+  type VoiceCall,
 } from "./voice-api"
 
 /**
@@ -34,6 +37,7 @@ import {
 export function CallPreferencesSection({ patientId }: { patientId: string }) {
   const { t, i18n } = useTranslation()
   const [view, setView] = useState<CallPreferencesView | null>(null)
+  const [calls, setCalls] = useState<VoiceCall[]>([])
   const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState(false)
   const [stopping, setStopping] = useState(false)
@@ -43,6 +47,9 @@ export function CallPreferencesSection({ patientId }: { patientId: string }) {
     getCallPreferences(patientId, controller.signal)
       .then(setView)
       .catch(() => !controller.signal.aborted && setFailed(true))
+    listCalls({ patientId, limit: 5 }, controller.signal)
+      .then(setCalls)
+      .catch(() => {})
     return () => controller.abort()
   }, [patientId])
 
@@ -91,9 +98,7 @@ export function CallPreferencesSection({ patientId }: { patientId: string }) {
               </Item>
               <Item label={t("voice.prefs.language")}>
                 {getLanguage(prefs.callLanguage ?? "en").englishName}
-                {prefs.callLanguage && !view.callableLanguages.includes(prefs.callLanguage) && (
-                  <span className="block text-xs text-caution">{t("voice.prefs.languageNotLive")}</span>
-                )}
+                <LanguageWarning language={prefs.callLanguage} view={view} />
               </Item>
               <Item label={t("voice.prefs.time")}>{prefs.preferredTime?.slice(0, 5) ?? t("voice.prefs.anyTime")}</Item>
               <Item label={t("voice.prefs.agreed")}>
@@ -120,6 +125,29 @@ export function CallPreferencesSection({ patientId }: { patientId: string }) {
               </Button>
             )}
           </div>
+
+          {calls.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <h3 className="text-xs text-muted-foreground">{t("voice.prefs.recentCalls")}</h3>
+              <ul className="flex flex-col divide-y rounded-md border text-sm">
+                {calls.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2">
+                    <span className="tabular-nums text-muted-foreground">{when(c.createdAt)}</span>
+                    <span>{t(`voice.purpose.${c.purpose}`)}</span>
+                    <span className="font-medium">{t(`voice.status.${c.status}`)}</span>
+                    {(c.blockedReason || c.outcome) && (
+                      <span className="basis-full text-xs text-muted-foreground">
+                        {c.blockedReason ?? t(`voice.outcome.${c.outcome}`)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <Link to="/phone-calls" className="w-fit text-xs text-primary hover:underline">
+                {t("voice.prefs.allCalls")}
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
@@ -137,6 +165,14 @@ export function CallPreferencesSection({ patientId }: { patientId: string }) {
       </Dialog>
     </section>
   )
+}
+
+/** No enabled agent → no calls at all in that language; agent but unreviewed wording → not live yet. */
+function LanguageWarning({ language, view }: { language: string | null; view: CallPreferencesView }) {
+  const { t } = useTranslation()
+  if (!language || view.callableLanguages.includes(language)) return null
+  const key = view.agentLanguages.includes(language) ? "voice.prefs.languageNotLive" : "voice.prefs.languageNoAgent"
+  return <span className="block text-xs text-caution">{t(key)}</span>
 }
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
@@ -186,6 +222,8 @@ function OptInForm({
         optedIn: true,
         optInMethod: method,
         optInTextVersion: OPT_IN_TEXT_VERSION,
+        // Exactly what the dialog showed, stored with the agreement.
+        optInText: t("voice.optIn.script"),
         purposes: CALL_PURPOSES.filter((p) => purposes.includes(p)),
         callPhone: digits,
         callLanguage: language,
@@ -278,9 +316,9 @@ function OptInForm({
               </SelectContent>
             </Select>
             {noVoice && <FieldDescription className="text-xs text-caution">{t("voice.optIn.noVoice")}</FieldDescription>}
-            {language && !view.callableLanguages.includes(language) && (
-              <FieldDescription className="text-xs">{t("voice.prefs.languageNotLive")}</FieldDescription>
-            )}
+            <FieldDescription className="text-xs">
+              <LanguageWarning language={language || null} view={view} />
+            </FieldDescription>
           </Field>
 
           <FieldSet className="gap-1.5">

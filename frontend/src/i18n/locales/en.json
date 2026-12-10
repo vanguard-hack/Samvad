@@ -1278,7 +1278,10 @@
       "stop": "Stop all calls",
       "saved": "Phone-call agreement saved.",
       "stopped": "Calls stopped. Samvad won't call this patient.",
-      "saveError": "Couldn't save: {{message}}"
+      "saveError": "Couldn't save: {{message}}",
+      "languageNoAgent": "There's no phone agent for this language, so Samvad won't call in it. It never uses another language's voice instead.",
+      "recentCalls": "Recent calls",
+      "allCalls": "All phone calls"
     },
     "optIn": {
       "title": "Agreement to phone calls",
@@ -1321,6 +1324,15 @@
         "length": "Length"
       },
       "whatItSaid": "What the call says"
+    },
+    "agents": {
+      "title": "Phone agents",
+      "hint": "One Vyora agent per language. Switching one off stops every call in that language.",
+      "reviewed": "Wording reviewed",
+      "notReviewed": "Test calls only: wording not reviewed",
+      "staging": "Staging",
+      "saveError": "Couldn't change the agent: {{message}}",
+      "none": "No phone agents yet. An operator adds one per language."
     }
   }
 }

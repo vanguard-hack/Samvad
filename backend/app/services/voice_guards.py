@@ -40,10 +40,13 @@ def first_problem(g: GuardInput, s: Settings) -> str | None:
     """Why this call must not be placed, or None if it may be."""
     if not s.voice_enabled:
         return "Phone calls are switched off (VOICE_ENABLED)"
+    if not s.vyora_api_key:
+        # Fail closed: without a key the whole feature is off, dry runs included.
+        return "Phone calls are off: VYORA_API_KEY is not set"
 
     if g.purpose == "test":
         if not s.voice_test_allowlist:
-            return "Test calls need VOICE_TEST_ALLOWLIST"
+            return "Test calls need VYORA_TEST_NUMBERS"
     else:
         p = g.preferences
         if not p or not p.get("opted_in"):
@@ -59,6 +62,9 @@ def first_problem(g: GuardInput, s: Settings) -> str | None:
         return "Vyora has no voice for this language; staff must call"
     if not g.agent or not g.agent.get("active"):
         return f"No active Vyora agent for language '{g.language}'"
+    if g.agent.get("language") != g.language or g.agent.get("vyora_locale") != VYORA_LOCALES[g.language]:
+        # Never a stand-in voice: the agent must be the one for exactly this language.
+        return f"The Vyora agent on file is not a '{g.language}' agent"
     if g.purpose != "test" and not g.agent.get("wording_reviewed"):
         return f"Samvad's call wording for '{g.language}' has not been reviewed by a native speaker yet"
 
@@ -78,7 +84,7 @@ def first_problem(g: GuardInput, s: Settings) -> str | None:
         return f"Daily credit cap reached ({s.voice_daily_credit_cap} credits)"
 
     if s.voice_test_allowlist and g.phone not in s.voice_test_allowlist:
-        return "The number is not on the test allowlist (VOICE_TEST_ALLOWLIST)"
+        return "The number is not on the test allowlist (VYORA_TEST_NUMBERS)"
     return None
 
 

@@ -26,6 +26,7 @@ export interface CallPreferences {
   optedInAt: string | null
   optInMethod: OptInMethod | null
   optInTextVersion: string | null
+  optInText: string | null
   purposes: CallPurpose[]
   callPhone: string | null
   callLanguage: string | null
@@ -38,7 +39,9 @@ export interface CallPreferencesView {
   preferences: CallPreferences | null
   patientPhone: string | null
   patientLanguage: string
-  /** Languages with an active, reviewed agent: only these can really be called today. */
+  /** Languages with an enabled agent. No agent → no calls in that language (never a stand-in voice). */
+  agentLanguages: string[]
+  /** Of those, the ones whose wording is reviewed: only these can really reach patients today. */
   callableLanguages: string[]
   optInTextVersion: string
 }
@@ -47,6 +50,8 @@ export interface OptInInput {
   optedIn: true
   optInMethod: OptInMethod
   optInTextVersion: string
+  /** The exact wording shown and read to the patient. */
+  optInText: string
   purposes: CallPurpose[]
   callPhone: string
   callLanguage: string
@@ -78,6 +83,19 @@ export interface VoiceCall {
   createdAt: string
   /** What the agent was told to read (dry runs too). */
   message: string | null
+  /** Vyora's link to the recording (kept by Vyora up to 60 days; never copied into Samvad). */
+  recordingUrl: string | null
+}
+
+export interface VoiceAgent {
+  id: string
+  language: string
+  vyoraLocale: string
+  vyoraAgentId: string
+  role: "production" | "staging"
+  scriptVersion: string
+  wordingReviewed: boolean
+  active: boolean
 }
 
 export interface VoiceStatus {
@@ -88,7 +106,7 @@ export interface VoiceStatus {
   dailyCreditCap: number
   window: string
   configured: Record<string, boolean>
-  agents: { language: string; vyoraLocale: string; role: string; scriptVersion: string; wordingReviewed: boolean; active: boolean }[]
+  agents: VoiceAgent[]
   todayLiveCalls: number
   todayCreditsEstimate: number
   todayDryRuns: number
@@ -126,4 +144,14 @@ export async function listCalls(
 
 export async function getVoiceStatus(signal?: AbortSignal): Promise<VoiceStatus> {
   return (await api("/voice/status", { signal })).json()
+}
+
+export async function listAgents(signal?: AbortSignal): Promise<VoiceAgent[]> {
+  return (await api("/voice/agents", { signal })).json()
+}
+
+/** Turn a language's agent on or off (clinic staff). */
+export async function switchAgent(id: string, active: boolean): Promise<VoiceAgent> {
+  const res = await api(`/voice/agents/${id}`, { method: "PATCH", headers: json, body: JSON.stringify({ active }) })
+  return res.json()
 }

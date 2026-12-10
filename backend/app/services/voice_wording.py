@@ -7,7 +7,7 @@ never decides what to tell a patient. Numbers are written as words (Indic TTS mi
 
 Fixed wording must be reviewed by a native speaker before a language is used for patient calls
 (voice_agents.wording_reviewed). The test-call sentences below are drafts: test calls go only to
-numbers on VOICE_TEST_ALLOWLIST.
+numbers on VYORA_TEST_NUMBERS.
 """
 
 # Samvad language code -> Vyora locale, for every language Vyora has voices for (list_voices,
