@@ -10,8 +10,8 @@ import type { Turn } from "../use-interpreter"
 import { SignAvatar } from "./engine"
 import { HAS_SIGNS, planSentence, type Planned } from "./signs"
 
-/** Michelle, from the three.js examples (an Adobe Mixamo character): served from public/, loaded on demand. */
-const AVATAR_URL = "/avatars/michelle.glb"
+/** The signer: an Avaturn avatar supplied for Samvad (served from public/, loaded on demand). */
+const AVATAR_URL = "/avatars/signer.glb"
 
 /**
  * For a deaf patient: a 3D person who signs the doctor's latest sentence in Indian Sign Language,
@@ -124,24 +124,20 @@ export function SignAvatarPanel({ turns, className }: { turns: Turn[]; className
 
       <div className="flex flex-col gap-1.5 px-4 pt-1 pb-3">
         <p className="min-h-5 text-sm leading-relaxed" aria-live="polite">
-          {plan.length > 0 ? (
-            plan.map((w, i) => (
-              <span key={i}>
-                <span
-                  className={cn(
-                    "rounded px-0.5 transition-colors",
-                    i === at && "bg-primary text-primary-foreground",
-                    // Struck through when other words can be signed but this one can't (the note below says so).
-                    !w.signs && HAS_SIGNS && "text-muted-foreground line-through decoration-muted-foreground/50",
-                  )}
-                >
-                  {w.word}
-                </span>{" "}
-              </span>
-            ))
-          ) : (
-            <span className="text-muted-foreground">{t("interpreter.avatar.waiting")}</span>
-          )}
+          {plan.map((w, i) => (
+            <span key={i}>
+              <span
+                className={cn(
+                  "rounded px-0.5 transition-colors",
+                  i === at && "bg-primary text-primary-foreground",
+                  // Struck through when other words can be signed but this one can't (the note below says so).
+                  !w.signs && HAS_SIGNS && "text-muted-foreground line-through decoration-muted-foreground/50",
+                )}
+              >
+                {w.word}
+              </span>{" "}
+            </span>
+          ))}
         </p>
         {/* Never a made-up sign: what can't be signed is said plainly. */}
         {!HAS_SIGNS ? (

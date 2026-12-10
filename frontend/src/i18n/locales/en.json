@@ -334,7 +334,6 @@
       "again": "Sign again",
       "loading": "Loading the avatar…",
       "loadError": "Couldn’t load the avatar.",
-      "waiting": "The avatar signs what you say.",
       "noSigns": "No signs are added yet, so the avatar can’t sign. It will once Sign-Kit’s signs are added.",
       "cantSign": "Can’t sign: {{words}}"
     }
