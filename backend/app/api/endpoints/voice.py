@@ -48,13 +48,16 @@ from app.schemas.voice import (
     CallTestIn,
     OfferConfirmIn,
     OfferConfirmOut,
+    PatientQuestion,
+    ReadbackCallIn,
+    ReadbackPlanOut,
     VoiceAgentIn,
     VoiceAgentInfo,
     VoiceAgentSwitch,
     VoiceCall,
     VoiceStatus,
 )
-from app.services import booking_calls, voice_call_service, voice_guards
+from app.services import booking_calls, prescription_readback, voice_call_service, voice_guards
 from app.services.voice_call_service import CallRequest
 from app.services.voice_wording import OPT_IN_TEXT_VERSION, VYORA_LOCALES, args_for_test_call
 
@@ -508,3 +511,88 @@ async def close_booking_offer(
 ) -> None:
     """Staff dealt with the request by hand."""
     await booking_calls.close_offer(call_id, user_id=session[0], staff=repo)
+
+
+# ---------------------------------------------------------------------------
+# Prescription read-back calls (feature D): started by staff only
+# ---------------------------------------------------------------------------
+
+
+async def _readback_plan(body: ReadbackCallIn, repo: StaffVoiceRepository, store: VoiceServiceStore) -> prescription_readback.ReadbackPlan:
+    patient_id = str(body.patient_id) if body.patient_id else None
+    if body.source_call_id:
+        # Only resolves who the call was to; plan_readback then reads the patient with the staff token (RLS).
+        source = await store.call_by_id(str(body.source_call_id))
+        if source is None or not source.get("patient_id"):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Call not found")
+        if patient_id and patient_id != source["patient_id"]:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "That call was to a different patient")
+        patient_id = source["patient_id"]
+    return await prescription_readback.plan_readback(patient_id=patient_id or "", staff=repo, store=store)
+
+
+@router.post("/readback-calls/preview", response_model=ReadbackPlanOut)
+async def preview_readback_call(
+    body: ReadbackCallIn,
+    repo: StaffVoiceRepository = Depends(staff_repository),
+    store_factory: Callable[[], VoiceServiceStore] = Depends(service_store_factory),
+) -> ReadbackPlanOut:
+    """Exactly what a read-back call would say, or why it can't be placed. Nothing is dialled."""
+    plan = await _readback_plan(body, repo, store_factory())
+    args = plan.custom_args
+    return ReadbackPlanOut(
+        patient_id=plan.patient_id, patient_name=plan.patient_name, language=plan.language,
+        prescription_id=plan.prescription_id, prescription_version=plan.prescription_version, doctor_name=plan.doctor_name,
+        approved_on=plan.approved_on, medicine_count=plan.medicine_count, message=args.get("message"),
+        identity_question=args.get("identity_question"), question=args.get("question"), problem=plan.problem,
+    )
+
+
+@router.post("/readback-calls", response_model=VoiceCall)
+async def start_readback_call(
+    body: ReadbackCallIn,
+    session: tuple[str, str] = Depends(current_session),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+    store_factory: Callable[[], VoiceServiceStore] = Depends(service_store_factory),
+    client_factory: Callable[[], VyoraClient] = Depends(vyora_client_factory),
+) -> VoiceCall:
+    """Place a read-back call (through every guard; dry run by default). The prescription is read
+    again here, never taken from the browser."""
+    if body.request_id is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "requestId is required to place a call")
+    store = store_factory()
+    plan = await _readback_plan(body, repo, store)
+    if plan.problem:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, plan.problem)
+    request = prescription_readback.call_request(plan, request_id=body.request_id, requested_by=session[0])
+    row, _ = await voice_call_service.dispatch(request, store, client_factory=client_factory)
+    return _call_view(row)
+
+
+@router.get("/patients/{patient_id}/questions", response_model=list[PatientQuestion])
+async def patient_questions(
+    patient_id: str = PatientId, repo: StaffVoiceRepository = Depends(staff_repository)
+) -> list[PatientQuestion]:
+    """Questions the patient asked on calls, for the doctor: verbatim, newest first."""
+    rows = await repo.questions(patient_id)
+    return [
+        PatientQuestion.model_validate({
+            **r, "call_purpose": (r.get("voice_calls") or {}).get("purpose"),
+            "asked_at": (r.get("voice_calls") or {}).get("completed_at") or r.get("created_at"),
+        })
+        for r in rows
+    ]
+
+
+@router.post("/questions/{question_id}/answered", status_code=status.HTTP_204_NO_CONTENT)
+async def answer_question(
+    question_id: str = Path(pattern=r"^[0-9a-fA-F-]{36}$"),
+    session: tuple[str, str] = Depends(current_session),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+) -> None:
+    """The doctor or clinic got back to the patient about it."""
+    done = await repo.answer_question(
+        question_id, {"status": "answered", "answered_by": session[0], "answered_at": dt.datetime.now(dt.UTC).isoformat()}
+    )
+    if done is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "That question was already marked answered")

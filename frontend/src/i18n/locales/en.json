@@ -1325,7 +1325,8 @@
         "length": "Length"
       },
       "whatItSaid": "What the call says",
-      "allCalls": "All calls"
+      "allCalls": "All calls",
+      "offScript": "The agent may have said something not in its message (check the recording)"
     },
     "agents": {
       "title": "Phone agents",
@@ -1392,6 +1393,33 @@
       "cancelOld": "Cancel {{id}}",
       "book": "Book",
       "booked": "Booked {{id}} with {{doctor}}",
+      "error": "Couldn't save: {{message}}"
+    },
+    "readback": {
+      "button": "Call with prescription",
+      "title": "Read the prescription to {{name}}",
+      "hint": "The call reads the patient's current approved prescription to their registered number: each medicine's name, dose, how often and how long, in words. Nothing else. It asks their age first.",
+      "which": "Approved prescription v{{version}} from {{doctor}}, {{date}}: {{count}} medicines",
+      "whatItSays": "What the call says",
+      "questionsGo": "Any question (food, side effects, feeling unwell) gets \"I'll pass your question to the doctor\" and appears on this patient's page.",
+      "call": "Place call",
+      "dryRun": "Dry run: nothing was dialled. See Phone calls for what it would have said.",
+      "placed": "Call placed. Any questions will appear on the patient's page.",
+      "blocked": "Not called: {{reason}}",
+      "error": "Couldn't place the call: {{message}}"
+    },
+    "questions": {
+      "title": "Questions from calls",
+      "hint_one": "{{count}} open. The call didn't answer them: the doctor or clinic gets back to the patient.",
+      "hint_other": "{{count}} open. The call didn't answer them: the doctor or clinic gets back to the patient.",
+      "english": "In English (assistant, unverified)",
+      "excerpt": "What was said around it",
+      "who": {
+        "agent": "Call",
+        "patient": "Patient"
+      },
+      "answered": "Mark answered",
+      "answeredOn": "Answered {{when}}",
       "error": "Couldn't save: {{message}}"
     }
   }

@@ -124,6 +124,9 @@ class VoiceCall(CamelModel):
     outcome_evidence: str | None = None
     outcome_note: str | None = None
     reviewed_at: dt.datetime | None = None
+    # Read-back calls: the prescription read; and an agent line that went beyond its message (quoted).
+    prescription_id: str | None = None
+    off_script_quote: str | None = None
 
     @field_validator("follow_up_time", mode="before")
     @classmethod
@@ -219,6 +222,56 @@ class BookingCallIn(CamelModel):
         if not (self.patient_id or self.appointment_id or self.follow_up_call_id):
             raise ValueError("give patientId, appointmentId or followUpCallId")
         return self
+
+
+class ReadbackCallIn(CamelModel):
+    """Who to call with their prescription: a patient, or the reminder call where they raised a question."""
+
+    patient_id: uuid.UUID | None = None
+    source_call_id: uuid.UUID | None = None
+    request_id: uuid.UUID | None = None  # starting a call: a fresh id per press, so a double click is one call
+
+    @model_validator(mode="after")
+    def _someone(self) -> "ReadbackCallIn":
+        if not (self.patient_id or self.source_call_id):
+            raise ValueError("give patientId or sourceCallId")
+        return self
+
+
+class ReadbackPlanOut(CamelModel):
+    patient_id: str
+    patient_name: str
+    language: str
+    prescription_id: str | None = None
+    prescription_version: int | None = None
+    doctor_name: str | None = None
+    approved_on: dt.date | None = None
+    medicine_count: int = 0
+    # Exactly what the call would say; the identity question (the expected answer is never shown here).
+    message: str | None = None
+    identity_question: str | None = None
+    question: str | None = None
+    problem: str | None = None
+
+
+class ExcerptLine(CamelModel):
+    who: str
+    text: str
+
+
+class PatientQuestion(CamelModel):
+    """A question the patient asked on a call: verbatim, with the transcript around it."""
+
+    id: str
+    call_id: str
+    call_purpose: str | None = None
+    asked_at: dt.datetime | None = None
+    question: str
+    english: str | None = None  # the assistant's rendering: unverified
+    language: str
+    excerpt: list[ExcerptLine] = []
+    status: Literal["open", "answered"]
+    answered_at: dt.datetime | None = None
 
 
 class BookingSlot(CamelModel):

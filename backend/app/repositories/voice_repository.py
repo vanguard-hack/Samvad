@@ -24,7 +24,7 @@ CALL_LOG_COLUMNS = (
     "id,patient_id,purpose,language,to_phone_last4,mode,status,blocked_reason,vyora_status,dialed_at,completed_at,"
     "duration_seconds,billed_credits_estimate,outcome,needs_review,error,created_at,requested_by,custom_args,recording_url,"
     "appointment_id,follow_up_date,follow_up_time,doctor_name,outcome_source,outcome_confidence,outcome_evidence,outcome_note,"
-    "reviewed_at,patients(full_name,patient_number)"
+    "reviewed_at,prescription_id,off_script_quote,patients(full_name,patient_number)"
 )
 AGENT_COLUMNS = "id,language,vyora_locale,vyora_agent_id,role,script_version,wording_reviewed,active"
 APPOINTMENT_COLUMNS = "id,appointment_id,patient_id,doctor_code,doctor_name,appointment_date,start_time,status"
@@ -257,6 +257,39 @@ class VoiceServiceStore:
         params = {"call_id": f"eq.{call_id}", "state": "eq.offered"}
         await self._request("PATCH", "voice_slot_offers", params=params, json=values, prefer="return=minimal")
 
+    # ---- prescription read-back (D) ----
+
+    async def latest_prescription(self, patient_id: str) -> dict[str, Any] | None:
+        """The patient's most recent prescription, ANY status (a draft or reopened one must stop a
+        read-back, not let an older approved one be read instead), with its medicines' coded fields."""
+        params = {
+            "appointments.patient_id": f"eq.{patient_id}",
+            "select": (
+                "id,version,status,approved_at,created_at,"
+                "appointments!inner(patient_id,doctor_name,appointment_date,start_time),"
+                # instructions only to say that there are some: their text is never read on the call
+                "prescription_medicines(position,name,dosage,frequency,duration_value,duration_unit,instructions)"
+            ),
+            "limit": "200",
+        }
+        rows = await self._request("GET", "prescriptions", params=params) or []
+        if not rows:
+            return None
+
+        def visit(r: dict[str, Any]) -> tuple[str, str, str]:
+            a = r.get("appointments") or {}
+            return (a.get("appointment_date") or "", a.get("start_time") or "", r.get("created_at") or "")
+
+        return max(rows, key=visit)
+
+    async def insert_questions(self, rows: list[dict[str, Any]]) -> None:
+        """Questions the patient asked on a call (verbatim); a repeat of the same call+question is ignored."""
+        if rows:
+            await self._request(
+                "POST", "patient_call_questions", params={"on_conflict": "call_id,question"}, json=rows,
+                prefer="resolution=ignore-duplicates,return=minimal",
+            )
+
     # ---- reading answers ----
 
     async def calls_to_read(self, completed_since: dt.datetime, limit: int = 10) -> list[dict[str, Any]]:
@@ -267,7 +300,7 @@ class VoiceServiceStore:
             "outcome_source": "is.null",
             "transcript": "not.is.null",
             "completed_at": f"gte.{completed_since.isoformat()}",
-            "purpose": "in.(follow_up,medicine_reminder,booking)",
+            "purpose": "in.(follow_up,medicine_reminder,booking,prescription_readback)",
             "select": "id,patient_id,purpose,language,custom_args,transcript",
             "order": "completed_at",
             "limit": str(limit),
@@ -389,8 +422,21 @@ class StaffVoiceRepository(SupabaseTable):
         return rows[0] if rows else None
 
     async def patient(self, patient_id: str) -> dict[str, Any] | None:
-        params = {"id": f"eq.{patient_id}", "select": "id,full_name,phone,language,patient_number"}
+        params = {"id": f"eq.{patient_id}", "select": "id,full_name,phone,language,patient_number,age"}
         rows = await self._on("GET", "patients", params=params)
+        return rows[0] if rows else None
+
+    async def questions(self, patient_id: str, *, limit: int = 50) -> list[dict[str, Any]]:
+        params = {
+            "patient_id": f"eq.{patient_id}", "order": "created_at.desc", "limit": str(limit),
+            "select": "id,call_id,question,english,excerpt,language,status,answered_at,created_at,voice_calls(purpose,completed_at)",
+        }
+        return await self._on("GET", "patient_call_questions", params=params) or []
+
+    async def answer_question(self, question_id: str, values: dict[str, Any]) -> dict[str, Any] | None:
+        """Mark a question answered (RLS: clinic staff, in their own name, while it is open)."""
+        params = {"id": f"eq.{question_id}", "status": "eq.open", "select": "id,status,answered_at"}
+        rows = await self._on("PATCH", "patient_call_questions", params=params, json=values)
         return rows[0] if rows else None
 
     async def preferences(self, patient_id: str) -> dict[str, Any] | None:

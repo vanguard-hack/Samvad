@@ -12,6 +12,7 @@ import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientReports } from "@/features/reports/patient-reports"
 import { CallPreferencesSection } from "@/features/voice/call-preferences-section"
+import { PatientQuestions } from "@/features/voice/patient-questions"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { SkeletonDetails } from "@/components/loading-skeletons"
@@ -182,6 +183,9 @@ export function PatientDetailPage() {
         {/* Automated phone calls: their own opt-in, separate from recording consent. Saved patients only. */}
         {!unsaved && <CallPreferencesSection patientId={patient.id} />}
       </div>
+
+      {/* Questions the patient asked on automated calls: for the doctor, verbatim. */}
+      {!unsaved && <PatientQuestions patientId={patient.id} />}
 
       {patient.intake_log.length > 0 && (
         <section className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[11rem_1fr]">

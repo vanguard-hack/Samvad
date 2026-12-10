@@ -39,6 +39,7 @@ RECONCILE_AFTER = dt.timedelta(minutes=20)
 EVENT_GRACE = dt.timedelta(seconds=30)  # the webhook's own background task gets the first go
 
 ClientFactory = Callable[[], VyoraClient]
+STAFF_STARTED = frozenset({"booking", "prescription_readback"})
 
 
 @dataclass(frozen=True)
@@ -57,11 +58,13 @@ class CallRequest:
     follow_up_date: str | None = None  # ISO date
     follow_up_time: str | None = None  # HH:MM, None when nothing is booked
     doctor_name: str | None = None
+    prescription_id: str | None = None  # read-back calls (D): the approved prescription read
 
     def visit(self) -> dict[str, Any]:
         values = {
             "appointment_id": self.appointment_id, "follow_up_date": self.follow_up_date,
             "follow_up_time": self.follow_up_time, "doctor_name": self.doctor_name,
+            "prescription_id": self.prescription_id,
         }
         return {k: v for k, v in values.items() if v is not None}
 
@@ -162,12 +165,13 @@ async def _guard_input(req: CallRequest, store: VoiceServiceStore, now: dt.datet
         else expected_credits(c["purpose"]) if c["status"] in OPEN_STATUSES else 0
         for c in live
     )
-    # A booking call is started by staff, usually because the patient just asked for another time on
-    # a follow-up call: it counts only against other booking calls that day, not the follow-up call.
+    # Booking and read-back calls are started by staff, usually because of something the patient just
+    # said on a scheduled call (another time; a question about their medicines): each counts only
+    # against calls of its own purpose that day, so one of each at most.
     patient_calls = sum(
         1 for c in today
         if req.patient_id and c.get("patient_id") == req.patient_id and c["status"] in COUNTS_AS_CALLED
-        and (req.purpose != "booking" or c.get("purpose") == "booking")
+        and (req.purpose not in STAFF_STARTED or c.get("purpose") == req.purpose)
     )
     guard = GuardInput(
         purpose=req.purpose,
@@ -398,6 +402,13 @@ async def read_answers(store: VoiceServiceStore, *, now: dt.datetime | None = No
         if await store.mark_answer(call["id"], values) is None:
             continue  # read by someone else meanwhile
         done += 1
+        if answer.questions and call.get("patient_id"):
+            # Each question the patient asked, verbatim with the lines around it, for the doctor.
+            await store.insert_questions([
+                {"call_id": call["id"], "patient_id": call["patient_id"], "language": call.get("language") or "en",
+                 "question": q["question"], "english": q.get("english"), "excerpt": q["excerpt"]}
+                for q in answer.questions
+            ])
         if offer is not None:
             # A clear choice becomes a proposed booking for staff to confirm; anything else, a call by hand.
             chosen = answer.chosen_option if answer.outcome == "chose_slot" else None

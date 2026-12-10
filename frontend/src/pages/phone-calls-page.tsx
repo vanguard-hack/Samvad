@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { patientCode } from "@/features/patients/patients-api"
 import { BookingRequests } from "@/features/voice/booking-requests"
+import { ReadbackCallButton } from "@/features/voice/readback-call-dialog"
 import { FollowUpList } from "@/features/voice/follow-up-list"
 import {
   getVoiceStatus,
@@ -175,6 +176,16 @@ export function PhoneCallsPage() {
                 </TableCell>
                 <TableCell className="max-w-sm text-xs break-words whitespace-normal">
                   {c.blockedReason ?? c.error ?? (c.outcome ? t(`voice.outcome.${c.outcome}`) : "—")}
+                  {c.offScriptQuote && (
+                    <span role="alert" className="mt-1 block rounded-sm border border-danger/40 px-2 py-1 text-danger">
+                      {t("voice.calls.offScript")}: <q lang={c.language}>{c.offScriptQuote}</q>
+                    </span>
+                  )}
+                  {c.purpose === "medicine_reminder" && c.outcome === "question_for_doctor" && c.patientId && (
+                    <span className="mt-1 block">
+                      <ReadbackCallButton target={{ sourceCallId: c.id }} size="xs" />
+                    </span>
+                  )}
                   {c.message && (
                     <details className="mt-1 text-muted-foreground">
                       <summary className="cursor-pointer">{t("voice.calls.whatItSaid")}</summary>

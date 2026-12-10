@@ -98,6 +98,10 @@ export interface VoiceCall {
   /** Claude's one-line English summary of the answer: unverified. */
   outcomeNote: string | null
   reviewedAt: string | null
+  /** Read-back calls: the approved prescription read. */
+  prescriptionId: string | null
+  /** An agent line that went beyond the message it was given, quoted by the transcript check (unverified). */
+  offScriptQuote: string | null
 }
 
 export type ReviewOutcome = "acknowledged" | "confirmed" | "not_taken" | "wants_reschedule" | "question_for_doctor" | "wrong_person" | "unclear"
@@ -268,4 +272,62 @@ export async function closeBookingOffer(callId: string): Promise<void> {
 export function slotLabel(slot: BookingSlot, language: string) {
   const day = new Date(`${slot.date}T00:00:00`).toLocaleDateString(language, { weekday: "short", day: "numeric", month: "short" })
   return `${day}, ${slot.start}`
+}
+
+// ---- Prescription read-back calls (feature D) ----
+
+/** Who to call with their prescription: a patient, or the reminder call where they raised a question. */
+export type ReadbackTarget = { patientId: string } | { sourceCallId: string }
+
+export interface ReadbackPlan {
+  patientId: string
+  patientName: string
+  language: string
+  prescriptionId: string | null
+  prescriptionVersion: number | null
+  doctorName: string | null
+  approvedOn: string | null
+  medicineCount: number
+  /** Exactly what the call would say. The expected answer to the identity question is never sent here. */
+  message: string | null
+  identityQuestion: string | null
+  question: string | null
+  /** Why the call can't be placed (staff call by hand). */
+  problem: string | null
+}
+
+export interface PatientQuestion {
+  id: string
+  callId: string
+  callPurpose: CallPurpose | "test" | null
+  askedAt: string | null
+  /** The patient's words, verbatim. */
+  question: string
+  /** The assistant's English rendering: unverified. */
+  english: string | null
+  language: string
+  excerpt: { who: "agent" | "patient"; text: string }[]
+  status: "open" | "answered"
+  answeredAt: string | null
+}
+
+/** What a read-back call would say, or why it can't be placed. Nothing is dialled. */
+export async function previewReadbackCall(target: ReadbackTarget, signal?: AbortSignal): Promise<ReadbackPlan> {
+  const res = await api("/voice/readback-calls/preview", { method: "POST", headers: json, body: JSON.stringify(target), signal })
+  return res.json()
+}
+
+/** Place the read-back call (dry run by default); the server reads the prescription again. */
+export async function startReadbackCall(target: ReadbackTarget & { requestId: string }): Promise<VoiceCall> {
+  const res = await api("/voice/readback-calls", { method: "POST", headers: json, body: JSON.stringify(target) })
+  return res.json()
+}
+
+/** Questions the patient asked on calls, for the doctor (verbatim, newest first). */
+export async function listPatientQuestions(patientId: string, signal?: AbortSignal): Promise<PatientQuestion[]> {
+  return (await api(`/voice/patients/${patientId}/questions`, { signal })).json()
+}
+
+export async function markQuestionAnswered(id: string): Promise<void> {
+  await api(`/voice/questions/${id}/answered`, { method: "POST" })
 }

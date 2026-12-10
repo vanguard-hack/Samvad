@@ -429,6 +429,36 @@ Still to set in the Vyora dashboard by hand: post-call analysis custom fields `o
 outcome values in 4.4) and `opt_out` (yes/no). Without them every answered call is "unclear" and needs
 review, and a "stop calling" is only caught by staff reading the transcript.
 
+### Phase D as built (14 Dec 2026, dry run only): prescription read-back calls
+
+Decided with the user: English only for now (numbers in words are English-only; hi/kn/ta patients are
+called by hand); identity check by age (the recorded age, one year either side). Patients cannot call in.
+
+- Started by staff only: "Call with prescription" on the patient page, on a question from a medicine
+  reminder call (patient page, Questions from calls) and on a reminder call answered with a question
+  (Phone calls). `POST /api/voice/readback-calls/preview` shows exactly what will be read;
+  `POST /api/voice/readback-calls` (with a `requestId`) reads the prescription again and dispatches through
+  every guard. Needs the patient's `prescription_readback` opt-in. One read-back call per patient a day;
+  it may follow that day's reminder call.
+- What it carries (custom_args, to the registered call number; no Vyora knowledge base): ONLY the patient's
+  current approved prescription, and of it only each medicine's name, dose, how often and how long, in words
+  (`services/spoken_prescription.py`, `services/prescription_readback.py`). Never the doctor's notes,
+  instructions, route or follow-up text; a medicine with instructions gets the fixed sentence "Your doctor also
+  wrote instructions for this medicine on your printed prescription."
+- Refused (staff call by hand): the latest prescription is a draft or reopened (an older approved one is never
+  read instead); any dose that isn't one number and one known unit ("1-0-1", "500 mg + 125 mg"); free-text
+  frequency; a ratio in a name ("500/125"); more than 8 medicines; no age on file; any language but English.
+  All or nothing: never a partial list.
+- On the call (the agent's existing script): name, then age, then the message word for word; anything else gets
+  "I'll pass your question to the doctor, and the clinic will get back to you."
+- After the call (all purposes, not just D): Claude reads the transcript; each question the patient raised is
+  kept VERBATIM in `patient_call_questions` only if found word for word in a patient line, with the lines
+  around it; the English is unverified. Claude also checks the agent's lines against the message: anything
+  about medicines or health not in it is stored quoted (`voice_calls.off_script_quote`) and flagged on Phone
+  calls. Either makes the call "Needs review".
+- Patient page: "Questions from calls" lists them for the doctor; "Mark answered" is stamped with who and when.
+- Migration `supabase/migrations/20261214090000_voice_readback.sql`.
+
 ### Phase C as built (13 Dec 2026, dry run only): booking calls
 
 Decided with the user: slots from `VOICE_BOOKING_HOURS` (default Mon-Sat 09:30-13:00, 16:00-19:00),
