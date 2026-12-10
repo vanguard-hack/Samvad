@@ -12,7 +12,7 @@
 -- See its runs:        select * from cron.job_run_details order by start_time desc limit 20;
 --                      select * from net._http_response order by created desc limit 20;
 
-create extension if not exists pg_cron;
+create extension if not exists pg_cron with schema pg_catalog;
 create extension if not exists pg_net with schema extensions;
 
 create or replace function public.voice_tick()

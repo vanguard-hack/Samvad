@@ -76,6 +76,8 @@ export interface VoiceCall {
   needsReview: boolean
   error: string | null
   createdAt: string
+  /** What the agent was told to read (dry runs too). */
+  message: string | null
 }
 
 export interface VoiceStatus {

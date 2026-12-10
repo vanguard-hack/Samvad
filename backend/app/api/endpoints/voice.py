@@ -177,8 +177,14 @@ async def list_calls(
 
 def _call_view(row: dict[str, Any]) -> VoiceCall:
     patient = row.get("patients") or {}
+    message = (row.get("custom_args") or {}).get("message")
     return VoiceCall.model_validate(
-        {**row, "patient_name": patient.get("full_name"), "patient_number": patient.get("patient_number")}
+        {
+            **row,
+            "patient_name": patient.get("full_name"),
+            "patient_number": patient.get("patient_number"),
+            "message": message if message and message != "-" else None,
+        }
     )
 
 

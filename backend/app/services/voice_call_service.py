@@ -291,15 +291,24 @@ async def process_event(event: dict[str, Any], store: VoiceServiceStore, *, now:
 # Scheduler tick
 # ---------------------------------------------------------------------------
 
-# Each planner returns the calls due now. Phase A adds medicine reminders, Phase B follow-ups.
+# Each planner returns the calls due now: A medicine reminders (B follow-ups to come).
 Planner = Callable[[VoiceServiceStore, dt.datetime], Awaitable[list[CallRequest]]]
-PLANNERS: list[Planner] = []
+
+
+def default_planners() -> list[Planner]:
+    from app.services.medicine_reminders import plan_medicine_reminders  # imports CallRequest from here
+
+    return [plan_medicine_reminders]
 
 _tick_lock = asyncio.Lock()
 
 
 async def tick(
-    store: VoiceServiceStore, *, client_factory: ClientFactory = shared_client, now: dt.datetime | None = None
+    store: VoiceServiceStore,
+    *,
+    client_factory: ClientFactory = shared_client,
+    now: dt.datetime | None = None,
+    planners: list[Planner] | None = None,
 ) -> dict[str, Any]:
     """One scheduler run. Overlapping runs are skipped; every step is idempotent."""
     if _tick_lock.locked():
@@ -318,8 +327,14 @@ async def tick(
 
         summary["reconciled"] = await _reconcile(store, client_factory, now)
 
-        for planner in PLANNERS:
-            for req in await planner(store, now):
+        for planner in default_planners() if planners is None else planners:
+            try:
+                due = await planner(store, now)
+            except Exception:  # noqa: BLE001 - a failing planner must not stop the others
+                log.exception("Planner %s failed; retried next tick", getattr(planner, "__name__", planner))
+                summary["errors"] += 1
+                continue
+            for req in due:
                 try:
                     await dispatch(req, store, client_factory=client_factory, now=now)
                     summary["dispatched"] += 1

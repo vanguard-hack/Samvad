@@ -103,6 +103,8 @@ class VoiceCall(CamelModel):
     needs_review: bool = False
     error: str | None = None
     created_at: dt.datetime
+    # What the agent was told to read (dry runs included), so staff can check the wording.
+    message: str | None = None
 
 
 class VoiceAgentInfo(CamelModel):

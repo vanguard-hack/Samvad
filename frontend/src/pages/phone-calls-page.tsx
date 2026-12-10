@@ -151,8 +151,16 @@ export function PhoneCallsPage() {
                     )}
                   </div>
                 </TableCell>
-                <TableCell className="max-w-xs text-xs break-words whitespace-normal">
+                <TableCell className="max-w-sm text-xs break-words whitespace-normal">
                   {c.blockedReason ?? c.error ?? (c.outcome ? t(`voice.outcome.${c.outcome}`) : "—")}
+                  {c.message && (
+                    <details className="mt-1 text-muted-foreground">
+                      <summary className="cursor-pointer">{t("voice.calls.whatItSaid")}</summary>
+                      <p lang={c.language} className="mt-1">
+                        {c.message}
+                      </p>
+                    </details>
+                  )}
                 </TableCell>
                 <TableCell className="text-end text-xs whitespace-nowrap tabular-nums">
                   {c.durationSeconds != null ? `${Math.floor(c.durationSeconds / 60)}:${String(c.durationSeconds % 60).padStart(2, "0")}` : "—"}

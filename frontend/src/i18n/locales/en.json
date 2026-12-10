@@ -1319,7 +1319,8 @@
         "status": "Status",
         "result": "Result or reason",
         "length": "Length"
-      }
+      },
+      "whatItSaid": "What the call says"
     }
   }
 }

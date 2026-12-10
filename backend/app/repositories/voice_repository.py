@@ -3,7 +3,8 @@
 Two ways in:
 * VoiceServiceStore uses the Supabase SECRET key (service_role, bypasses RLS). Only the scheduler
   tick, the call dispatcher and the Vyora webhook use it, because they have no signed-in user.
-  It touches only the voice tables (and reads the patient a call is for).
+  It writes only the voice tables; it reads opted-in patients' names and their APPROVED
+  prescriptions (coded medicine fields only) for medicine reminders.
 * StaffVoiceRepository acts as the signed-in clinic staff member (their token, RLS applies): the
   call log, the agents list and the phone-call opt-in.
 """
@@ -19,7 +20,7 @@ from app.repositories.supabase_rest import SupabaseTable, _db_error, _http
 
 CALL_LOG_COLUMNS = (
     "id,patient_id,purpose,language,to_phone_last4,mode,status,blocked_reason,vyora_status,dialed_at,completed_at,"
-    "duration_seconds,billed_credits_estimate,outcome,needs_review,error,created_at,requested_by,"
+    "duration_seconds,billed_credits_estimate,outcome,needs_review,error,created_at,requested_by,custom_args,"
     "patients(full_name,patient_number)"
 )
 PREFERENCE_COLUMNS = (
@@ -93,7 +94,7 @@ class VoiceServiceStore:
         """Every call created since `since` (for the daily caps and the one-call-a-day rule)."""
         params = {
             "created_at": f"gte.{since.isoformat()}",
-            "select": "id,patient_id,purpose,mode,status,billed_credits_estimate",
+            "select": "id,idempotency_key,patient_id,purpose,mode,status,billed_credits_estimate,completed_at",
             "limit": "2000",
         }
         return await self._request("GET", "voice_calls", params=params) or []
@@ -129,6 +130,34 @@ class VoiceServiceStore:
             json={"opted_in": False, "opt_out_source": source},
             prefer="return=minimal",
         )
+
+    # ---- medicine reminders (Phase A) ----
+
+    async def reminder_patients(self) -> list[dict[str, Any]]:
+        """Patients opted in to medicine-reminder calls, with their name."""
+        params = {
+            "opted_in": "is.true",
+            "purposes": "cs.{medicine_reminder}",
+            "select": "patient_id,call_phone,call_language,preferred_time,patients(full_name)",
+            "limit": "1000",
+        }
+        return await self._request("GET", "patient_call_preferences", params=params) or []
+
+    async def approved_prescriptions(self, patient_ids: list[str]) -> list[dict[str, Any]]:
+        """APPROVED prescriptions of these patients with their medicines (coded fields only), newest first."""
+        if not patient_ids:
+            return []
+        params = {
+            "status": "eq.approved",
+            "appointments.patient_id": f"in.({','.join(patient_ids)})",
+            "select": (
+                "id,version,approved_at,follow_up_date,appointments!inner(patient_id),"
+                "prescription_medicines(position,name,dosage,frequency,duration_value,duration_unit,route)"
+            ),
+            "order": "approved_at.desc",
+            "limit": "2000",
+        }
+        return await self._request("GET", "prescriptions", params=params) or []
 
     # ---- webhook inbox ----
 

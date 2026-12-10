@@ -1,7 +1,8 @@
 # Samvad phone voice agent (Vyora.ai): plan
 
-Status: **approved 10 Dec 2026 with the recommended defaults (D1–D15). Phase 1 (foundation) is built
-locally**: tested, not deployed, migrations not applied, no Vyora agents changed, no calls placed.
+Status: **approved 10 Dec 2026 with the recommended defaults (D1–D15).** Phase 1 (foundation) is built
+and committed, its migrations are applied, the English staging agent exists. Phase A (medicine
+reminders) is built and tested in dry run. Not deployed; no calls placed.
 Discovery date: 10 Dec 2026. Vyora facts below come from the `vyora` MCP connector (read-only tools)
 and the public API docs; anything marked *unconfirmed* is a question for Vyora support (section 9).
 
@@ -416,9 +417,36 @@ Each phase ends with a pause and summary (what works, what's mocked, risks) befo
 | Tests (fake Supabase + fake Vyora; assert nothing dials when it mustn't) | `backend/tests/test_voice.py` |
 | Opt-in section on the patient page; Phone calls page (sidebar) | `frontend/src/features/voice/`, `frontend/src/pages/phone-calls-page.tsx` |
 
-Not yet: the planners for A–D (`PLANNERS` in `voice_call_service.py` is empty, so the tick only
-processes webhooks and reconciles), staff review of calls, translations of the opt-in text (English
-only; other UI languages fall back to it), the thin-script agents (D4).
+Not yet: staff review of calls, translations of the opt-in text (English only; other UI languages
+fall back to it), the production thin-script agents (D4).
+
+Done 10 Dec 2026 after Phase 1: both migrations applied to the live project (the cron job
+`samvad-voice-tick` is scheduled and idles until its Vault secrets exist); staging agent
+"Samvad staging (English)" created in Vyora (id `6d5996ad-e003-4576-af82-5863da5ae084`, voice Kashish 2,
+the eight thin-script variables, "automated call" intro, no persona name) and registered in
+`voice_agents` as `en`/staging, active, wording not reviewed (test calls only).
+Still to set in the Vyora dashboard by hand: post-call analysis custom fields `outcome` (one of the
+outcome values in 4.4) and `opt_out` (yes/no). Without them every answered call is "unclear" and needs
+review, and a "stop calling" is only caught by staff reading the transcript.
+
+### Phase A as built (10 Dec 2026, dry run only)
+
+`backend/app/services/medicine_reminders.py`, registered as the tick's planner; tests in
+`backend/tests/test_medicine_reminders.py`. Choices (the safer reading of D5 where the plan left room):
+- Read only from the patient's **latest** approved prescription; earlier ones are never read.
+- Day 0 = approval day (IST); calls from day 1, at the patient's preferred time (10:00 if none), to the
+  end of each medicine's course, the follow-up date for `untilReview`, and at most
+  `VOICE_REMINDER_MAX_DAYS` (14) days, which is the only limit for `longTerm`.
+- `once`, `asNeeded`, `other` frequencies and `singleDose` never; `alternateDays` / `weekly` on their days.
+- Name and dosage as written, frequency and route from `prescription_wording.py`; free text never read.
+- More than 6 medicines due → blocked ("the clinic should call instead"), never a partial list.
+- Languages en/hi/kn/ta only (others blocked with a reason). hi/kn/ta sentence templates are drafts
+  and reach patients only once that language's production agent is `wording_reviewed`.
+- Key `A:<prescription>:v<version>:<date>`; one retry 30 min after no answer (D10); nothing is planned
+  outside calling hours, so a late tick doesn't use up the day.
+- The call log shows each call's message ("What the call says"), dry runs included.
+- `reminder_schedules` is not used by A: reminders are derived from the approved prescription at each
+  tick, so reopening a prescription stops them at once without a stored schedule.
 
 Before the first live test call, in order (each needs the owner):
 1. Apply both migrations (enables `pg_cron` and `pg_net`).

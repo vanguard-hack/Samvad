@@ -92,6 +92,7 @@ class Settings:
     voice_window_end: str = "20:30"
     voice_tick_secret: str = ""
     voice_inprocess_tick: bool = False  # local development only; production uses pg_cron
+    voice_reminder_max_days: int = 14  # medicine reminders stop this many days after approval (D5)
     clinic_name: str = ""
 
     @property
@@ -157,6 +158,7 @@ def get_settings() -> Settings:
         voice_window_end=env("VOICE_WINDOW_END", "20:30").strip(),
         voice_tick_secret=env("VOICE_TICK_SECRET", "").strip(),
         voice_inprocess_tick=env("VOICE_INPROCESS_TICK", "false").strip().lower() == "true",
+        voice_reminder_max_days=_int(env("VOICE_REMINDER_MAX_DAYS", ""), 14),
         clinic_name=env("CLINIC_NAME", "").strip(),
     )
 

@@ -455,7 +455,7 @@ def test_tick_finishes_stored_events_and_reconciles_silent_calls():
     store.calls[second["id"]]["dialed_at"] = (NOON_IST - dt.timedelta(hours=1)).isoformat()
     store.calls[first["id"]]["dialed_at"] = (NOON_IST - dt.timedelta(hours=1)).isoformat()
 
-    summary = run(svc.tick(store, client_factory=lambda: client, now=NOON_IST))
+    summary = run(svc.tick(store, client_factory=lambda: client, now=NOON_IST, planners=[]))
     assert summary == {"events": 1, "reconciled": 1, "dispatched": 0, "errors": 0}
     assert store.calls[first["id"]]["status"] == "completed" and store.calls[second["id"]]["status"] == "completed"
 
@@ -520,6 +520,7 @@ def test_test_call_is_operator_only_and_dry_run_by_default(wired):
     body = r.json()
     assert body["blockedReason"] is None
     assert body["status"] == "dry_run" and body["purpose"] == "test" and body["toPhoneLast4"] == "3210"
+    assert body["message"].startswith("இது Asha Clinic")  # the call log shows what was (or would be) said
     assert fake.placed == [] and list(store.calls.values())[0]["vyora_agent_id"] == "agent-ta-staging"
     assert client.post("/api/voice/test-call", json={"phone": "123", "language": "ta"}).status_code == 422
     assert client.post("/api/voice/test-call", json={"phone": "9876543210", "language": "ml"}).status_code == 422
