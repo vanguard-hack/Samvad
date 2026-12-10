@@ -85,7 +85,22 @@ export interface VoiceCall {
   message: string | null
   /** Vyora's link to the recording (kept by Vyora up to 60 days; never copied into Samvad). */
   recordingUrl: string | null
+  /** Follow-up calls: the visit (no time when nothing was booked) and its doctor. */
+  appointmentId: string | null
+  followUpDate: string | null
+  followUpTime: string | null
+  doctorName: string | null
+  /** vyora | claude (read from the transcript: unverified until reviewedAt) | staff. */
+  outcomeSource: "vyora" | "claude" | "staff" | null
+  outcomeConfidence: number | null
+  /** The patient's own words the outcome was read from, verbatim. */
+  outcomeEvidence: string | null
+  /** Claude's one-line English summary of the answer: unverified. */
+  outcomeNote: string | null
+  reviewedAt: string | null
 }
+
+export type ReviewOutcome = "acknowledged" | "confirmed" | "not_taken" | "wants_reschedule" | "question_for_doctor" | "wrong_person" | "unclear"
 
 export interface VoiceAgent {
   id: string
@@ -153,5 +168,16 @@ export async function listAgents(signal?: AbortSignal): Promise<VoiceAgent[]> {
 /** Turn a language's agent on or off (clinic staff). */
 export async function switchAgent(id: string, active: boolean): Promise<VoiceAgent> {
   const res = await api(`/voice/agents/${id}`, { method: "PATCH", headers: json, body: JSON.stringify({ active }) })
+  return res.json()
+}
+
+/** Follow-up calls, one per visit (its latest call). */
+export async function listFollowUps(signal?: AbortSignal): Promise<VoiceCall[]> {
+  return (await api("/voice/follow-ups?limit=100", { signal })).json()
+}
+
+/** Staff checked a call's outcome; pass `outcome` only to correct it. */
+export async function reviewCall(id: string, outcome?: ReviewOutcome): Promise<VoiceCall> {
+  const res = await api(`/voice/calls/${id}/review`, { method: "POST", headers: json, body: JSON.stringify(outcome ? { outcome } : {}) })
   return res.json()
 }

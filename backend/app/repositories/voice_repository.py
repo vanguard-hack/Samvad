@@ -3,8 +3,10 @@
 Two ways in:
 * VoiceServiceStore uses the Supabase SECRET key (service_role, bypasses RLS). Only the scheduler
   tick, the call dispatcher and the Vyora webhook use it, because they have no signed-in user.
-  It writes only the voice tables; it reads opted-in patients' names and their APPROVED
-  prescriptions (coded medicine fields only) for medicine reminders.
+  It writes only the voice tables; it reads opted-in patients' names, their APPROVED
+  prescriptions (coded medicine fields for medicine reminders; the follow-up date, the doctor's
+  follow-up instructions and their approved translation for follow-up calls) and their upcoming
+  appointments (date, time, doctor, status).
 * StaffVoiceRepository acts as the signed-in clinic staff member (their token, RLS applies): the
   call log, the agents list and the phone-call opt-in.
 """
@@ -21,7 +23,8 @@ from app.repositories.supabase_rest import SupabaseTable, _db_error, _http
 CALL_LOG_COLUMNS = (
     "id,patient_id,purpose,language,to_phone_last4,mode,status,blocked_reason,vyora_status,dialed_at,completed_at,"
     "duration_seconds,billed_credits_estimate,outcome,needs_review,error,created_at,requested_by,custom_args,recording_url,"
-    "patients(full_name,patient_number)"
+    "appointment_id,follow_up_date,follow_up_time,doctor_name,outcome_source,outcome_confidence,outcome_evidence,outcome_note,"
+    "reviewed_at,patients(full_name,patient_number)"
 )
 AGENT_COLUMNS = "id,language,vyora_locale,vyora_agent_id,role,script_version,wording_reviewed,active"
 PREFERENCE_COLUMNS = (
@@ -160,6 +163,77 @@ class VoiceServiceStore:
         }
         return await self._request("GET", "prescriptions", params=params) or []
 
+    # ---- follow-up calls (B) ----
+
+    async def follow_up_patients(self) -> list[dict[str, Any]]:
+        """Patients opted in to follow-up calls, with their name."""
+        params = {
+            "opted_in": "is.true",
+            "purposes": "cs.{follow_up}",
+            "select": "patient_id,call_phone,call_language,preferred_time,patients(full_name)",
+            "limit": "1000",
+        }
+        return await self._request("GET", "patient_call_preferences", params=params) or []
+
+    async def upcoming_appointments(self, patient_ids: list[str], since: dt.date) -> list[dict[str, Any]]:
+        """These patients' appointments from `since` on (any status; the planner decides)."""
+        if not patient_ids:
+            return []
+        params = {
+            "patient_id": f"in.({','.join(patient_ids)})",
+            "appointment_date": f"gte.{since.isoformat()}",
+            "select": "id,patient_id,appointment_date,start_time,doctor_name,status",
+            "order": "appointment_date,start_time",
+            "limit": "2000",
+        }
+        return await self._request("GET", "appointments", params=params) or []
+
+    async def follow_up_prescriptions(self, patient_ids: list[str]) -> list[dict[str, Any]]:
+        """APPROVED prescriptions of these patients: follow-up date and the doctor's follow-up instructions."""
+        if not patient_ids:
+            return []
+        params = {
+            "status": "eq.approved",
+            "appointments.patient_id": f"in.({','.join(patient_ids)})",
+            "select": (
+                "id,version,approved_at,follow_up_date,follow_up_instructions,"
+                "appointments!inner(id,patient_id,doctor_name),prescription_translations(language,follow_up_instructions)"
+            ),
+            "order": "approved_at.desc",
+            "limit": "2000",
+        }
+        return await self._request("GET", "prescriptions", params=params) or []
+
+    async def calls_by_keys(self, keys: list[str]) -> list[dict[str, Any]]:
+        if not keys:
+            return []
+        quoted = ",".join(f'"{k}"' for k in keys)
+        params = {"idempotency_key": f"in.({quoted})", "select": "id,idempotency_key,status,completed_at"}
+        return await self._request("GET", "voice_calls", params=params) or []
+
+    # ---- reading answers ----
+
+    async def calls_to_read(self, completed_since: dt.datetime, limit: int = 10) -> list[dict[str, Any]]:
+        """Answered calls with a transcript whose outcome nobody has read yet."""
+        params = {
+            "status": "eq.completed",
+            "outcome": "is.null",
+            "outcome_source": "is.null",
+            "transcript": "not.is.null",
+            "completed_at": f"gte.{completed_since.isoformat()}",
+            "purpose": "in.(follow_up,medicine_reminder)",
+            "select": "id,patient_id,purpose,language,custom_args,transcript",
+            "order": "completed_at",
+            "limit": str(limit),
+        }
+        return await self._request("GET", "voice_calls", params=params) or []
+
+    async def mark_answer(self, call_id: str, values: dict[str, Any]) -> dict[str, Any] | None:
+        """Store a reading, only if nobody (staff included) has set the outcome meanwhile."""
+        params = {"id": f"eq.{call_id}", "outcome_source": "is.null", "outcome": "is.null", "select": "id"}
+        rows = await self._request("PATCH", "voice_calls", params=params, json=values)
+        return rows[0] if rows else None
+
     # ---- webhook inbox ----
 
     async def inbox_add(self, vyora_call_id: str | None, event: str, payload: dict[str, Any]) -> dict[str, Any] | None:
@@ -219,6 +293,15 @@ class StaffVoiceRepository(SupabaseTable):
         if patient_id:
             params["patient_id"] = f"eq.{patient_id}"
         return await self._on("GET", "voice_calls", params=params) or []
+
+    async def follow_ups(self, *, limit: int) -> list[dict[str, Any]]:
+        params = {"purpose": "eq.follow_up", "select": CALL_LOG_COLUMNS, "order": "created_at.desc", "limit": str(limit)}
+        return await self._on("GET", "voice_calls", params=params) or []
+
+    async def review_call(self, call_id: str, values: dict[str, Any]) -> dict[str, Any] | None:
+        """Staff check (or correct) a call's outcome; RLS requires reviewed_by to be the caller."""
+        rows = await self._on("PATCH", "voice_calls", params={"id": f"eq.{call_id}", "select": CALL_LOG_COLUMNS}, json=values)
+        return rows[0] if rows else None
 
     async def calls_since(self, since: dt.datetime) -> list[dict[str, Any]]:
         params = {"created_at": f"gte.{since.isoformat()}", "select": "mode,status,billed_credits_estimate", "limit": "2000"}

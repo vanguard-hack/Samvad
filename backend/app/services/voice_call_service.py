@@ -33,7 +33,7 @@ log = logging.getLogger("samvad.voice")
 
 FINAL_STATUSES = frozenset({"completed", "no_answer", "voicemail", "failed"})
 OUTCOMES = frozenset({
-    "acknowledged", "not_taken", "wants_reschedule", "chose_slot", "question_for_doctor", "opt_out", "wrong_person", "unclear",
+    "acknowledged", "confirmed", "not_taken", "wants_reschedule", "chose_slot", "question_for_doctor", "opt_out", "wrong_person", "unclear",
 })
 RECONCILE_AFTER = dt.timedelta(minutes=20)
 EVENT_GRACE = dt.timedelta(seconds=30)  # the webhook's own background task gets the first go
@@ -52,6 +52,18 @@ class CallRequest:
     source_version: int | None = None
     requested_by: str | None = None  # staff user id; None = the scheduler
     source_problem: str | None = None  # set by the planner when its source is no longer valid
+    # Follow-up calls (B): the visit the call is about, kept on the call for the staff list.
+    appointment_id: str | None = None
+    follow_up_date: str | None = None  # ISO date
+    follow_up_time: str | None = None  # HH:MM, None when nothing is booked
+    doctor_name: str | None = None
+
+    def visit(self) -> dict[str, Any]:
+        values = {
+            "appointment_id": self.appointment_id, "follow_up_date": self.follow_up_date,
+            "follow_up_time": self.follow_up_time, "doctor_name": self.doctor_name,
+        }
+        return {k: v for k, v in values.items() if v is not None}
 
 
 # One dispatch at a time in this process, so two can't both squeeze under a cap.
@@ -82,6 +94,7 @@ async def dispatch(
             "requested_by": req.requested_by,
             "mode": "dry_run" if s.voice_dry_run else "live",
             "status": "planned",
+            **req.visit(),
         }
     )
     if row is None:
@@ -226,15 +239,14 @@ def billed_estimate(status: str, seconds: int | None) -> int:
 
 def read_outcome(status: str, analysis: Any) -> tuple[str | None, bool]:
     """(outcome, patient asked to stop calls) from Vyora's post-call analysis custom fields
-    (`outcome`, `opt_out`, configured on the agent). Unverified either way."""
+    (`outcome`, `opt_out`; Business plan only). Unverified either way. A completed call without them
+    gets None: Claude reads its transcript next (call_answers), or staff do."""
     custom = analysis.get("custom") if isinstance(analysis, dict) else None
     custom = custom if isinstance(custom, dict) else {}
     opt_out = str(custom.get("opt_out", "")).strip().lower() in ("true", "yes", "1") or custom.get("outcome") == "opt_out"
     outcome = custom.get("outcome") if custom.get("outcome") in OUTCOMES else None
     if opt_out:
         outcome = "opt_out"
-    if status == "completed" and outcome is None:
-        outcome = "unclear"
     return outcome, opt_out
 
 
@@ -248,6 +260,9 @@ async def apply_result(call: dict[str, Any], payload: dict[str, Any], store: Voi
     except (TypeError, ValueError):
         seconds = 0
     outcome, opt_out = read_outcome(status, payload.get("analysis"))
+    transcript = payload.get("transcript")
+    if status == "completed" and outcome is None and not transcript:
+        outcome = "unclear"  # nothing to read the answer from
     values: dict[str, Any] = {
         "status": status,
         "vyora_status": str(payload.get("status") or "")[:60] or None,
@@ -255,12 +270,13 @@ async def apply_result(call: dict[str, Any], payload: dict[str, Any], store: Voi
         "duration_seconds": max(0, seconds),
         "billed_credits_estimate": billed_estimate(status, seconds),
         # Verbatim (Critical Rule 6).
-        "transcript": payload.get("transcript"),
+        "transcript": transcript,
         # A link to Vyora's copy only (kept there up to 60 days); never downloaded into Samvad.
         "recording_url": str(payload["recording_url"])[:1000] if payload.get("recording_url") else None,
         "analysis": payload.get("analysis"),
         "outcome": outcome,
-        "needs_review": status == "completed" and outcome != "acknowledged",
+        "outcome_source": "vyora" if outcome and outcome != "unclear" else None,
+        "needs_review": status == "completed" and outcome not in ("acknowledged", "confirmed"),
     }
     updated = await store.update_call(call["id"], values, only_if_status=tuple(OPEN_STATUSES))
     if updated is None:
@@ -293,14 +309,17 @@ async def process_event(event: dict[str, Any], store: VoiceServiceStore, *, now:
 # Scheduler tick
 # ---------------------------------------------------------------------------
 
-# Each planner returns the calls due now: A medicine reminders (B follow-ups to come).
+# Each planner returns the calls due now. B (follow-ups) runs first: a day with a follow-up call has
+# no medicine-reminder call (medicine_reminders skips it).
 Planner = Callable[[VoiceServiceStore, dt.datetime], Awaitable[list[CallRequest]]]
 
 
 def default_planners() -> list[Planner]:
-    from app.services.medicine_reminders import plan_medicine_reminders  # imports CallRequest from here
+    # Imported here: both import CallRequest from this module.
+    from app.services.follow_up_reminders import plan_follow_up_reminders
+    from app.services.medicine_reminders import plan_medicine_reminders
 
-    return [plan_medicine_reminders]
+    return [plan_follow_up_reminders, plan_medicine_reminders]
 
 _tick_lock = asyncio.Lock()
 
@@ -317,7 +336,7 @@ async def tick(
         return {"skipped": "a tick is already running"}
     async with _tick_lock:
         now = now or dt.datetime.now(dt.UTC)
-        summary: dict[str, Any] = {"events": 0, "reconciled": 0, "dispatched": 0, "errors": 0}
+        summary: dict[str, Any] = {"events": 0, "reconciled": 0, "answers_read": 0, "dispatched": 0, "errors": 0}
 
         for event in await store.inbox_unprocessed(now - EVENT_GRACE):
             try:
@@ -328,6 +347,11 @@ async def tick(
                 summary["errors"] += 1
 
         summary["reconciled"] = await _reconcile(store, client_factory, now)
+        try:
+            summary["answers_read"] = await read_answers(store, now=now)
+        except Exception:  # noqa: BLE001 - reading answers must not stop calls
+            log.exception("Reading call answers failed; retried next tick")
+            summary["errors"] += 1
 
         for planner in default_planners() if planners is None else planners:
             try:
@@ -344,6 +368,31 @@ async def tick(
                     log.exception("Could not dispatch %s", req.idempotency_key)
                     summary["errors"] += 1
         return summary
+
+
+ANSWER_READ_WINDOW = dt.timedelta(hours=48)
+
+
+async def read_answers(store: VoiceServiceStore, *, now: dt.datetime | None = None, reader: Any = None) -> int:
+    """Answered calls whose outcome hasn't been read: Claude reads each transcript (unverified).
+    A patient who clearly asked not to be called again is opted out at once."""
+    from app.services import call_answers  # Bedrock is imported only when there is something to read
+
+    now = now or dt.datetime.now(dt.UTC)
+    reader = reader or call_answers.read_answer
+    done = 0
+    for call in await store.calls_to_read(now - ANSWER_READ_WINDOW):
+        answer = await reader(call)
+        if answer is None:
+            break  # the assistant is unavailable: try again next tick
+        values = call_answers.answer_values(answer)
+        if await store.mark_answer(call["id"], values) is None:
+            continue  # read by someone else meanwhile
+        done += 1
+        if answer.opt_out and call.get("patient_id"):
+            await store.opt_out(call["patient_id"], "patient_on_call")
+            log.info("Patient on call %s asked not to be called again (read from the transcript): opted out", call["id"])
+    return done
 
 
 async def run_inprocess_ticks(interval_s: int = 300) -> None:

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { patientCode } from "@/features/patients/patients-api"
+import { FollowUpList } from "@/features/voice/follow-up-list"
 import {
   getVoiceStatus,
   listCalls,
@@ -43,6 +44,7 @@ export function PhoneCallsPage() {
   const [calls, setCalls] = useState<VoiceCall[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [refreshKey, setRefreshKey] = useState(0)
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -77,6 +79,7 @@ export function PhoneCallsPage() {
         </div>
         <Button variant="outline" size="sm" disabled={loading} onClick={() => {
             setLoading(true)
+            setRefreshKey((k) => k + 1)
             void load()
           }}>
           <RefreshCw className={cn(loading && "animate-spin")} />
@@ -116,6 +119,9 @@ export function PhoneCallsPage() {
 
       {status && <AgentSwitches agents={status.agents} onChange={(a) => setStatus((s) => s && { ...s, agents: s.agents.map((x) => (x.id === a.id ? a : x)) })} />}
 
+      <FollowUpList refreshKey={refreshKey} />
+
+      <h2 className="text-sm font-semibold">{t("voice.calls.allCalls")}</h2>
       {!calls ? (
         !error && <SkeletonList rows={6} />
       ) : calls.length === 0 ? (

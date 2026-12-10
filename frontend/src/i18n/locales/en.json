@@ -1255,7 +1255,8 @@
       "question_for_doctor": "Has a question for the doctor",
       "opt_out": "Asked not to be called again",
       "wrong_person": "Wrong person answered",
-      "unclear": "Unclear: listen to the transcript"
+      "unclear": "Unclear: listen to the transcript",
+      "confirmed": "Will come"
     },
     "prefs": {
       "title": "Phone calls",
@@ -1323,7 +1324,8 @@
         "result": "Result or reason",
         "length": "Length"
       },
-      "whatItSaid": "What the call says"
+      "whatItSaid": "What the call says",
+      "allCalls": "All calls"
     },
     "agents": {
       "title": "Phone agents",
@@ -1333,6 +1335,28 @@
       "staging": "Staging",
       "saveError": "Couldn't change the agent: {{message}}",
       "none": "No phone agents yet. An operator adds one per language."
+    },
+    "followUps": {
+      "title": "Follow-up visits",
+      "hint": "One call the day before a booked follow-up, or 3 days before a follow-up date with nothing booked. Answers read from the transcript are unverified until someone checks them.",
+      "empty": "No follow-up calls yet.",
+      "col": {
+        "visit": "Visit",
+        "patient": "Patient",
+        "call": "Call",
+        "answer": "Answer"
+      },
+      "notBooked": "Date only: not booked",
+      "notRead": "Not read yet",
+      "readByAssistant": "Unverified: read by the assistant ({{percent}}% sure)",
+      "fromVyora": "From Vyora's call analysis",
+      "checked": "Checked by staff",
+      "patientSaid": "Patient said",
+      "markChecked": "Answer is right",
+      "correctTo": "Correct to:",
+      "book": "Call to book a new time",
+      "bookSoon": "Booking calls aren't built yet. Call the patient to find another time.",
+      "saveError": "Couldn't save: {{message}}"
     }
   }
 }

@@ -111,6 +111,35 @@ class VoiceCall(CamelModel):
     message: str | None = None
     # Vyora's link to the recording (kept by Vyora up to 60 days); never copied into Samvad.
     recording_url: str | None = None
+    # Follow-up calls: the visit the call was about (no time when nothing was booked).
+    appointment_id: str | None = None
+    follow_up_date: dt.date | None = None
+    follow_up_time: str | None = None
+    doctor_name: str | None = None
+    # Where the outcome came from: vyora, claude (read from the transcript: unverified until
+    # reviewed_at) or staff. evidence is the patient's own words, verbatim.
+    outcome_source: str | None = None
+    outcome_confidence: float | None = None
+    outcome_evidence: str | None = None
+    outcome_note: str | None = None
+    reviewed_at: dt.datetime | None = None
+
+    @field_validator("follow_up_time", mode="before")
+    @classmethod
+    def _hh_mm(cls, value: object) -> object:
+        return value[:5] if isinstance(value, str) else value
+
+
+# Outcomes staff can set when they check a call (stopping calls is done on the patient's page).
+ReviewOutcome = Literal[
+    "acknowledged", "confirmed", "not_taken", "wants_reschedule", "question_for_doctor", "wrong_person", "unclear"
+]
+
+
+class CallReviewIn(CamelModel):
+    """Staff checked the outcome; give `outcome` only to correct it."""
+
+    outcome: ReviewOutcome | None = None
 
 
 class VoiceAgentInfo(CamelModel):

@@ -212,7 +212,10 @@ async def plan_medicine_reminders(store: Any, now: dt.datetime, *, settings: Set
     if not patients:
         return []
 
-    calls_today = {c["idempotency_key"]: c for c in await store.calls_since(ist_day_start(now)) if c.get("idempotency_key")}
+    since = await store.calls_since(ist_day_start(now))
+    calls_today = {c["idempotency_key"]: c for c in since if c.get("idempotency_key")}
+    # Follow-up wins: the follow-up planner runs first in the same tick.
+    follow_up_today = {c.get("patient_id") for c in since if c.get("purpose") == "follow_up" and c.get("status") != "blocked"}
     latest: dict[str, dict[str, Any]] = {}
     for row in await store.approved_prescriptions([p["patient_id"] for p in patients]):
         patient_id = (row.get("appointments") or {}).get("patient_id")
@@ -240,7 +243,9 @@ async def plan_medicine_reminders(store: Any, now: dt.datetime, *, settings: Set
             continue
         language = p.get("call_language") or ""
         problem = None
-        if language not in REMINDER_LANGUAGES:
+        if p["patient_id"] in follow_up_today:
+            problem = "Skipped: this patient gets a follow-up call today"
+        elif language not in REMINDER_LANGUAGES:
             problem = "No medicine-reminder wording in this language yet"
         elif len(medicines) > MAX_MEDICINES_PER_CALL:
             problem = f"{len(medicines)} medicines are due today, too many for one call: the clinic should call instead"

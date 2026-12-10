@@ -116,6 +116,34 @@ class FakeStore:
         if patient_id in self.prefs:
             self.prefs[patient_id] = {**self.prefs[patient_id], "opted_in": False}
 
+    # Follow-up sources (B): none unless a test sets them.
+    follow_up_prefs: list = []
+    appointments: list = []
+    follow_up_rx: list = []
+
+    async def follow_up_patients(self):
+        return self.follow_up_prefs
+
+    async def upcoming_appointments(self, patient_ids, since):
+        return [a for a in self.appointments if a["patient_id"] in patient_ids and a["appointment_date"] >= since.isoformat()]
+
+    async def follow_up_prescriptions(self, patient_ids):
+        return [r for r in self.follow_up_rx if r["appointments"]["patient_id"] in patient_ids]
+
+    async def calls_by_keys(self, keys):
+        return [dict(c) for c in self.calls.values() if c["idempotency_key"] in keys]
+
+    async def calls_to_read(self, completed_since, limit=10):
+        return [dict(c) for c in self.calls.values() if c["status"] == "completed" and c.get("outcome") is None
+                and c.get("outcome_source") is None and c.get("transcript") and c["purpose"] in ("follow_up", "medicine_reminder")][:limit]
+
+    async def mark_answer(self, call_id, values):
+        call = self.calls.get(call_id)
+        if call is None or call.get("outcome") is not None or call.get("outcome_source") is not None:
+            return None
+        call.update(values)
+        return {"id": call_id}
+
     async def inbox_add(self, vyora_call_id, event, payload):
         if vyora_call_id is not None and any(e["vyora_call_id"] == vyora_call_id and e["event"] == event for e in self.inbox):
             return None
@@ -411,8 +439,8 @@ def test_anything_but_an_acknowledgement_needs_review_and_opt_out_applies_at_onc
     assert store.opt_outs == [(PATIENT, "patient_on_call")] and store.prefs[PATIENT]["opted_in"] is False
 
 
-def test_completed_without_analysis_is_unclear():
-    assert svc.read_outcome("completed", None) == ("unclear", False)
+def test_completed_without_analysis_is_left_for_reading():
+    assert svc.read_outcome("completed", None) == (None, False)
     assert svc.read_outcome("no_answer", None) == (None, False)
 
 
@@ -457,7 +485,7 @@ def test_tick_finishes_stored_events_and_reconciles_silent_calls():
     store.calls[first["id"]]["dialed_at"] = (NOON_IST - dt.timedelta(hours=1)).isoformat()
 
     summary = run(svc.tick(store, client_factory=lambda: client, now=NOON_IST, planners=[]))
-    assert summary == {"events": 1, "reconciled": 1, "dispatched": 0, "errors": 0}
+    assert summary == {"events": 1, "reconciled": 1, "answers_read": 0, "dispatched": 0, "errors": 0}
     assert store.calls[first["id"]]["status"] == "completed" and store.calls[second["id"]]["status"] == "completed"
 
 

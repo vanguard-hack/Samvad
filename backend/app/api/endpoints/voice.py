@@ -35,6 +35,7 @@ from app.schemas.voice import (
     CallPreferences,
     CallPreferencesIn,
     CallPreferencesView,
+    CallReviewIn,
     CallTestIn,
     VoiceAgentIn,
     VoiceAgentInfo,
@@ -105,9 +106,11 @@ async def vyora_webhook(
 
 async def _process_quietly(row: dict[str, Any], store: VoiceServiceStore) -> None:
     try:
-        await voice_call_service.process_event(row, store)
+        if await voice_call_service.process_event(row, store) == "applied":
+            # Read the answer now rather than at the next tick (Claude on Bedrock; unverified).
+            await voice_call_service.read_answers(store)
     except Exception:  # noqa: BLE001 - the next tick retries it
-        log.exception("Webhook event %s not processed yet; the next tick retries it", row.get("id"))
+        log.exception("Webhook event %s not fully processed yet; the next tick retries it", row.get("id"))
 
 
 def _require_tick_secret(x_voice_tick_secret: str = Header(default="")) -> None:
@@ -178,6 +181,43 @@ async def list_calls(
 ) -> list[VoiceCall]:
     rows = await repo.calls(limit=limit, offset=offset, patient_id=patient_id)
     return [_call_view(r) for r in rows]
+
+
+@router.get("/follow-ups", response_model=list[VoiceCall])
+async def follow_ups(
+    limit: int = Query(default=100, ge=1, le=500),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+) -> list[VoiceCall]:
+    """Follow-up calls, one row per visit: its latest call (a retry replaces the first attempt)."""
+    seen: set[tuple[Any, ...]] = set()
+    latest = []
+    for row in await repo.follow_ups(limit=limit):  # newest first
+        visit = (row.get("patient_id"), row.get("appointment_id"), row.get("follow_up_date"), row.get("follow_up_time"))
+        if visit not in seen:
+            seen.add(visit)
+            latest.append(_call_view(row))
+    return latest
+
+
+@router.post("/calls/{call_id}/review", response_model=VoiceCall)
+async def review_call(
+    body: CallReviewIn,
+    call_id: str = Path(pattern=r"^[0-9a-fA-F-]{36}$"),
+    session: tuple[str, str] = Depends(current_session),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+) -> VoiceCall:
+    """Staff checked this call's outcome (optionally correcting it): it is no longer unverified."""
+    values: dict[str, Any] = {
+        "needs_review": False,
+        "reviewed_by": session[0],
+        "reviewed_at": dt.datetime.now(dt.UTC).isoformat(),
+    }
+    if body.outcome:
+        values |= {"outcome": body.outcome, "outcome_source": "staff"}
+    row = await repo.review_call(call_id, values)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Call not found")
+    return _call_view(row)
 
 
 def _call_view(row: dict[str, Any]) -> VoiceCall:

@@ -429,6 +429,37 @@ Still to set in the Vyora dashboard by hand: post-call analysis custom fields `o
 outcome values in 4.4) and `opt_out` (yes/no). Without them every answered call is "unclear" and needs
 review, and a "stop calling" is only caught by staff reading the transcript.
 
+### Phase B as built (12 Dec 2026, dry run only): follow-up visit reminders
+
+Decided with the user: call the day before a booked follow-up; with only a `follow_up_date` and
+nothing booked, call 3 days before; on a day with a follow-up call the medicine reminder is skipped
+(logged as blocked "Skipped"); a transcript reading that the patient asked not to be called stops calls at once.
+
+- Planner `services/follow_up_reminders.py` (runs before the medicine planner in each tick):
+  - booked: appointment `status = 'followUp'` tomorrow (IST), at the patient's preferred time or 10:00;
+    key `B:appt:<id>:<date>T<HH:MM>` (a moved appointment is a new call);
+  - not booked: the latest APPROVED prescription's `follow_up_date` 1-3 days ahead, the day after the visit
+    at the earliest, and no appointment (scheduled/followUp/active/needsReview) from today on; key
+    `B:rx:<id>:v<version>:<date>`; one retry 30 min after no answer for both.
+- What it says (`custom_args.message`, same thin-script agents, purpose `follow_up`): date and time in words,
+  the doctor's name as written, the doctor's follow-up instructions as written (in hi/kn/ta only from
+  the approved translation; over 300 characters or untranslated, "the instructions are on your
+  prescription"), then "Will you be able to come at that time / on that day?". hi/kn/ta say quarter
+  hours only; another minute blocks the call for staff. en final, hi/kn/ta DRAFTS (wording_reviewed gate).
+- Reading the answer (Builder plan has no post-call fields): `services/call_answers.py`, Claude on
+  Bedrock with a forced tool call, for follow-up and medicine-reminder calls, from the webhook's
+  background task and every tick (48 h window). Checks: the quoted patient words must be in the
+  patient's lines of the transcript, confidence < 0.4 is "unclear", < 0.7 needs review. Stored as
+  `outcome_source = 'claude'` with confidence, the verbatim quote and an English note: UNVERIFIED
+  until staff check it. Vyora's fields, if the plan ever has them, still win (`outcome_source = 'vyora'`).
+- Staff: "Follow-up visits" on the Phone calls page (`GET /api/voice/follow-ups`, one row per visit),
+  "Answer is right" or a one-click correction (`POST /api/voice/calls/{id}/review`, stamped with who
+  and when). "Wants a different time" shows "Call to book a new time", disabled until feature C exists.
+- Migration `supabase/migrations/20261212090000_voice_follow_up.sql`: the visit on each call, outcome
+  `confirmed`, the outcome's source/confidence/evidence/note, and a staff update grant for checking.
+- Not done: re-reading the Google Calendar before a call (the appointments mirror is used as synced),
+  digits inside the doctor's instructions are read by the TTS as written.
+
 ### Foundation additions (11 Dec 2026)
 
 Migration `supabase/migrations/20261211090000_voice_foundation_additions.sql` (**not applied yet**;
