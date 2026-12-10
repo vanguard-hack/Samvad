@@ -1,4 +1,4 @@
-import { CalendarClock, Check } from "lucide-react"
+import { Check } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
@@ -10,6 +10,7 @@ import { patientCode } from "@/features/patients/patients-api"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
+import { BookingCallButton } from "./booking-call-dialog"
 import { listFollowUps, reviewCall, type ReviewOutcome, type VoiceCall } from "./voice-api"
 
 // What staff can correct a follow-up answer to.
@@ -137,11 +138,7 @@ export function FollowUpList({ refreshKey }: { refreshKey: number }) {
                         )}
                         {c.outcome === "wants_reschedule" && (
                           <div className="flex flex-col items-start gap-0.5">
-                            <Button size="xs" disabled>
-                              <CalendarClock />
-                              {t("voice.followUps.book")}
-                            </Button>
-                            <span className="text-muted-foreground">{t("voice.followUps.bookSoon")}</span>
+                            <BookingCallButton target={{ followUpCallId: c.id }} size="xs" variant="default" label={t("voice.followUps.book")} />
                           </div>
                         )}
                       </div>

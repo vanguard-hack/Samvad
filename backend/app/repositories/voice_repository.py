@@ -27,6 +27,12 @@ CALL_LOG_COLUMNS = (
     "reviewed_at,patients(full_name,patient_number)"
 )
 AGENT_COLUMNS = "id,language,vyora_locale,vyora_agent_id,role,script_version,wording_reviewed,active"
+APPOINTMENT_COLUMNS = "id,appointment_id,patient_id,doctor_code,doctor_name,appointment_date,start_time,status"
+OFFER_COLUMNS = (
+    "call_id,slots,chosen_index,confirmed_index,state,doctor_code,doctor_name,replaces_appointment_id,follow_up_call_id,"
+    "booked_appointment_id,confirmed_at,created_at,"
+    f"voice_calls({CALL_LOG_COLUMNS})"
+)
 PREFERENCE_COLUMNS = (
     "patient_id,opted_in,opted_in_at,opted_in_by,opt_in_method,opt_in_text_version,opt_in_text,purposes,call_phone,call_language,"
     "preferred_time,opted_out_at,opt_out_source,updated_at"
@@ -211,6 +217,46 @@ class VoiceServiceStore:
         params = {"idempotency_key": f"in.({quoted})", "select": "id,idempotency_key,status,completed_at"}
         return await self._request("GET", "voice_calls", params=params) or []
 
+    # ---- booking calls (C) ----
+
+    async def call_by_id(self, call_id: str) -> dict[str, Any] | None:
+        params = {"id": f"eq.{call_id}", "select": "id,patient_id,purpose,appointment_id,follow_up_date,doctor_name"}
+        rows = await self._request("GET", "voice_calls", params=params)
+        return rows[0] if rows else None
+
+    async def appointment_by_code(self, code: str) -> dict[str, Any] | None:
+        params = {"appointment_id": f"eq.{code}", "select": APPOINTMENT_COLUMNS}
+        rows = await self._request("GET", "appointments", params=params)
+        return rows[0] if rows else None
+
+    async def appointment_by_id(self, appointment_id: str) -> dict[str, Any] | None:
+        rows = await self._request("GET", "appointments", params={"id": f"eq.{appointment_id}", "select": APPOINTMENT_COLUMNS})
+        return rows[0] if rows else None
+
+    async def last_doctor(self, patient_id: str) -> dict[str, Any] | None:
+        """The patient's most recent appointment that wasn't cancelled (for its doctor)."""
+        params = {
+            "patient_id": f"eq.{patient_id}",
+            "status": "neq.cancelled",
+            "select": APPOINTMENT_COLUMNS,
+            "order": "appointment_date.desc,start_time.desc",
+            "limit": "1",
+        }
+        rows = await self._request("GET", "appointments", params=params)
+        return rows[0] if rows else None
+
+    async def insert_offer(self, row: dict[str, Any]) -> None:
+        await self._request("POST", "voice_slot_offers", params={}, json=row, prefer="return=minimal")
+
+    async def offer_for(self, call_id: str) -> dict[str, Any] | None:
+        rows = await self._request("GET", "voice_slot_offers", params={"call_id": f"eq.{call_id}", "select": "call_id,slots,state"})
+        return rows[0] if rows else None
+
+    async def offer_answer(self, call_id: str, values: dict[str, Any]) -> None:
+        """The patient's choice, read from the transcript, while staff haven't dealt with the request yet."""
+        params = {"call_id": f"eq.{call_id}", "state": "eq.offered"}
+        await self._request("PATCH", "voice_slot_offers", params=params, json=values, prefer="return=minimal")
+
     # ---- reading answers ----
 
     async def calls_to_read(self, completed_since: dt.datetime, limit: int = 10) -> list[dict[str, Any]]:
@@ -221,7 +267,7 @@ class VoiceServiceStore:
             "outcome_source": "is.null",
             "transcript": "not.is.null",
             "completed_at": f"gte.{completed_since.isoformat()}",
-            "purpose": "in.(follow_up,medicine_reminder)",
+            "purpose": "in.(follow_up,medicine_reminder,booking)",
             "select": "id,patient_id,purpose,language,custom_args,transcript",
             "order": "completed_at",
             "limit": str(limit),
@@ -303,6 +349,21 @@ class StaffVoiceRepository(SupabaseTable):
         rows = await self._on("PATCH", "voice_calls", params={"id": f"eq.{call_id}", "select": CALL_LOG_COLUMNS}, json=values)
         return rows[0] if rows else None
 
+    async def offers(self, *, open_only: bool, limit: int = 100) -> list[dict[str, Any]]:
+        params = {"select": OFFER_COLUMNS, "order": "created_at.desc", "limit": str(limit)}
+        if open_only:
+            params["state"] = "in.(offered,proposed,manual)"
+        return await self._on("GET", "voice_slot_offers", params=params) or []
+
+    async def offer(self, call_id: str) -> dict[str, Any] | None:
+        rows = await self._on("GET", "voice_slot_offers", params={"call_id": f"eq.{call_id}", "select": OFFER_COLUMNS})
+        return rows[0] if rows else None
+
+    async def update_offer(self, call_id: str, values: dict[str, Any]) -> None:
+        """Confirm or close a booking request (RLS: clinic staff, in their own name, while still open)."""
+        params = {"call_id": f"eq.{call_id}", "state": "in.(offered,proposed,manual)"}
+        await self._on("PATCH", "voice_slot_offers", params=params, json=values, prefer="return=minimal")
+
     async def calls_since(self, since: dt.datetime) -> list[dict[str, Any]]:
         params = {"created_at": f"gte.{since.isoformat()}", "select": "mode,status,billed_credits_estimate", "limit": "2000"}
         return await self._on("GET", "voice_calls", params=params) or []
@@ -328,7 +389,8 @@ class StaffVoiceRepository(SupabaseTable):
         return rows[0] if rows else None
 
     async def patient(self, patient_id: str) -> dict[str, Any] | None:
-        rows = await self._on("GET", "patients", params={"id": f"eq.{patient_id}", "select": "id,full_name,phone,language"})
+        params = {"id": f"eq.{patient_id}", "select": "id,full_name,phone,language,patient_number"}
+        rows = await self._on("GET", "patients", params=params)
         return rows[0] if rows else None
 
     async def preferences(self, patient_id: str) -> dict[str, Any] | None:

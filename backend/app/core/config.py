@@ -93,6 +93,10 @@ class Settings:
     voice_tick_secret: str = ""
     voice_inprocess_tick: bool = False  # local development only; production uses pg_cron
     voice_reminder_max_days: int = 14  # medicine reminders stop this many days after approval (D5)
+    # Booking calls (C): the hours slots are offered from, the slot length, and how far ahead to look.
+    voice_booking_hours: str = "Mon-Sat 09:30-13:00,16:00-19:00"
+    voice_booking_slot_minutes: int = 30
+    voice_booking_days_ahead: int = 14
     clinic_name: str = ""
 
     @property
@@ -165,6 +169,9 @@ def get_settings() -> Settings:
         voice_tick_secret=env("VOICE_TICK_SECRET", "").strip(),
         voice_inprocess_tick=env("VOICE_INPROCESS_TICK", "false").strip().lower() == "true",
         voice_reminder_max_days=_int(env("VOICE_REMINDER_MAX_DAYS", ""), 14),
+        voice_booking_hours=env("VOICE_BOOKING_HOURS", "").strip() or "Mon-Sat 09:30-13:00,16:00-19:00",
+        voice_booking_slot_minutes=_int(env("VOICE_BOOKING_SLOT_MINUTES", ""), 30),
+        voice_booking_days_ahead=_int(env("VOICE_BOOKING_DAYS_AHEAD", ""), 14),
         clinic_name=env("CLINIC_NAME", "").strip(),
     )
 

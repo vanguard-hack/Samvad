@@ -135,7 +135,7 @@ class FakeStore:
 
     async def calls_to_read(self, completed_since, limit=10):
         return [dict(c) for c in self.calls.values() if c["status"] == "completed" and c.get("outcome") is None
-                and c.get("outcome_source") is None and c.get("transcript") and c["purpose"] in ("follow_up", "medicine_reminder")][:limit]
+                and c.get("outcome_source") is None and c.get("transcript") and c["purpose"] in ("follow_up", "medicine_reminder", "booking")][:limit]
 
     async def mark_answer(self, call_id, values):
         call = self.calls.get(call_id)

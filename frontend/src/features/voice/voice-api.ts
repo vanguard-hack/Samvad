@@ -181,3 +181,91 @@ export async function reviewCall(id: string, outcome?: ReviewOutcome): Promise<V
   const res = await api(`/voice/calls/${id}/review`, { method: "POST", headers: json, body: JSON.stringify(outcome ? { outcome } : {}) })
   return res.json()
 }
+
+// ---- booking calls (C) ----
+
+/** Who a booking call is for: a patient, an appointment to move (APT-####) or a follow-up call. */
+export interface BookingTarget {
+  patientId?: string
+  appointmentId?: string
+  followUpCallId?: string
+}
+
+export interface BookingSlot {
+  index: number
+  date: string
+  start: string
+  end: string
+}
+
+export interface BookingPlan {
+  patientId: string
+  patientName: string
+  language: string
+  doctorId: string | null
+  doctorName: string | null
+  slots: BookingSlot[]
+  /** Exactly what the call would say. */
+  message: string | null
+  question: string | null
+  /** Why the call can't be placed (staff call by hand). */
+  problem: string | null
+  replacesAppointment: string | null
+}
+
+export interface BookingOffer {
+  call: VoiceCall
+  slots: BookingSlot[]
+  /** The patient's pick as read from the transcript: unverified. */
+  chosenIndex: number | null
+  confirmedIndex: number | null
+  state: "offered" | "proposed" | "manual" | "confirmed" | "closed"
+  doctorId: string | null
+  doctorName: string | null
+  replacesAppointment: string | null
+  followUpCallId: string | null
+  createdAt: string
+}
+
+export interface OfferConfirmed {
+  appointmentId: string
+  date: string
+  start: string
+  doctorName: string
+  oldCancelled: boolean
+  notes: string[]
+}
+
+/** The slots a booking call would offer and what it would say. Nothing is dialled. */
+export async function previewBookingCall(target: BookingTarget & { doctorId?: string }, signal?: AbortSignal): Promise<BookingPlan> {
+  const res = await api("/voice/booking-calls/preview", { method: "POST", headers: json, body: JSON.stringify(target), signal })
+  return res.json()
+}
+
+/** Place the booking call (dry run by default); the server works the slots out again. */
+export async function startBookingCall(target: BookingTarget & { doctorId?: string; requestId: string }): Promise<{ call: VoiceCall; slots: BookingSlot[] }> {
+  const res = await api("/voice/booking-calls", { method: "POST", headers: json, body: JSON.stringify(target) })
+  return res.json()
+}
+
+/** Booking requests; open ones are the "Needs review" list. */
+export async function listBookingOffers(signal?: AbortSignal): Promise<BookingOffer[]> {
+  return (await api("/voice/booking-offers?open=true", { signal })).json()
+}
+
+/** Book the slot (re-checked against the calendar now) and settle the request. */
+export async function confirmBookingOffer(callId: string, body: { slotIndex?: number; cancelOld: boolean }): Promise<OfferConfirmed> {
+  const res = await api(`/voice/booking-offers/${callId}/confirm`, { method: "POST", headers: json, body: JSON.stringify(body), timeoutMs: 60_000 })
+  return res.json()
+}
+
+/** Staff dealt with the request by hand. */
+export async function closeBookingOffer(callId: string): Promise<void> {
+  await api(`/voice/booking-offers/${callId}/close`, { method: "POST" })
+}
+
+/** "Thu 17 Dec, 09:30" in the UI language. */
+export function slotLabel(slot: BookingSlot, language: string) {
+  const day = new Date(`${slot.date}T00:00:00`).toLocaleDateString(language, { weekday: "short", day: "numeric", month: "short" })
+  return `${day}, ${slot.start}`
+}

@@ -1355,8 +1355,44 @@
       "markChecked": "Answer is right",
       "correctTo": "Correct to:",
       "book": "Call to book a new time",
-      "bookSoon": "Booking calls aren't built yet. Call the patient to find another time.",
       "saveError": "Couldn't save: {{message}}"
+    },
+    "booking": {
+      "button": "Call to book",
+      "moveButton": "Call to book a new time",
+      "title": "Booking call to {{name}}",
+      "hint": "Samvad offers these free times from the calendar and asks the patient to pick one. Nothing is booked on the call: the answer comes back to Phone calls → Booking requests for you to confirm.",
+      "doctor": "Doctor",
+      "pickDoctor": "Choose a doctor",
+      "moving": "Moving {{id}}",
+      "slots": "Times the call offers",
+      "whatItSays": "What the call says ({{language}})",
+      "cancel": "Cancel",
+      "call": "Place call",
+      "dryRun": "Dry run: nothing was dialled. See Phone calls for what it would have said.",
+      "placed": "Call placed. The answer will appear under Booking requests.",
+      "blocked": "Not called: {{reason}}",
+      "error": "Couldn't place the call: {{message}}"
+    },
+    "bookingRequests": {
+      "title": "Booking requests",
+      "hint": "Times patients picked on booking calls, read from the transcript (unverified), and calls staff should make by hand. Confirming checks the calendar again and books the appointment.",
+      "empty": "No booking requests waiting.",
+      "offered": "Offered",
+      "moving": "Moving {{id}}",
+      "picked": "Patient picked {{slot}} (unverified: read by the assistant, {{percent}}% sure)",
+      "callByHand": "call the patient by hand",
+      "dryRun": "Dry run: nothing was dialled",
+      "waiting": "Waiting for the call to finish",
+      "confirm": "Confirm",
+      "doneByHand": "Done by hand",
+      "confirmTitle": "Book for {{name}}",
+      "confirmHint": "Samvad checks the slot is still free, then creates the appointment and calendar event. Then let the patient know it's confirmed.",
+      "patientsPick": "patient's pick",
+      "cancelOld": "Cancel {{id}}",
+      "book": "Book",
+      "booked": "Booked {{id}} with {{doctor}}",
+      "error": "Couldn't save: {{message}}"
     }
   }
 }

@@ -27,23 +27,34 @@ from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Path, Query, Request, status
 
-from app.api.dependencies import current_admin, current_session
+from app.api.dependencies import current_admin, current_email, current_session
+from app.api.endpoints.appointments import appointment_repository, doctor_repository, patient_repository
+from app.core.google_calendar import GoogleCalendar, google_calendar
+from app.repositories.appointment_repository import AppointmentRepository
+from app.repositories.clinic_repository import DoctorRepository, PatientRepository
 from app.core.config import get_settings
 from app.core.vyora import VyoraClient, shared_client
 from app.repositories.voice_repository import StaffVoiceRepository, VoiceServiceStore
 from app.schemas.voice import (
+    BookingCallIn,
+    BookingCallOut,
+    BookingOffer,
+    BookingPlanOut,
+    BookingSlot,
     CallPreferences,
     CallPreferencesIn,
     CallPreferencesView,
     CallReviewIn,
     CallTestIn,
+    OfferConfirmIn,
+    OfferConfirmOut,
     VoiceAgentIn,
     VoiceAgentInfo,
     VoiceAgentSwitch,
     VoiceCall,
     VoiceStatus,
 )
-from app.services import voice_call_service, voice_guards
+from app.services import booking_calls, voice_call_service, voice_guards
 from app.services.voice_call_service import CallRequest
 from app.services.voice_wording import OPT_IN_TEXT_VERSION, VYORA_LOCALES, args_for_test_call
 
@@ -372,3 +383,128 @@ async def vyora_numbers(
 ) -> list[dict]:
     keep = ("id", "phone_number", "display_name")
     return [{k: n.get(k) for k in keep} for n in await client_factory().list_numbers()]
+
+
+# ---- booking calls (C) ----
+
+
+async def _plan(body: BookingCallIn, repo: StaffVoiceRepository, store: VoiceServiceStore, doctors: DoctorRepository,
+                calendar: GoogleCalendar) -> booking_calls.BookingPlan:
+    return await booking_calls.plan_booking(
+        patient_id=str(body.patient_id) if body.patient_id else None,
+        appointment_code=body.appointment_id,
+        follow_up_call_id=str(body.follow_up_call_id) if body.follow_up_call_id else None,
+        doctor_code=body.doctor_id,
+        staff=repo, store=store, doctors=doctors, calendar=calendar,
+    )
+
+
+def _slots(plan: booking_calls.BookingPlan) -> list[BookingSlot]:
+    return [BookingSlot.model_validate(x) for x in booking_calls.slot_json(plan.slots, plan.doctor_code or "")]
+
+
+@router.post("/booking-calls/preview", response_model=BookingPlanOut)
+async def preview_booking_call(
+    body: BookingCallIn,
+    repo: StaffVoiceRepository = Depends(staff_repository),  # first, so sign-in is checked first
+    doctors: DoctorRepository = Depends(doctor_repository),
+    store_factory: Callable[[], VoiceServiceStore] = Depends(service_store_factory),
+    calendar: GoogleCalendar = Depends(google_calendar),
+) -> BookingPlanOut:
+    """The slots a booking call would offer and exactly what it would say. Nothing is dialled."""
+    plan = await _plan(body, repo, store_factory(), doctors, calendar)
+    args = plan.custom_args
+    return BookingPlanOut(
+        patient_id=plan.patient_id, patient_name=plan.patient_name, language=plan.language, doctor_id=plan.doctor_code,
+        doctor_name=plan.doctor_name, slots=_slots(plan), message=args.get("message"), question=args.get("question"),
+        problem=plan.problem, replaces_appointment=plan.replaces_appointment_code,
+    )
+
+
+@router.post("/booking-calls", response_model=BookingCallOut)
+async def start_booking_call(
+    body: BookingCallIn,
+    session: tuple[str, str] = Depends(current_session),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+    doctors: DoctorRepository = Depends(doctor_repository),
+    store_factory: Callable[[], VoiceServiceStore] = Depends(service_store_factory),
+    client_factory: Callable[[], VyoraClient] = Depends(vyora_client_factory),
+    calendar: GoogleCalendar = Depends(google_calendar),
+) -> BookingCallOut:
+    """Place a booking call (through every guard; dry run by default). The slots are worked out
+    again here from the calendar, never taken from the browser."""
+    if body.request_id is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "requestId is required to place a call")
+    store = store_factory()
+    plan = await _plan(body, repo, store, doctors, calendar)
+    if plan.problem:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, plan.problem)
+    request = booking_calls.call_request(plan, request_id=body.request_id, requested_by=session[0])
+    row, created = await voice_call_service.dispatch(request, store, client_factory=client_factory)
+    if created and row.get("status") not in ("blocked", "failed", None):
+        await store.insert_offer(booking_calls.offer_row(row["id"], plan))
+    return BookingCallOut(call=_call_view(row), slots=_slots(plan))
+
+
+@router.get("/booking-offers", response_model=list[BookingOffer])
+async def booking_offers(
+    open_only: bool = Query(default=True, alias="open"),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+    store_factory: Callable[[], VoiceServiceStore] = Depends(service_store_factory),
+) -> list[BookingOffer]:
+    """Booking requests: open ones are the "Needs review" list."""
+    rows = await repo.offers(open_only=open_only)
+    codes: dict[str, str] = {}
+    if any(r.get("replaces_appointment_id") for r in rows):
+        store = store_factory()
+        for appointment_id in {r["replaces_appointment_id"] for r in rows if r.get("replaces_appointment_id")}:
+            found = await store.appointment_by_id(appointment_id)
+            if found:
+                codes[appointment_id] = found["appointment_id"]
+    return [
+        BookingOffer(
+            call=_call_view(r.get("voice_calls") or {}),
+            slots=[BookingSlot.model_validate(x) for x in r.get("slots") or []],
+            chosen_index=r.get("chosen_index"), confirmed_index=r.get("confirmed_index"), state=r["state"],
+            doctor_id=r.get("doctor_code"), doctor_name=r.get("doctor_name"),
+            replaces_appointment=codes.get(r.get("replaces_appointment_id") or ""),
+            follow_up_call_id=r.get("follow_up_call_id"), created_at=r["created_at"],
+        )
+        for r in rows
+        if r.get("voice_calls")
+    ]
+
+
+@router.post("/booking-offers/{call_id}/confirm", response_model=OfferConfirmOut)
+async def confirm_booking_offer(
+    body: OfferConfirmIn,
+    call_id: str = Path(pattern=r"^[0-9a-fA-F-]{36}$"),
+    session: tuple[str, str] = Depends(current_session),
+    user_email: str = Depends(current_email),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+    appointments: AppointmentRepository = Depends(appointment_repository),
+    patients: PatientRepository = Depends(patient_repository),
+    doctors: DoctorRepository = Depends(doctor_repository),
+    store_factory: Callable[[], VoiceServiceStore] = Depends(service_store_factory),
+    calendar: GoogleCalendar = Depends(google_calendar),
+) -> OfferConfirmOut:
+    """Staff confirm: re-check the slot is free now, then create the appointment and its calendar event."""
+    result = await booking_calls.confirm_offer(
+        call_id, slot_index=body.slot_index, cancel_old=body.cancel_old, user_id=session[0], user_email=user_email,
+        staff=repo, store=store_factory(), calendar=calendar, appointments=appointments, patients=patients, doctors=doctors,
+    )
+    a = result["appointment"]
+    return OfferConfirmOut(
+        appointment_id=a.id, date=a.date, start=f"{a.start:%H:%M}", doctor_name=a.doctor.name,
+        old_cancelled=result["old_cancelled"], notes=result["notes"],
+    )
+
+
+@router.post("/booking-offers/{call_id}/close", status_code=status.HTTP_204_NO_CONTENT)
+async def close_booking_offer(
+    call_id: str = Path(pattern=r"^[0-9a-fA-F-]{36}$"),
+    session: tuple[str, str] = Depends(current_session),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+) -> None:
+    """Staff dealt with the request by hand."""
+    await booking_calls.close_offer(call_id, user_id=session[0], staff=repo)

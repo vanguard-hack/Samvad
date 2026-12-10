@@ -1,6 +1,7 @@
 """Phone-call schemas (camelCase JSON, like the other schemas). See docs/voice-agent/PLAN.md."""
 
 import datetime as dt
+import uuid
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -197,3 +198,78 @@ class CallTestIn(CamelModel):
     @classmethod
     def _phone(cls, value: str) -> str:
         return e164(value)
+
+
+# ---- booking calls (C) ----
+
+
+class BookingCallIn(CamelModel):
+    """Who to call: a patient, an appointment to move (APT-####) or a follow-up call whose answer was
+    "wants a different time". `doctor_id` overrides the patient's last doctor."""
+
+    patient_id: uuid.UUID | None = None
+    appointment_id: str | None = Field(default=None, pattern=r"^APT-\d{4,}$")
+    follow_up_call_id: uuid.UUID | None = None
+    doctor_id: str | None = Field(default=None, pattern=r"^DOC-\d{2,}$")
+    # Starting a call: a fresh id per press of "Call", so a double click places one call.
+    request_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _someone(self) -> "BookingCallIn":
+        if not (self.patient_id or self.appointment_id or self.follow_up_call_id):
+            raise ValueError("give patientId, appointmentId or followUpCallId")
+        return self
+
+
+class BookingSlot(CamelModel):
+    index: int
+    date: dt.date
+    start: str
+    end: str
+
+
+class BookingPlanOut(CamelModel):
+    patient_id: str
+    patient_name: str
+    language: str
+    doctor_id: str | None = None
+    doctor_name: str | None = None
+    slots: list[BookingSlot] = []
+    # Exactly what the call would say (the doctor's name and the times in words).
+    message: str | None = None
+    question: str | None = None
+    problem: str | None = None
+    replaces_appointment: str | None = None  # APT-####
+
+
+class BookingCallOut(CamelModel):
+    call: "VoiceCall"
+    slots: list[BookingSlot]
+
+
+class BookingOffer(CamelModel):
+    call: "VoiceCall"
+    slots: list[BookingSlot]
+    # The patient's pick as read from the transcript (unverified), and the one staff confirmed.
+    chosen_index: int | None = None
+    confirmed_index: int | None = None
+    state: Literal["offered", "proposed", "manual", "confirmed", "closed"]
+    doctor_id: str | None = None
+    doctor_name: str | None = None
+    replaces_appointment: str | None = None  # APT-####
+    follow_up_call_id: str | None = None
+    created_at: dt.datetime
+
+
+class OfferConfirmIn(CamelModel):
+    slot_index: int | None = Field(default=None, ge=1, le=3)
+    cancel_old: bool = True
+
+
+class OfferConfirmOut(CamelModel):
+    appointment_id: str  # APT-####
+    date: dt.date
+    start: str
+    doctor_name: str
+    old_cancelled: bool
+    notes: list[str] = []

@@ -26,6 +26,8 @@ log = logging.getLogger("samvad.voice")
 CHOICES: dict[str, tuple[str, ...]] = {
     "follow_up": ("confirmed", "wants_reschedule", "question_for_doctor", "wrong_person", "unclear"),
     "medicine_reminder": ("acknowledged", "not_taken", "question_for_doctor", "wrong_person", "unclear"),
+    # Booking calls: wants_reschedule means "none of these times".
+    "booking": ("chose_slot", "wants_reschedule", "question_for_doctor", "wrong_person", "unclear"),
 }
 MEANING = {
     "confirmed": "the patient said they will come to the visit",
@@ -35,6 +37,10 @@ MEANING = {
     "question_for_doctor": "the patient asked a question for the doctor or clinic, or reported a health problem",
     "wrong_person": "the person who answered is not the patient, or doesn't know them",
     "unclear": "anything else, including no clear answer to the question",
+}
+BOOKING_MEANING = {
+    "chose_slot": "the patient clearly picked one of the offered options (give its number in chosen_option)",
+    "wants_reschedule": "none of the offered times suit the patient",
 }
 LANGUAGE_NAMES = {"en": "English", "hi": "Hindi", "kn": "Kannada", "ta": "Tamil", "te": "Telugu", "ml": "Malayalam",
                   "bn": "Bengali", "mr": "Marathi", "gu": "Gujarati", "pa": "Punjabi", "or": "Odia"}
@@ -58,6 +64,7 @@ class Answer:
     evidence: str | None
     note: str | None
     opt_out: bool
+    chosen_option: int | None = None  # booking calls: the option the patient picked (1-based)
 
 
 def transcript_lines(transcript: Any) -> list[tuple[str, str]]:
@@ -101,8 +108,9 @@ def evidence_ok(evidence: str, lines: list[tuple[str, str]]) -> bool:
     return bool(needle) and any(needle in _norm(text) for who, text in lines if who == "patient")
 
 
-def checked_answer(purpose: str, data: dict[str, Any], lines: list[tuple[str, str]]) -> Answer:
-    """Claude's tool input -> an Answer that passed the checks in the module docstring."""
+def checked_answer(purpose: str, data: dict[str, Any], lines: list[tuple[str, str]], *, options: int = 0) -> Answer:
+    """Claude's tool input -> an Answer that passed the checks in the module docstring. `options` is
+    how many slots a booking call offered: a chosen option outside them is "unclear"."""
     choices = CHOICES.get(purpose, ("unclear",))
     outcome = data.get("outcome") if data.get("outcome") in choices else "unclear"
     try:
@@ -119,9 +127,17 @@ def checked_answer(purpose: str, data: dict[str, Any], lines: list[tuple[str, st
         outcome, confidence = "unclear", 0.0
     if confidence < UNCLEAR_BELOW:
         outcome = "unclear"
+    chosen = None
+    if outcome == "chose_slot":
+        try:
+            chosen = int(data.get("chosen_option"))
+        except (TypeError, ValueError):
+            chosen = None
+        if chosen is None or not 1 <= chosen <= options:
+            outcome, chosen = "unclear", None
     opt_out = bool(data.get("opt_out")) and quoted and confidence >= UNCLEAR_BELOW
     return Answer(outcome="opt_out" if opt_out else outcome, confidence=round(confidence, 2), evidence=evidence, note=note,
-                  opt_out=opt_out)
+                  opt_out=opt_out, chosen_option=chosen if not opt_out else None)
 
 
 def answer_values(a: Answer) -> dict[str, Any]:
@@ -135,16 +151,17 @@ def answer_values(a: Answer) -> dict[str, Any]:
     }
 
 
-def _tool(purpose: str) -> dict[str, Any]:
+def _tool(purpose: str, options: int = 0) -> dict[str, Any]:
     choices = CHOICES.get(purpose, ("unclear",))
-    return {
+    meaning = {**MEANING, **(BOOKING_MEANING if purpose == "booking" else {})}
+    tool = {
         "name": "record_answer",
         "description": "Record what the patient answered on the call.",
         "input_schema": {
             "type": "object",
             "properties": {
                 "outcome": {"type": "string", "enum": list(choices),
-                            "description": "; ".join(f"{c}: {MEANING[c]}" for c in choices)},
+                            "description": "; ".join(f"{c}: {meaning[c]}" for c in choices)},
                 "evidence": {"type": "string", "description": "The patient's exact words that show the outcome."},
                 "opt_out": {"type": "boolean", "description": "The patient clearly asked not to be called again."},
                 "confidence": {"type": "number", "minimum": 0, "maximum": 1},
@@ -154,9 +171,17 @@ def _tool(purpose: str) -> dict[str, Any]:
             "additionalProperties": False,
         },
     }
+    if purpose == "booking":
+        schema = tool["input_schema"]
+        schema["properties"]["chosen_option"] = {
+            "type": "integer", "minimum": 0, "maximum": options,
+            "description": f"The option number (1-{options}) the patient picked; 0 if they picked none.",
+        }
+        schema["required"].append("chosen_option")
+    return tool
 
 
-async def read_answer(call: dict[str, Any]) -> Answer | None:
+async def read_answer(call: dict[str, Any], *, options: int = 0) -> Answer | None:
     """Claude's reading of one call, checked. None when the assistant is unavailable (try later)."""
     from anthropic import APIConnectionError, APIStatusError
 
@@ -177,7 +202,7 @@ async def read_answer(call: dict[str, Any]) -> Answer | None:
             model=get_settings().bedrock_model,
             max_tokens=500,
             system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
-            tools=[_tool(str(call.get("purpose")))],
+            tools=[_tool(str(call.get("purpose")), options)],
             tool_choice={"type": "tool", "name": "record_answer"},
             messages=[{"role": "user", "content": content}],
         )
@@ -187,4 +212,4 @@ async def read_answer(call: dict[str, Any]) -> Answer | None:
     block = next((b for b in r.content if b.type == "tool_use"), None)
     if block is None:
         return Answer(outcome="unclear", confidence=0.0, evidence=None, note=None, opt_out=False)
-    return checked_answer(str(call.get("purpose")), dict(block.input), lines)
+    return checked_answer(str(call.get("purpose")), dict(block.input), lines, options=options)

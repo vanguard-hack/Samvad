@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { patientCode } from "@/features/patients/patients-api"
+import { BookingRequests } from "@/features/voice/booking-requests"
 import { FollowUpList } from "@/features/voice/follow-up-list"
 import {
   getVoiceStatus,
@@ -118,6 +119,8 @@ export function PhoneCallsPage() {
       )}
 
       {status && <AgentSwitches agents={status.agents} onChange={(a) => setStatus((s) => s && { ...s, agents: s.agents.map((x) => (x.id === a.id ? a : x)) })} />}
+
+      <BookingRequests refreshKey={refreshKey} />
 
       <FollowUpList refreshKey={refreshKey} />
 

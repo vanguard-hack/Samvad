@@ -162,8 +162,12 @@ async def _guard_input(req: CallRequest, store: VoiceServiceStore, now: dt.datet
         else expected_credits(c["purpose"]) if c["status"] in OPEN_STATUSES else 0
         for c in live
     )
+    # A booking call is started by staff, usually because the patient just asked for another time on
+    # a follow-up call: it counts only against other booking calls that day, not the follow-up call.
     patient_calls = sum(
-        1 for c in today if req.patient_id and c.get("patient_id") == req.patient_id and c["status"] in COUNTS_AS_CALLED
+        1 for c in today
+        if req.patient_id and c.get("patient_id") == req.patient_id and c["status"] in COUNTS_AS_CALLED
+        and (req.purpose != "booking" or c.get("purpose") == "booking")
     )
     guard = GuardInput(
         purpose=req.purpose,
@@ -382,13 +386,22 @@ async def read_answers(store: VoiceServiceStore, *, now: dt.datetime | None = No
     reader = reader or call_answers.read_answer
     done = 0
     for call in await store.calls_to_read(now - ANSWER_READ_WINDOW):
-        answer = await reader(call)
+        offer = None
+        if call["purpose"] == "booking":
+            offer = await store.offer_for(call["id"])
+            if offer is None:
+                continue  # its offered slots aren't stored yet: next tick
+        answer = await reader(call, options=len(offer["slots"])) if offer else await reader(call)
         if answer is None:
             break  # the assistant is unavailable: try again next tick
         values = call_answers.answer_values(answer)
         if await store.mark_answer(call["id"], values) is None:
             continue  # read by someone else meanwhile
         done += 1
+        if offer is not None:
+            # A clear choice becomes a proposed booking for staff to confirm; anything else, a call by hand.
+            chosen = answer.chosen_option if answer.outcome == "chose_slot" else None
+            await store.offer_answer(call["id"], {"chosen_index": chosen, "state": "proposed" if chosen else "manual"})
         if answer.opt_out and call.get("patient_id"):
             await store.opt_out(call["patient_id"], "patient_on_call")
             log.info("Patient on call %s asked not to be called again (read from the transcript): opted out", call["id"])

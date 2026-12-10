@@ -16,6 +16,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { maskPhone } from "@/features/patients/patients-api"
 import { getLanguage } from "@/i18n/languages"
 import { toast } from "@/lib/toast"
+import { BookingCallButton } from "./booking-call-dialog"
 import {
   CALL_LANGUAGES,
   CALL_PURPOSES,
@@ -118,6 +119,7 @@ export function CallPreferencesSection({ patientId }: { patientId: string }) {
               <PhoneCall />
               {optedIn ? t("voice.prefs.change") : t("voice.prefs.record")}
             </Button>
+            {optedIn && <BookingCallButton target={{ patientId }} />}
             {optedIn && (
               <Button size="sm" variant="outline" className="text-destructive" disabled={stopping} onClick={() => void stop()}>
                 {stopping ? <Spinner size={null} className="text-current" /> : <PhoneOff />}

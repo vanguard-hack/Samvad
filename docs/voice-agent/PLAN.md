@@ -429,6 +429,39 @@ Still to set in the Vyora dashboard by hand: post-call analysis custom fields `o
 outcome values in 4.4) and `opt_out` (yes/no). Without them every answered call is "unclear" and needs
 review, and a "stop calling" is only caught by staff reading the transcript.
 
+### Phase C as built (13 Dec 2026, dry run only): booking calls
+
+Decided with the user: slots from `VOICE_BOOKING_HOURS` (default Mon-Sat 09:30-13:00, 16:00-19:00),
+30-minute slots, with the patient's last doctor (staff can change it), 3 slots on 3 different days from
+tomorrow or the follow-up date within 14 days; moving an appointment: the Confirm dialog offers "Cancel
+APT-####", ticked; a booking call needs the patient's `booking` opt-in. Patients cannot call in.
+
+- Started by staff only: "Call to book" on the patient page (`patientId`), "Call to book a new time" on an
+  appointment (`appointmentId`, APT-####) and on a follow-up answered "wants a different time"
+  (`followUpCallId`). `POST /api/voice/booking-calls/preview` shows the slots and the exact words;
+  `POST /api/voice/booking-calls` (with a `requestId`, so a double click is one call) works the slots out
+  again on the server and dispatches through every guard. A booking call counts only against other booking
+  calls that day (it may follow that day's follow-up call; one booking call per patient a day).
+- Slots (`services/booking_calls.py`): clinic hours minus every non-cancelled appointment of that doctor
+  or that patient in the Google Calendar (`appointment_service.booked_between`, GOOGLE_CALENDAR_ID); the
+  first free slot of each of the first 3 days that have one; fewer than 2 means staff call by hand.
+- What it says: "{doctor} has these times free for you. Option one: ... Option two: ...", then "Which of
+  these times suits you ... Or say none of these." and "The clinic will confirm the time with you."
+  No prescription, medicine or medical content. en final; hi/kn/ta DRAFTS.
+- After the call (never during it): Claude reads the transcript (`call_answers`, booking choices,
+  `chosen_option` checked against the number of slots offered). A clear pick makes the request
+  `proposed` (unverified); none / unclear / no answer makes it `manual`.
+- Staff: Phone calls → "Booking requests" (`GET /api/voice/booking-offers`). Confirm
+  (`POST /api/voice/booking-offers/{call_id}/confirm`) books through `appointment_service.book_appointment`,
+  which re-checks the slot against the calendar at that moment (409 "no longer free"); a request that came
+  from a follow-up becomes a `followUp` appointment; the old appointment is cancelled if ticked. "Done by
+  hand" closes it. Both are stamped with who and when.
+- Migration `supabase/migrations/20261213090000_voice_booking.sql`: `voice_slot_offers.state`, doctor, the
+  appointment being moved, the follow-up call, the confirmed slot; staff update grant and policy.
+- Watch: Vyora adds its own "booking where enabled" rules to agents; Vyora's built-in booking must stay
+  off, since Samvad books only after staff confirm. The patient is not told automatically once staff
+  confirm: staff let them know (the follow-up reminder the day before also says the time).
+
 ### Phase B as built (12 Dec 2026, dry run only): follow-up visit reminders
 
 Decided with the user: call the day before a booked follow-up; with only a `follow_up_date` and
