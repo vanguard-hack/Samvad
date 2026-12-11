@@ -1,13 +1,14 @@
 import { ArrowLeft, Eye, EyeOff, History, PhoneCall, UserRound } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router"
+import { Link, useNavigate, useParams } from "react-router"
 
 import { LogoMark } from "@/components/brand/logo"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { clockLabel, eventWhen, PRIORITY_STYLE, STATUS_STYLE } from "@/features/patients/queue-meta"
+import { eventWhen, PRIORITY_STYLE, STATUS_STYLE } from "@/features/patients/queue-meta"
 import { getPatient, intakeAudioUrls, maskPhone, patientCode, type PatientRow } from "@/features/patients/patients-api"
+import { DeletePatientButton } from "@/features/patients/delete-patient-dialog"
 import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientReports } from "@/features/reports/patient-reports"
@@ -23,6 +24,7 @@ import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/underline-tabs"
 /** Everything recorded for one patient in the New patient form. */
 export function PatientDetailPage() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { patientId = "" } = useParams()
   const session = getSessionPatient(patientId)
   const [patient, setPatient] = useState<PatientRow | null>(session)
@@ -110,6 +112,13 @@ export function PatientDetailPage() {
         </Badge>
         {/* Samvad's Vyora phone agent calls the patient (booking or prescription read-back). Saved patients only. */}
         {!unsaved && patient.phone && <CallPatientButton patientId={patient.id} onPlaced={() => setCallsKey((k) => k + 1)} />}
+        {/* Deletes the patient and everything about them, after a confirmation. Any clinic staff member. */}
+        <DeletePatientButton
+          patientId={patient.id}
+          patientName={patient.full_name}
+          className={unsaved || !patient.phone ? "ms-auto" : undefined}
+          onDeleted={() => navigate("/")}
+        />
       </div>
       {unsaved && <p className="text-xs text-caution">{t("newPatient.unsavedNote")}</p>}
 
@@ -173,7 +182,11 @@ export function PatientDetailPage() {
         <Section title={t("patientDetail.record")}>
           <Row label={t("queue.col.reason")}>{patient.reason ?? none}</Row>
           <Row label={t("queue.clinic")}>{patient.clinic ?? none}</Row>
-          <Row label={t("queue.col.due")}>{patient.due_at ? clockLabel(patient.due_at, i18n.language) : none}</Row>
+          <Row label={t("queue.col.appointment")}>
+            {patient.appointment
+              ? new Date(patient.appointment.at).toLocaleString(i18n.language, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
+              : t("queue.noAppointment")}
+          </Row>
           <Row label={t("queue.col.lastEvent")}>
             {t(`queue.event.${patient.last_event}`)} · {eventWhen(patient.last_event_at, i18n.language)}
           </Row>

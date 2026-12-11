@@ -21,7 +21,7 @@ import {
 import { cn } from "@/lib/utils"
 import { DotSelect } from "@/features/reports/history-selects"
 import { patientCode, QUEUE_STATUSES, type PatientRow, type QueuePatch } from "./patients-api"
-import { clockLabel, PRIORITY_OPTIONS, shortDuration } from "./queue-meta"
+import { PRIORITY_OPTIONS } from "./queue-meta"
 
 // Dot colours for the in-place dropdowns: severity (risk triage) and queue status.
 const PRIORITY_DOT: Record<(typeof PRIORITY_OPTIONS)[number], string> = {
@@ -115,27 +115,20 @@ export function useQueueColumns({ onUpdate, onEdit }: Actions) {
         ),
       },
       {
-        id: "due_at",
-        header: t("queue.col.due"),
-        // Blank due dates stay at the bottom in both directions.
-        value: (p) => (p.due_at ? new Date(p.due_at) : null),
+        id: "appointment",
+        header: t("queue.col.appointment"),
+        // The next appointment (else the latest); patients without one stay at the bottom.
+        value: (p) => (p.appointment ? new Date(p.appointment.at) : null),
         sortable: true,
         cell: (p) => {
-          const due = p.due_at
-          if (!due) return <span className="text-xs text-muted-foreground">{t("queue.noDue")}</span>
-          const ms = +new Date(due) - Date.now()
-          const done = p.queue_status === "completed"
-          const overdue = ms < 0 && !done
+          if (!p.appointment) return <span className="text-xs text-muted-foreground">{t("queue.noAppointment")}</span>
+          const at = new Date(p.appointment.at)
           return (
-            <div className={cn("flex flex-col text-xs leading-tight", overdue && "text-danger")}>
-              <span className="font-medium tabular-nums">{clockLabel(due, lang)}</span>
-              {!done && (
-                <span className={cn("text-[11px]", !overdue && "text-muted-foreground")}>
-                  {overdue
-                    ? t("queue.overdue", { duration: shortDuration(ms, lang) })
-                    : t("queue.dueIn", { duration: shortDuration(ms, lang) })}
-                </span>
-              )}
+            <div className={cn("flex flex-col text-xs leading-tight", !p.appointment.upcoming && "text-muted-foreground")}>
+              <span className="font-medium tabular-nums">
+                {at.toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" })}
+              </span>
+              <span className="text-[11px] tabular-nums">{at.toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit" })}</span>
             </div>
           )
         },

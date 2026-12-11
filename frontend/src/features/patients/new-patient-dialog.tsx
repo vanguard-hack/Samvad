@@ -53,7 +53,7 @@ const EMPTY: Draft = {
   age: "",
   sex: "",
   phone: "",
-  language: "",
+  language: "en", // English unless staff pick another
   canRead: true,
   companion: false,
   allergies: "",

@@ -544,6 +544,16 @@
     "noCallsUnsaved": "This patient wasn't saved (consent declined), so there are no calls.",
     "call": "Call patient"
   },
+  "deletePatient": {
+    "button": "Delete patient",
+    "title": "Delete {{name}}?",
+    "what": "This deletes the patient and everything about them: their details, every visit with its prescription and consultation report, their phone calls, intake voice recordings and calendar events.",
+    "undo": "This can't be undone.",
+    "confirm": "Delete {{name}}",
+    "done": "{{name}} was deleted.",
+    "leftovers": "Some items couldn't be removed: {{files}} file(s) in storage and {{events}} calendar event(s). Remove them by hand.",
+    "error": "Couldn't delete the patient: {{message}}"
+  },
   "queue": {
     "title": "Prioritized patient work queue",
     "subtitle": "Ordered by clinical-operational urgency and due time",
@@ -556,13 +566,11 @@
     "updateError": "Couldn’t save that change. Try again.",
     "noClinic": "No clinic set",
     "noReason": "Not recorded",
-    "noDue": "—",
-    "overdue": "{{duration}} overdue",
-    "dueIn": "Due in {{duration}}",
+    "noAppointment": "No appointment",
     "actions": "Actions for {{name}}",
     "editDetails": "Edit queue details",
     "editTitle": "Queue details: {{name}}",
-    "editHint": "Symptoms, severity and due time are set by you, the doctor.",
+    "editHint": "Symptoms and severity are set by you, the doctor.",
     "reasonPlaceholder": "e.g. Follow-up after discharge",
     "priorityHint": "Your clinical judgement. Samvad never sets priority automatically.",
     "save": "Save",
@@ -570,7 +578,7 @@
       "patient": "Patient",
       "reason": "Symptoms",
       "lastEvent": "Last event",
-      "due": "Due",
+      "appointment": "Appointment",
       "status": "Status",
       "severity": "Severity",
       "age": "Age",
@@ -598,7 +606,7 @@
     },
     "sort": {
       "urgency": "Urgency",
-      "due": "Due time",
+      "appointment": "Appointment",
       "lastEvent": "Last event",
       "name": "Name"
     },

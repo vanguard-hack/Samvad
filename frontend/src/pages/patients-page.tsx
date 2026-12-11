@@ -33,7 +33,7 @@ import {
 } from "@/features/patients/patients-api"
 import { onPageAction } from "@/features/assistant/assistant-bus"
 import { QueueDetailsDialog } from "@/features/patients/queue-details-dialog"
-import { byDue, byLastEvent, byUrgency, PRIORITY_OPTIONS } from "@/features/patients/queue-meta"
+import { byAppointment, byLastEvent, byUrgency, PRIORITY_OPTIONS } from "@/features/patients/queue-meta"
 import { addSessionPatient, isSessionPatient, listSessionPatients, updateSessionPatient } from "@/features/patients/session-patients"
 import { cn } from "@/lib/utils"
 import type { BookingDraft } from "@/features/consultations/booking-api"
@@ -42,7 +42,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { toast } from "@/lib/toast"
 
-const SORTS = { urgency: byUrgency, due: byDue, lastEvent: byLastEvent, name: (a: PatientRow, b: PatientRow) => a.full_name.localeCompare(b.full_name) }
+const SORTS = { urgency: byUrgency, appointment: byAppointment, lastEvent: byLastEvent, name: (a: PatientRow, b: PatientRow) => a.full_name.localeCompare(b.full_name) }
 type SortKey = keyof typeof SORTS
 
 /** Patients saved in Supabase plus this tab's unsaved (consent declined) ones. */
