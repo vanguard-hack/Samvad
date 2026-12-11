@@ -71,10 +71,9 @@ def first_problem(g: GuardInput, s: Settings) -> str | None:
     if g.source_problem:
         return g.source_problem
 
-    start, end = _clock(s.voice_window_start, dt.time(9, 30)), _clock(s.voice_window_end, dt.time(20, 30))
-    local = g.now.astimezone(IST).time()
-    if not start <= local <= end:
-        return f"Outside calling hours ({start:%H:%M}-{end:%H:%M} IST)"
+    # No calling-hours check: removed at the user's request (2026-12-11), so staff can call a
+    # patient at any hour. The automatic reminder planners still only plan inside
+    # VOICE_WINDOW_START-VOICE_WINDOW_END (medicine_reminders._in_window).
 
     if g.purpose != "test" and g.patient_calls_today >= 1:
         return "This patient has already had a call today"
@@ -93,9 +92,3 @@ def ist_day_start(now: dt.datetime) -> dt.datetime:
     local = now.astimezone(IST)
     return dt.datetime.combine(local.date(), dt.time.min, tzinfo=IST)
 
-
-def _clock(value: str, default: dt.time) -> dt.time:
-    try:
-        return dt.time.fromisoformat(value)
-    except ValueError:
-        return default

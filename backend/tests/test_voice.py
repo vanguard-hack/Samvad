@@ -231,8 +231,6 @@ def test_guards_allow_a_valid_call():
         ({"agent": None}, {}, "No active Vyora agent"),
         ({"agent": {**AGENT, "active": False}}, {}, "No active Vyora agent"),
         ({"source_problem": "The prescription was reopened"}, {}, "reopened"),
-        ({"now": dt.datetime(2026, 12, 11, 3, 0, tzinfo=UTC)}, {}, "Outside calling hours"),  # 08:30 IST
-        ({"now": dt.datetime(2026, 12, 11, 15, 1, tzinfo=UTC)}, {}, "Outside calling hours"),  # 20:31 IST
         ({"patient_calls_today": 1}, {}, "already had a call today"),
         ({"live_calls_today": 10}, {}, "Daily call cap"),
         ({"live_credits_today": 130}, {}, "Daily credit cap"),
@@ -257,9 +255,17 @@ def test_test_calls_need_an_allowlist_but_not_reviewed_wording_or_opt_in():
     assert "cap" in voice_guards.first_problem(replace(test, live_calls_today=10), settings(voice_test_allowlist=(PHONE,)))
 
 
-def test_window_edges_are_inclusive():
-    assert voice_guards.first_problem(guard(now=dt.datetime(2026, 12, 11, 4, 0, tzinfo=UTC)), settings()) is None  # 09:30 IST
-    assert voice_guards.first_problem(guard(now=dt.datetime(2026, 12, 11, 15, 0, tzinfo=UTC)), settings()) is None  # 20:30 IST
+@pytest.mark.parametrize(
+    "now",
+    [
+        dt.datetime(2026, 12, 11, 3, 0, tzinfo=UTC),  # 08:30 IST
+        dt.datetime(2026, 12, 11, 15, 1, tzinfo=UTC),  # 20:31 IST
+        dt.datetime(2026, 12, 11, 17, 30, tzinfo=UTC),  # 23:00 IST
+        dt.datetime(2026, 12, 10, 21, 30, tzinfo=UTC),  # 03:00 IST
+    ],
+)
+def test_calls_are_allowed_at_any_hour(now):
+    assert voice_guards.first_problem(guard(now=now), settings()) is None
 
 
 def test_ist_day_starts_at_ist_midnight():

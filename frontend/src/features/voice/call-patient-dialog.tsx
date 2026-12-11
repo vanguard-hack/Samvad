@@ -196,7 +196,7 @@ function AgreementStep({
         purposes: CALL_PURPOSES.filter((p) => purposes.has(p)),
         callPhone: phone,
         callLanguage: language,
-        preferredTime: current?.preferredTime?.slice(0, 5) ?? null,
+        preferredTime: null,
       })
       onAgreed(saved)
     } catch (err) {

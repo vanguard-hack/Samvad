@@ -1,11 +1,12 @@
-import { PhoneCall, TriangleAlert, UserRound } from "lucide-react"
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { Pause, PhoneCall, Play, TriangleAlert, UserRound } from "lucide-react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { LogoMark } from "@/components/brand/logo"
 import { DataTable, type DataTableColumn } from "@/components/data-table/data-table"
 import { useDataTableLabels } from "@/components/data-table/use-data-table-labels"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getLanguage } from "@/i18n/languages"
@@ -15,7 +16,8 @@ import { CALL_STATUS_STYLE, callLength } from "./call-meta"
 import { getCall, listCalls, type VoiceCall, type VoiceCallDetail } from "./voice-api"
 
 /**
- * Every automated call to this patient, newest first. A row opens the call in full: the
+ * Every automated call to this patient, newest first. Each call with a recording has a play
+ * button for the whole conversation, right in its row; a row opens the call in full: the
  * recording (Vyora keeps it up to 60 days), the transcript word for word, and everything stored.
  */
 export function PatientCallHistory({ patientId, refreshKey = 0 }: { patientId: string; refreshKey?: number }) {
@@ -24,6 +26,37 @@ export function PatientCallHistory({ patientId, refreshKey = 0 }: { patientId: s
   const [calls, setCalls] = useState<VoiceCall[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
+  // One player for the list, so starting a call's recording stops the one playing before it.
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const [playingId, setPlayingId] = useState<string | null>(null)
+  const [goneIds, setGoneIds] = useState<ReadonlySet<string>>(new Set())
+
+  const stopPlaying = () => {
+    audio.current?.pause()
+    setPlayingId(null)
+  }
+
+  const togglePlay = (call: VoiceCall) => {
+    if (!call.recordingUrl) return
+    if (playingId === call.id) return stopPlaying()
+    audio.current?.pause()
+    const player = new Audio(call.recordingUrl)
+    audio.current = player
+    player.onended = () => setPlayingId((id) => (id === call.id ? null : id))
+    player.onerror = () => {
+      setGoneIds((ids) => new Set(ids).add(call.id))
+      setPlayingId((id) => (id === call.id ? null : id))
+    }
+    setPlayingId(call.id)
+    player.play().catch((err: unknown) => {
+      // A pause before playback starts rejects with AbortError: not a missing recording.
+      if (err instanceof DOMException && err.name === "AbortError") return
+      player.onerror?.(new Event("error"))
+    })
+  }
+
+  // Leaving the page stops the recording.
+  useEffect(() => () => audio.current?.pause(), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -71,9 +104,33 @@ export function PatientCallHistory({ patientId, refreshKey = 0 }: { patientId: s
         className: "max-w-xs truncate",
       },
       { id: "length", header: t("voice.history.col.length"), numeric: true, value: (c) => c.durationSeconds ?? 0, cell: (c) => callLength(c.durationSeconds) },
+      {
+        id: "recording",
+        header: t("voice.history.col.recording"),
+        value: (c) => (c.recordingUrl && !goneIds.has(c.id) ? 1 : 0),
+        cell: (c) => {
+          if (!c.recordingUrl) return <span className="text-muted-foreground">—</span>
+          if (goneIds.has(c.id)) return <span className="text-xs whitespace-nowrap text-muted-foreground">{t("voice.history.recordingExpired")}</span>
+          const playing = playingId === c.id
+          const label = playing ? t("voice.history.pauseRecording") : t("voice.history.playRecording")
+          return (
+            <Button
+              type="button"
+              variant={playing ? "secondary" : "outline"}
+              size="sm"
+              onClick={() => togglePlay(c)}
+              aria-pressed={playing}
+              aria-label={`${label}: ${t(`voice.purpose.${c.purpose}`)}, ${when(c.dialedAt ?? c.createdAt)}`}
+            >
+              {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+              {playing ? t("voice.history.pause") : t("voice.history.listen")}
+            </Button>
+          )
+        },
+      },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, i18n.language],
+    [t, i18n.language, playingId, goneIds],
   )
 
   return (
@@ -103,7 +160,11 @@ export function PatientCallHistory({ patientId, refreshKey = 0 }: { patientId: s
           skeletonRows={3}
           pageSize={10}
           labels={{ ...labels, empty: t("voice.history.empty"), emptyHint: t("voice.history.emptyHint") }}
-          onRowClick={(c) => setOpenId(c.id)}
+          onRowClick={(c) => {
+            // The details panel has its own player; two recordings at once would talk over each other.
+            stopPlaying()
+            setOpenId(c.id)
+          }}
         />
       )}
 

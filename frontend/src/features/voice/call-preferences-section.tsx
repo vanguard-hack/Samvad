@@ -95,7 +95,6 @@ export function CallPreferencesSection({ patientId }: { patientId: string }) {
                 {getLanguage(prefs.callLanguage ?? "en").englishName}
                 <LanguageWarning language={prefs.callLanguage} view={view} />
               </Item>
-              <Item label={t("voice.prefs.time")}>{prefs.preferredTime?.slice(0, 5) ?? t("voice.prefs.anyTime")}</Item>
               <Item label={t("voice.prefs.agreed")}>
                 {when(prefs.optedInAt)} · {t(`voice.method.${prefs.optInMethod ?? "verbal_in_clinic"}`)}
               </Item>
@@ -176,14 +175,12 @@ function OptInForm({
   const [purposes, setPurposes] = useState<CallPurpose[]>(current?.purposes ?? ["medicine_reminder", "follow_up"])
   const [phone, setPhone] = useState((current?.callPhone ?? view.patientPhone ?? "").replace(/^\+91/, ""))
   const [language, setLanguage] = useState(current?.callLanguage ?? defaultLanguage)
-  const [time, setTime] = useState(current?.preferredTime?.slice(0, 5) ?? "")
   const [agreed, setAgreed] = useState(false)
   const [saving, setSaving] = useState(false)
 
   const digits = phone.replace(/\D/g, "")
   const phoneOk = /^[6-9]\d{9}$/.test(digits)
-  const timeOk = !time || (time >= "09:30" && time <= "20:30")
-  const ready = agreed && purposes.length > 0 && phoneOk && !!language && timeOk
+  const ready = agreed && purposes.length > 0 && phoneOk && !!language
   // The patient's own language may have no Vyora voice: say so instead of silently picking another.
   const noVoice = !(CALL_LANGUAGES as readonly string[]).includes(view.patientLanguage)
 
@@ -201,7 +198,8 @@ function OptInForm({
         purposes: CALL_PURPOSES.filter((p) => purposes.includes(p)),
         callPhone: digits,
         callLanguage: language,
-        preferredTime: time || null,
+        // No per-patient calling time: every reminder goes out at the clinic's default time.
+        preferredTime: null,
       })
       onSaved(saved)
       toast.success(t("voice.prefs.saved"))
@@ -245,31 +243,17 @@ function OptInForm({
             </div>
           </FieldSet>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field className="gap-1.5">
-              <FloatingLabelInput
-                label={t("voice.prefs.phone")}
-                id="call-phone"
-                inputMode="tel"
-                maxLength={14}
-                value={phone}
-                aria-invalid={!!phone && !phoneOk}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </Field>
-            <Field className="gap-1.5">
-              <FloatingLabelInput
-                label={t("voice.prefs.time")}
-                id="call-time"
-                type="time"
-                min="09:30"
-                max="20:30"
-                value={time}
-                aria-invalid={!timeOk}
-                onChange={(e) => setTime(e.target.value)}
-              />
-            </Field>
-          </div>
+          <Field className="gap-1.5">
+            <FloatingLabelInput
+              label={t("voice.prefs.phone")}
+              id="call-phone"
+              inputMode="tel"
+              maxLength={14}
+              value={phone}
+              aria-invalid={!!phone && !phoneOk}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </Field>
 
           <Field className="gap-1.5">
             <FieldLabel htmlFor="call-language">{t("voice.prefs.language")}</FieldLabel>

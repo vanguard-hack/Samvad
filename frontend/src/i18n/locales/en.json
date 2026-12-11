@@ -1273,8 +1273,6 @@
       "purposes": "Calls about",
       "phone": "Mobile number",
       "language": "Call language",
-      "time": "Preferred time",
-      "anyTime": "Any time in calling hours",
       "agreed": "Agreed",
       "languageNotLive": "Calls in this language aren't switched on yet, so none will be placed until its wording is reviewed.",
       "record": "Record agreement",
@@ -1307,7 +1305,7 @@
         "live": "Live: Samvad is placing real calls."
       },
       "today": "Today: {{live}} of {{cap}} calls, about {{credits}} of {{creditCap}} credits, {{dryRuns}} dry runs, {{blocked}} blocked",
-      "window": "calling hours {{window}}",
+      "window": "automatic reminders only {{window}}",
       "allowlist_one": "only {{count}} test number can be called",
       "allowlist_other": "only {{count}} test numbers can be called",
       "missing": "Not configured on the server: {{names}}",
@@ -1447,8 +1445,14 @@
         "type": "Type",
         "status": "Status",
         "result": "Result",
-        "length": "Length"
+        "length": "Length",
+        "recording": "Recording"
       },
+      "listen": "Listen",
+      "pause": "Pause",
+      "playRecording": "Play the whole call",
+      "pauseRecording": "Pause the recording",
+      "recordingExpired": "No longer available",
       "detailTitle": "Call",
       "detailError": "Couldn't load this call.",
       "recording": "Recording",
