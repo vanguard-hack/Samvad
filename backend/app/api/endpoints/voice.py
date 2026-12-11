@@ -323,7 +323,7 @@ async def get_call_preferences(
         preferences=CallPreferences.model_validate(row) if row else None,
         patient_phone=patient.get("phone"),
         patient_language=patient["language"],
-        agent_languages=_callable(agents, reviewed_only=False),
+        agent_languages=_callable(agents),
         callable_languages=_callable(agents),
         opt_in_text_version=OPT_IN_TEXT_VERSION,
     )
@@ -355,11 +355,9 @@ async def save_call_preferences(
     return CallPreferences.model_validate(await repo.save_preferences(row))
 
 
-def _callable(agents: list[dict[str, Any]], *, reviewed_only: bool = True) -> list[str]:
-    return sorted({
-        a["language"] for a in agents
-        if a.get("role") == "production" and a.get("active") and (a.get("wording_reviewed") or not reviewed_only)
-    })
+def _callable(agents: list[dict[str, Any]]) -> list[str]:
+    """Languages with an active production agent. Reviewed wording is no longer required."""
+    return sorted({a["language"] for a in agents if a.get("role") == "production" and a.get("active")})
 
 
 @router.get("/agents", response_model=list[VoiceAgentInfo])
@@ -374,8 +372,7 @@ async def save_agent(
     client_factory: Callable[[], VyoraClient] = Depends(vyora_client_factory),
 ) -> VoiceAgentInfo:
     """The agent must exist in the Vyora workspace and speak exactly this language: never a stand-in
-    voice. A new or changed mapping is unreviewed, so it can make test calls only until an operator
-    marks its wording reviewed."""
+    voice. A new or changed mapping is marked unreviewed (a record only: it no longer blocks calls)."""
     locale = VYORA_LOCALES[body.language]
     remote = await client_factory().get_agent(body.vyora_agent_id)
     if remote is None:

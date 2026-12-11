@@ -41,7 +41,7 @@ export interface CallPreferencesView {
   patientLanguage: string
   /** Languages with an enabled agent. No agent → no calls in that language (never a stand-in voice). */
   agentLanguages: string[]
-  /** Of those, the ones whose wording is reviewed: only these can really reach patients today. */
+  /** Languages that can reach patients today (same as agentLanguages: reviewed wording is no longer required). */
   callableLanguages: string[]
   optInTextVersion: string
 }

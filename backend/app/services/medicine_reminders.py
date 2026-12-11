@@ -15,8 +15,8 @@ course, never past the follow-up date for "until review", and never more than VO
 
 Medicine names and dosages are read as the doctor wrote them; frequency and route come from the fixed,
 reviewed wording in prescription_wording.py. Free text (instructions, notes, 'other') is never read.
-The sentence templates below for hi/kn/ta are DRAFTS until a native speaker reviews them: a language's
-calls reach patients only once its production agent is marked wording_reviewed (voice_guards).
+The sentence templates below for hi/kn/ta are unreviewed DRAFTS and reach patients as they are (the
+wording_reviewed gate was removed at the user's request).
 """
 
 import calendar

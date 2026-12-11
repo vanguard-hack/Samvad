@@ -261,13 +261,13 @@ def test_answered_reminder_is_not_repeated(monkeypatch):
     assert len(client.placed) == 1
 
 
-def test_reminders_still_need_a_reviewed_agent_for_the_language(monkeypatch):
+def test_reminders_go_out_with_an_unreviewed_agent(monkeypatch):
     store, client = ReminderStore(agents=({**AGENT, "wording_reviewed": False},)), FakeVyora()
     monkeypatch.setattr(mr, "get_settings", lambda: settings(voice_dry_run=False))
     monkeypatch.setattr(svc, "get_settings", lambda: settings(voice_dry_run=False))
     run(svc.tick(store, client_factory=lambda: client, now=ist(11)))
     [row] = store.calls.values()
-    assert row["status"] == "blocked" and "reviewed" in row["blocked_reason"] and client.placed == []
+    assert row["status"] != "blocked" and len(client.placed) == 1
 
 
 def test_a_failing_planner_does_not_stop_the_tick():

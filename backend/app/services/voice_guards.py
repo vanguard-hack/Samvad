@@ -65,8 +65,8 @@ def first_problem(g: GuardInput, s: Settings) -> str | None:
     if g.agent.get("language") != g.language or g.agent.get("vyora_locale") != VYORA_LOCALES[g.language]:
         # Never a stand-in voice: the agent must be the one for exactly this language.
         return f"The Vyora agent on file is not a '{g.language}' agent"
-    if g.purpose != "test" and not g.agent.get("wording_reviewed"):
-        return f"Samvad's call wording for '{g.language}' has not been reviewed by a native speaker yet"
+    # No wording_reviewed gate: removed at the user's request (2026-12-11). Unreviewed wording
+    # reaches patients; voice_agents.wording_reviewed is kept as a record only.
 
     if g.source_problem:
         return g.source_problem

@@ -17,8 +17,8 @@ appointment, or on a follow-up whose answer was "wants a different time"):
             had booked it on the Consultations page.
 
 Nothing is booked during the call, and the call carries no prescription or medical content: only the
-doctor's name, the times, and the fixed wording below. en is final; hi/kn/ta are DRAFTS until a native
-speaker reviews them (voice_agents.wording_reviewed gates calls to patients).
+doctor's name, the times, and the fixed wording below. en is final; hi/kn/ta are unreviewed DRAFTS and
+reach patients as they are (the wording_reviewed gate was removed at the user's request).
 """
 
 import datetime as dt

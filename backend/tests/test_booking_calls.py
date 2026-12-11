@@ -322,7 +322,7 @@ def test_starting_a_call_dry_runs_and_stores_the_offered_slots(api):
 
 def test_a_blocked_call_stores_no_offer(api):
     store, _, _ = api
-    store.agents = {k: {**a, "wording_reviewed": False} for k, a in store.agents.items()}
+    store.agents = {k: {**a, "active": False} for k, a in store.agents.items()}
     r = client.post("/api/voice/booking-calls", json={"patientId": PATIENT, "requestId": str(uuid.uuid4())})
     assert r.json()["call"]["status"] == "blocked" and store.offers == {}
 

@@ -5,9 +5,9 @@ agent introduces the call, reads {{message}} word for word, asks {{question}}, r
 back and closes. Samvad writes every one of those texts here, from fixed wording, so the agent
 never decides what to tell a patient. Numbers are written as words (Indic TTS misreads digits).
 
-Fixed wording must be reviewed by a native speaker before a language is used for patient calls
-(voice_agents.wording_reviewed). The test-call sentences below are drafts: test calls go only to
-numbers on VYORA_TEST_NUMBERS.
+Fixed wording should be reviewed by a native speaker; voice_agents.wording_reviewed records that, but
+no longer blocks patient calls (gate removed at the user's request). The test-call sentences below
+are drafts: test calls go only to numbers on VYORA_TEST_NUMBERS.
 """
 
 # Samvad language code -> Vyora locale, for every language Vyora has voices for (list_voices,

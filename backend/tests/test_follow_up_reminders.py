@@ -229,12 +229,12 @@ def test_dry_run_keeps_the_visit_on_the_call_and_never_dials():
         APPT, "2026-12-18", "10:30", "Dr. Meera Rao")
 
 
-def test_unreviewed_wording_blocks_follow_ups_to_patients():
+def test_unreviewed_wording_no_longer_blocks_follow_ups():
     store = FollowUpStore(appointments=[appointment()])
     store.agents = {k: {**a, "wording_reviewed": False} for k, a in store.agents.items()}
     [req] = plan(store, at(10))
     row, _ = run(svc.dispatch(req, store, client_factory=FakeVyora, now=at(10), settings=settings()))
-    assert row["status"] == "blocked" and "reviewed" in row["blocked_reason"]
+    assert row["status"] != "blocked", row.get("blocked_reason")
 
 
 def test_follow_up_wins_over_the_medicine_reminder_that_day(monkeypatch):

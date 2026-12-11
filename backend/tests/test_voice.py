@@ -230,7 +230,6 @@ def test_guards_allow_a_valid_call():
         ({"language": "ur", "preferences": {**PREFS, "call_language": "ur"}}, {}, "no voice"),
         ({"agent": None}, {}, "No active Vyora agent"),
         ({"agent": {**AGENT, "active": False}}, {}, "No active Vyora agent"),
-        ({"agent": {**AGENT, "wording_reviewed": False}}, {}, "not been reviewed"),
         ({"source_problem": "The prescription was reopened"}, {}, "reopened"),
         ({"now": dt.datetime(2026, 12, 11, 3, 0, tzinfo=UTC)}, {}, "Outside calling hours"),  # 08:30 IST
         ({"now": dt.datetime(2026, 12, 11, 15, 1, tzinfo=UTC)}, {}, "Outside calling hours"),  # 20:31 IST
@@ -243,6 +242,10 @@ def test_guards_allow_a_valid_call():
 def test_guards_block(changes, setting_changes, expected):
     problem = voice_guards.first_problem(guard(**changes), settings(**setting_changes))
     assert problem and expected in problem
+
+
+def test_unreviewed_wording_no_longer_blocks_patient_calls():
+    assert voice_guards.first_problem(guard(agent={**AGENT, "wording_reviewed": False}), settings()) is None
 
 
 def test_test_calls_need_an_allowlist_but_not_reviewed_wording_or_opt_in():
@@ -604,7 +607,7 @@ OPT_IN = {"optedIn": True, "optInMethod": "verbal_in_clinic", "optInTextVersion"
 def test_preferences_view_offers_defaults_and_callable_languages(staff):
     body = client.get(URL).json()
     assert body == {"preferences": None, "patientPhone": "9876543210", "patientLanguage": "ta", "agentLanguages": ["hi", "ta"],
-                    "callableLanguages": ["ta"],
+                    "callableLanguages": ["hi", "ta"],
                     "optInTextVersion": voice_wording.OPT_IN_TEXT_VERSION}
     assert client.get("/api/voice/patients/22222222-2222-2222-2222-222222222222/call-preferences").status_code == 404
 
