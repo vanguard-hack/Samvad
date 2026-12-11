@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
+import { BookingRequests } from "./booking-requests"
 import { CALL_STATUS_STYLE, callLength } from "./call-meta"
 import { getCall, listCalls, type VoiceCall, type VoiceCallDetail } from "./voice-api"
 
@@ -17,7 +18,7 @@ import { getCall, listCalls, type VoiceCall, type VoiceCallDetail } from "./voic
  * Every automated call to this patient, newest first. A row opens the call in full: the
  * recording (Vyora keeps it up to 60 days), the transcript word for word, and everything stored.
  */
-export function PatientCallHistory({ patientId }: { patientId: string }) {
+export function PatientCallHistory({ patientId, refreshKey = 0 }: { patientId: string; refreshKey?: number }) {
   const { t, i18n } = useTranslation()
   const labels = useDataTableLabels()
   const [calls, setCalls] = useState<VoiceCall[] | null>(null)
@@ -30,7 +31,7 @@ export function PatientCallHistory({ patientId }: { patientId: string }) {
       .then(setCalls)
       .catch(() => !controller.signal.aborted && setFailed(true))
     return () => controller.abort()
-  }, [patientId])
+  }, [patientId, refreshKey])
 
   const when = (iso: string) =>
     new Date(iso).toLocaleString(i18n.language, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
@@ -86,6 +87,8 @@ export function PatientCallHistory({ patientId }: { patientId: string }) {
           <p className="text-xs text-muted-foreground">{t("voice.history.hint")}</p>
         </div>
       </div>
+      {/* Times the patient picked on booking calls, waiting for staff to confirm. Hidden when none. */}
+      <BookingRequests patientId={patientId} refreshKey={refreshKey} />
       {failed ? (
         <p className="text-sm text-muted-foreground">{t("voice.history.loadError")}</p>
       ) : (

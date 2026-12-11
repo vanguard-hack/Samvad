@@ -43,7 +43,7 @@ export function BookingCallButton({ target, size = "sm", variant = "outline", la
   )
 }
 
-function BookingCallForm({ target, onDone }: { target: BookingTarget; onDone: () => void }) {
+export function BookingCallForm({ target, onDone, onPlaced }: { target: BookingTarget; onDone: () => void; onPlaced?: () => void }) {
   const { t, i18n } = useTranslation()
   const [doctorId, setDoctorId] = useState<string | undefined>(undefined)
   const [plan, setPlan] = useState<BookingPlan | null>(null)
@@ -81,6 +81,7 @@ function BookingCallForm({ target, onDone }: { target: BookingTarget; onDone: ()
       const { call } = await startBookingCall({ ...target, doctorId: doctorId ?? plan?.doctorId ?? undefined, requestId: requestId.current })
       if (call.status === "blocked") toast.error(t("voice.booking.blocked", { reason: call.blockedReason ?? "" }))
       else toast.success(t(call.mode === "dry_run" ? "voice.booking.dryRun" : "voice.booking.placed"))
+      onPlaced?.()
       onDone()
     } catch (err) {
       toast.error(t("voice.booking.error", { message: (err as Error).message }))

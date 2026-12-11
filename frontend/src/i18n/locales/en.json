@@ -1363,7 +1363,7 @@
       "button": "Call to book",
       "moveButton": "Call to book a new time",
       "title": "Booking call to {{name}}",
-      "hint": "Samvad offers these free times from the calendar and asks the patient to pick one. Nothing is booked on the call: the answer comes back to Phone calls → Booking requests for you to confirm.",
+      "hint": "Samvad offers these free times from the calendar and asks the patient to pick one. Nothing is booked on the call: the patient's answer appears under Booking requests on their Call history tab for you to confirm.",
       "doctor": "Doctor",
       "pickDoctor": "Choose a doctor",
       "moving": "Moving {{id}}",
@@ -1371,7 +1371,7 @@
       "whatItSays": "What the call says ({{language}})",
       "cancel": "Cancel",
       "call": "Place call",
-      "dryRun": "Dry run: nothing was dialled. See Phone calls for what it would have said.",
+      "dryRun": "Dry run: nothing was dialled. See Call history for what it would have said.",
       "placed": "Call placed. The answer will appear under Booking requests.",
       "blocked": "Not called: {{reason}}",
       "error": "Couldn't place the call: {{message}}"
@@ -1396,6 +1396,19 @@
       "booked": "Booked {{id}} with {{doctor}}",
       "error": "Couldn't save: {{message}}"
     },
+    "callPatient": {
+      "title": "Call patient",
+      "hint": "Samvad's phone agent calls the patient from the clinic's calling number, not your phone. Choose what the call is for.",
+      "booking": "Offer appointment slots",
+      "bookingHint": "Offers free times from the calendar; you confirm the patient's pick afterwards.",
+      "readback": "Read back prescription",
+      "readbackHint": "Reads their current approved prescription in words. English only.",
+      "stop": "Stop all calls to this patient",
+      "stopped": "Calls stopped for this patient",
+      "back": "Back",
+      "agreeAndContinue": "Save and continue",
+      "badPhone": "This patient has no valid 10-digit Indian mobile number on record, so they can't be called."
+    },
     "readback": {
       "button": "Call with prescription",
       "title": "Read the prescription to {{name}}",
@@ -1404,7 +1417,7 @@
       "whatItSays": "What the call says",
       "questionsGo": "Any question (food, side effects, feeling unwell) gets \"I'll pass your question to the doctor\" and appears on this patient's page.",
       "call": "Place call",
-      "dryRun": "Dry run: nothing was dialled. See Phone calls for what it would have said.",
+      "dryRun": "Dry run: nothing was dialled. See Call history for what it would have said.",
       "placed": "Call placed. Any questions will appear on the patient's page.",
       "blocked": "Not called: {{reason}}",
       "error": "Couldn't place the call: {{message}}"

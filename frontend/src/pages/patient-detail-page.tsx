@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, History, Phone, PhoneCall, UserRound } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, History, PhoneCall, UserRound } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useParams } from "react-router"
@@ -11,6 +11,7 @@ import { getPatient, intakeAudioUrls, maskPhone, patientCode, type PatientRow } 
 import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientReports } from "@/features/reports/patient-reports"
+import { CallPatientButton } from "@/features/voice/call-patient-dialog"
 import { PatientCallHistory } from "@/features/voice/patient-call-history"
 import { PatientQuestions } from "@/features/voice/patient-questions"
 import { getLanguage } from "@/i18n/languages"
@@ -27,6 +28,7 @@ export function PatientDetailPage() {
   const [patient, setPatient] = useState<PatientRow | null>(session)
   const [state, setState] = useState<"loading" | "ready" | "missing" | "error">(session ? "ready" : "loading")
   const [showPhone, setShowPhone] = useState(false)
+  const [callsKey, setCallsKey] = useState(0)  // bumped when a call is placed, to reload Call history
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({})
 
   // Signed, short-lived links for the stored intake audio (private bucket).
@@ -106,13 +108,8 @@ export function PatientDetailPage() {
         <Badge variant="outline" className={PRIORITY_STYLE[patient.priority ?? "none"]}>
           {t(`queue.priority.${patient.priority ?? "none"}`)}
         </Badge>
-        {/* Dials the patient's registered number from this device (phone, or a calling app on a computer). */}
-        {patient.phone && (
-          <Button size="sm" className="ms-auto" nativeButton={false} render={<a href={`tel:+91${patient.phone.replace(/\D/g, "").slice(-10)}`} />}>
-            <Phone />
-            {t("patientDetail.call")}
-          </Button>
-        )}
+        {/* Samvad's Vyora phone agent calls the patient (booking or prescription read-back). Saved patients only. */}
+        {!unsaved && patient.phone && <CallPatientButton patientId={patient.id} onPlaced={() => setCallsKey((k) => k + 1)} />}
       </div>
       {unsaved && <p className="text-xs text-caution">{t("newPatient.unsavedNote")}</p>}
 
@@ -259,7 +256,7 @@ export function PatientDetailPage() {
 
         <TabPanel value="calls">
           {/* Every automated call to the patient: select one for its recording and transcript. Saved patients only. */}
-          {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noCallsUnsaved")}</p> : <PatientCallHistory patientId={patient.id} />}
+          {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noCallsUnsaved")}</p> : <PatientCallHistory patientId={patient.id} refreshKey={callsKey} />}
         </TabPanel>
       </Tabs>
     </div>

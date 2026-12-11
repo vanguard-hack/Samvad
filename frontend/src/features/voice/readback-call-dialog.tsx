@@ -37,7 +37,7 @@ export function ReadbackCallButton({ target, size = "sm", variant = "outline" }:
   )
 }
 
-function ReadbackCallForm({ target, onDone }: { target: ReadbackTarget; onDone: () => void }) {
+export function ReadbackCallForm({ target, onDone, onPlaced }: { target: ReadbackTarget; onDone: () => void; onPlaced?: () => void }) {
   const { t, i18n } = useTranslation()
   const [plan, setPlan] = useState<ReadbackPlan | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -59,6 +59,7 @@ function ReadbackCallForm({ target, onDone }: { target: ReadbackTarget; onDone: 
       const placed = await startReadbackCall({ ...target, requestId: requestId.current })
       if (placed.status === "blocked") toast.error(t("voice.readback.blocked", { reason: placed.blockedReason ?? "" }))
       else toast.success(t(placed.mode === "dry_run" ? "voice.readback.dryRun" : "voice.readback.placed"))
+      onPlaced?.()
       onDone()
     } catch (err) {
       toast.error(t("voice.readback.error", { message: (err as Error).message }))
