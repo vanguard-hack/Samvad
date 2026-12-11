@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, History, UserRound } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, History, Phone, PhoneCall, UserRound } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useParams } from "react-router"
@@ -11,7 +11,7 @@ import { getPatient, intakeAudioUrls, maskPhone, patientCode, type PatientRow } 
 import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientReports } from "@/features/reports/patient-reports"
-import { CallPreferencesSection } from "@/features/voice/call-preferences-section"
+import { PatientCallHistory } from "@/features/voice/patient-call-history"
 import { PatientQuestions } from "@/features/voice/patient-questions"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
@@ -106,6 +106,13 @@ export function PatientDetailPage() {
         <Badge variant="outline" className={PRIORITY_STYLE[patient.priority ?? "none"]}>
           {t(`queue.priority.${patient.priority ?? "none"}`)}
         </Badge>
+        {/* Dials the patient's registered number from this device (phone, or a calling app on a computer). */}
+        {patient.phone && (
+          <Button size="sm" className="ms-auto" nativeButton={false} render={<a href={`tel:+91${patient.phone.replace(/\D/g, "").slice(-10)}`} />}>
+            <Phone />
+            {t("patientDetail.call")}
+          </Button>
+        )}
       </div>
       {unsaved && <p className="text-xs text-caution">{t("newPatient.unsavedNote")}</p>}
 
@@ -117,6 +124,9 @@ export function PatientDetailPage() {
           </Tab>
           <Tab value="history" icon={History}>
             {t("patientDetail.tabs.history")}
+          </Tab>
+          <Tab value="calls" icon={PhoneCall}>
+            {t("patientDetail.tabs.calls")}
           </Tab>
         </TabList>
 
@@ -180,8 +190,6 @@ export function PatientDetailPage() {
           <Row label={t("patients.col.lastVisit")}>{date(patient.last_visit)}</Row>
           <Row label={t("patients.col.visits")}>{patient.visits}</Row>
         </Section>
-        {/* Automated phone calls: their own opt-in, separate from recording consent. Saved patients only. */}
-        {!unsaved && <CallPreferencesSection patientId={patient.id} />}
       </div>
 
       {/* Questions the patient asked on automated calls: for the doctor, verbatim. */}
@@ -247,6 +255,11 @@ export function PatientDetailPage() {
         <TabPanel value="history">
           {/* Saved patients only: an unsaved (declined consent) patient has no appointments or reports. */}
           {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noHistoryUnsaved")}</p> : <PatientReports patientId={patient.id} />}
+        </TabPanel>
+
+        <TabPanel value="calls">
+          {/* Every automated call to the patient: select one for its recording and transcript. Saved patients only. */}
+          {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noCallsUnsaved")}</p> : <PatientCallHistory patientId={patient.id} />}
         </TabPanel>
       </Tabs>
     </div>

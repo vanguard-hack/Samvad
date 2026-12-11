@@ -259,6 +259,27 @@ class ExcerptLine(CamelModel):
     text: str
 
 
+class AnalysisField(CamelModel):
+    name: str
+    value: str
+
+
+class VoiceCallDetail(VoiceCall):
+    """One call with everything kept about it: the transcript and Vyora's own (unverified) analysis."""
+
+    vyora_call_id: str | None = None
+    vyora_agent_id: str | None = None
+    # None: placed by the scheduler; otherwise a staff member started it.
+    started_by: Literal["scheduler", "staff"] = "scheduler"
+    # Who said what, in order: the patient's words verbatim (Critical Rule 6).
+    transcript: list[ExcerptLine] = []
+    # Vyora's post-call analysis: unverified.
+    summary: str | None = None
+    classification: str | None = None
+    analysis_fields: list[AnalysisField] = []
+    updated_at: dt.datetime | None = None
+
+
 class PatientQuestion(CamelModel):
     """A question the patient asked on a call: verbatim, with the transcript around it."""
 

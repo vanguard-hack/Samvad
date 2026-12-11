@@ -537,9 +537,12 @@
     "noAudio": "No audio",
     "tabs": {
       "details": "Patient details",
-      "history": "Patient history"
+      "history": "Patient history",
+      "calls": "Call history"
     },
-    "noHistoryUnsaved": "This patient wasn't saved (consent declined), so there is no history."
+    "noHistoryUnsaved": "This patient wasn't saved (consent declined), so there is no history.",
+    "noCallsUnsaved": "This patient wasn't saved (consent declined), so there are no calls.",
+    "call": "Call patient"
   },
   "queue": {
     "title": "Prioritized patient work queue",
@@ -1280,9 +1283,7 @@
       "saved": "Phone-call agreement saved.",
       "stopped": "Calls stopped. Samvad won't call this patient.",
       "saveError": "Couldn't save: {{message}}",
-      "languageNoAgent": "There's no phone agent for this language, so Samvad won't call in it. It never uses another language's voice instead.",
-      "recentCalls": "Recent calls",
-      "allCalls": "All phone calls"
+      "languageNoAgent": "There's no phone agent for this language, so Samvad won't call in it. It never uses another language's voice instead."
     },
     "optIn": {
       "title": "Agreement to phone calls",
@@ -1421,6 +1422,70 @@
       "answered": "Mark answered",
       "answeredOn": "Answered {{when}}",
       "error": "Couldn't save: {{message}}"
+    },
+    "history": {
+      "title": "Call history",
+      "hint": "Every automated call to this patient. Select one to hear it and read what was said.",
+      "loadError": "Couldn't load the calls. Try again later.",
+      "empty": "No calls yet",
+      "emptyHint": "Calls appear here once Samvad plans or places one.",
+      "col": {
+        "when": "Date and time",
+        "type": "Type",
+        "status": "Status",
+        "result": "Result",
+        "length": "Length"
+      },
+      "detailTitle": "Call",
+      "detailError": "Couldn't load this call.",
+      "recording": "Recording",
+      "recordingGone": "The recording is no longer available. Vyora keeps recordings for up to 60 days.",
+      "noRecording": "No recording for this call.",
+      "noRecordingDryRun": "Dry run: no call was placed, so there's no recording.",
+      "transcript": "Transcript",
+      "noTranscript": "No transcript for this call.",
+      "noTranscriptDryRun": "Dry run: no call was placed, so nothing was said.",
+      "agent": "Samvad (phone agent)",
+      "result": "Result",
+      "outcome": "Outcome",
+      "unverified": "Read from the transcript, not checked yet",
+      "readBy": "Read by",
+      "source": {
+        "vyora": "Vyora",
+        "claude": "Assistant (from the transcript)",
+        "staff": "Clinic staff"
+      },
+      "evidence": "Patient's words",
+      "note": "Note",
+      "review": "Checked",
+      "reviewedOn": "Checked on {{when}}",
+      "analysis": "Vyora's analysis",
+      "analysisHint": "Written by Vyora after the call. Not checked.",
+      "summary": "Summary",
+      "classification": "Classification",
+      "details": "Call details",
+      "numberCalled": "Number called",
+      "language": "Language",
+      "mode": "Mode",
+      "dryRun": "Dry run",
+      "live": "Live",
+      "startedBy": "Started by",
+      "by": {
+        "scheduler": "Scheduled automatically",
+        "staff": "Clinic staff"
+      },
+      "planned": "Planned",
+      "dialled": "Dialled",
+      "ended": "Ended",
+      "credits": "Credits (estimate)",
+      "vyoraStatus": "Vyora status",
+      "visit": "Visit",
+      "blocked": "Why it was blocked",
+      "error": "Error",
+      "vyoraCallId": "Vyora call ID",
+      "vyoraAgentId": "Vyora agent ID",
+      "samvadCallId": "Samvad call ID",
+      "updated": "Last updated"
     }
   }
 }

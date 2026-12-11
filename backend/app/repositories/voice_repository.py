@@ -26,12 +26,18 @@ CALL_LOG_COLUMNS = (
     "appointment_id,follow_up_date,follow_up_time,doctor_name,outcome_source,outcome_confidence,outcome_evidence,outcome_note,"
     "reviewed_at,prescription_id,off_script_quote,patients(full_name,patient_number)"
 )
-AGENT_COLUMNS = "id,language,vyora_locale,vyora_agent_id,role,script_version,wording_reviewed,active"
+# One call in full (the call's own panel): the log columns plus the transcript and Vyora's analysis.
+CALL_DETAIL_COLUMNS = CALL_LOG_COLUMNS.replace(
+    ",patients(", ",vyora_call_id,vyora_agent_id,transcript,analysis,updated_at,patients(", 1
+)
+AGENT_COLUMNS ="id,language,vyora_locale,vyora_agent_id,role,script_version,wording_reviewed,active"
 APPOINTMENT_COLUMNS = "id,appointment_id,patient_id,doctor_code,doctor_name,appointment_date,start_time,status"
 OFFER_COLUMNS = (
     "call_id,slots,chosen_index,confirmed_index,state,doctor_code,doctor_name,replaces_appointment_id,follow_up_call_id,"
     "booked_appointment_id,confirmed_at,created_at,"
-    f"voice_calls({CALL_LOG_COLUMNS})"
+    # Two keys point at voice_calls (the booking call, and the follow-up call that led to it): name the
+    # one meant, or PostgREST answers 300 "ambiguous" instead of rows.
+    f"voice_calls!voice_slot_offers_call_id_fkey({CALL_LOG_COLUMNS})"
 )
 PREFERENCE_COLUMNS = (
     "patient_id,opted_in,opted_in_at,opted_in_by,opt_in_method,opt_in_text_version,opt_in_text,purposes,call_phone,call_language,"
@@ -68,7 +74,7 @@ class VoiceServiceStore:
             )
         except httpx.HTTPError as exc:
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach the database") from exc
-        if r.status_code >= 400:
+        if not r.is_success:  # 3xx too: PostgREST answers 300 for an ambiguous embed, never with rows
             raise _db_error(r, "phone calls")
         return r.json() if r.content else None
 
@@ -363,7 +369,7 @@ class StaffVoiceRepository(SupabaseTable):
             )
         except httpx.HTTPError as exc:
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach the database") from exc
-        if r.status_code >= 400:
+        if not r.is_success:  # 3xx too: PostgREST answers 300 for an ambiguous embed, never with rows
             raise _db_error(r, self.label)
         return r.json() if r.content else None
 
@@ -372,6 +378,10 @@ class StaffVoiceRepository(SupabaseTable):
         if patient_id:
             params["patient_id"] = f"eq.{patient_id}"
         return await self._on("GET", "voice_calls", params=params) or []
+
+    async def call(self, call_id: str) -> dict[str, Any] | None:
+        rows = await self._on("GET", "voice_calls", params={"id": f"eq.{call_id}", "select": CALL_DETAIL_COLUMNS})
+        return rows[0] if rows else None
 
     async def follow_ups(self, *, limit: int) -> list[dict[str, Any]]:
         params = {"purpose": "eq.follow_up", "select": CALL_LOG_COLUMNS, "order": "created_at.desc", "limit": str(limit)}

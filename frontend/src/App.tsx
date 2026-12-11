@@ -11,7 +11,6 @@ import { InterpreterPage } from '@/pages/interpreter-page'
 import { LandingPage } from '@/pages/landing-page'
 import { PatientDetailPage } from '@/pages/patient-detail-page'
 import { PatientsPage } from '@/pages/patients-page'
-import { PhoneCallsPage } from '@/pages/phone-calls-page'
 import { ProfilePage } from '@/pages/profile-page'
 import { SectionPlaceholderPage } from '@/pages/section-placeholder-page'
 import { SettingsPage } from '@/pages/settings-page'
@@ -72,7 +71,6 @@ export default function App() {
         <Route path="conversations" element={<ConversationsPage />} />
         <Route path="consultations" element={<ConsultationsPage />} />
         <Route path="samvad-assistant" element={<SamvadAssistantPage />} />
-        <Route path="phone-calls" element={<PhoneCallsPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="patients/:patientId" element={<PatientDetailPage />} />

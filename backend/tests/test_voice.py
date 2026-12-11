@@ -565,6 +565,10 @@ class FakeStaff:
     def __init__(self):
         self.saved: list[dict] = []
         self.row: dict | None = None
+        self.call_row: dict | None = None
+
+    async def call(self, call_id):
+        return self.call_row if self.call_row and self.call_row["id"] == call_id else None
 
     async def patient(self, patient_id):
         return {"id": patient_id, "full_name": "Lakshmi", "phone": "9876543210", "language": "ta"} if patient_id == PATIENT else None
@@ -863,3 +867,30 @@ def test_staff_turn_an_agent_on_or_off(agents_api):
     r = client.patch(f"/api/voice/agents/{AGENT['id']}", json={"active": False})
     assert r.status_code == 200 and r.json()["active"] is False
     assert client.patch("/api/voice/agents/55555555-5555-5555-5555-555555555555", json={"active": True}).status_code == 404
+
+
+CALL_ID = "11111111-2222-3333-4444-555555555555"
+
+
+def test_one_call_comes_with_its_transcript_and_analysis(staff):
+    staff.call_row = {
+        "id": CALL_ID, "patient_id": PATIENT, "purpose": "medicine_reminder", "language": "ta", "to_phone_last4": "3210",
+        "mode": "live", "status": "completed", "needs_review": False, "created_at": "2026-12-11T04:30:00+00:00",
+        "requested_by": None, "custom_args": {"message": "Take Dolo six hundred fifty now."},
+        "recording_url": "https://example.test/rec?call_id=v-1", "vyora_call_id": "v-1", "vyora_agent_id": "agent-ta",
+        "transcript": [{"bot": "Vanakkam Lakshmi"}, {"user": "சரி, sugar மாத்திரை எடுத்தேன்"}],
+        "analysis": {"summary": "Patient confirmed.", "custom": {"taken": True, "nested": {"x": 1}, "notes": ""},
+                     "platform": {"sentiment": "positive"}},
+        "patients": {"full_name": "Lakshmi", "patient_number": 1001},
+    }
+    r = client.get(f"/api/voice/calls/{CALL_ID}")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["patientName"] == "Lakshmi" and body["startedBy"] == "scheduler" and body["vyoraCallId"] == "v-1"
+    # The patient's words stay verbatim, code-mixed English included.
+    assert body["transcript"] == [{"who": "agent", "text": "Vanakkam Lakshmi"}, {"who": "patient", "text": "சரி, sugar மாத்திரை எடுத்தேன்"}]
+    assert body["summary"] == "Patient confirmed." and body["classification"] is None
+    assert body["analysisFields"] == [{"name": "taken", "value": "yes"}, {"name": "sentiment", "value": "positive"}]
+    assert body["message"] == "Take Dolo six hundred fifty now."
+    assert client.get("/api/voice/calls/99999999-2222-3333-4444-555555555555").status_code == 404
+    assert client.get("/api/voice/calls/not-a-uuid").status_code == 422

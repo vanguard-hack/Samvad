@@ -1,7 +1,6 @@
 import { PhoneCall, PhoneOff } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -22,14 +21,12 @@ import {
   CALL_LANGUAGES,
   CALL_PURPOSES,
   getCallPreferences,
-  listCalls,
   OPT_IN_TEXT_VERSION,
   saveOptIn,
   stopCalls,
   type CallPreferencesView,
   type CallPurpose,
   type OptInMethod,
-  type VoiceCall,
 } from "./voice-api"
 
 /**
@@ -39,7 +36,6 @@ import {
 export function CallPreferencesSection({ patientId }: { patientId: string }) {
   const { t, i18n } = useTranslation()
   const [view, setView] = useState<CallPreferencesView | null>(null)
-  const [calls, setCalls] = useState<VoiceCall[]>([])
   const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState(false)
   const [stopping, setStopping] = useState(false)
@@ -49,9 +45,6 @@ export function CallPreferencesSection({ patientId }: { patientId: string }) {
     getCallPreferences(patientId, controller.signal)
       .then(setView)
       .catch(() => !controller.signal.aborted && setFailed(true))
-    listCalls({ patientId, limit: 5 }, controller.signal)
-      .then(setCalls)
-      .catch(() => {})
     return () => controller.abort()
   }, [patientId])
 
@@ -129,29 +122,6 @@ export function CallPreferencesSection({ patientId }: { patientId: string }) {
               </Button>
             )}
           </div>
-
-          {calls.length > 0 && (
-            <div className="flex flex-col gap-1">
-              <h3 className="text-xs text-muted-foreground">{t("voice.prefs.recentCalls")}</h3>
-              <ul className="flex flex-col divide-y rounded-md border text-sm">
-                {calls.map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-3 py-2">
-                    <span className="tabular-nums text-muted-foreground">{when(c.createdAt)}</span>
-                    <span>{t(`voice.purpose.${c.purpose}`)}</span>
-                    <span className="font-medium">{t(`voice.status.${c.status}`)}</span>
-                    {(c.blockedReason || c.outcome) && (
-                      <span className="basis-full text-xs text-muted-foreground">
-                        {c.blockedReason ?? t(`voice.outcome.${c.outcome}`)}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/phone-calls" className="w-fit text-xs text-primary hover:underline">
-                {t("voice.prefs.allCalls")}
-              </Link>
-            </div>
-          )}
         </div>
       )}
 

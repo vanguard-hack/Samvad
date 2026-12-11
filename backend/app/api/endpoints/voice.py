@@ -6,6 +6,7 @@ No user sign-in (checked by a shared secret instead):
 Clinic staff:
   GET  /api/voice/status             switches, caps, agents and today's numbers
   GET  /api/voice/calls              the call log, newest first
+  GET  /api/voice/calls/{id}         one call in full: transcript, recording link, Vyora's analysis
   GET  /api/voice/patients/{id}/call-preferences   a patient's phone-call opt-in
   PUT  /api/voice/patients/{id}/call-preferences   record it, change it, or stop all calls
   GET  /api/voice/agents             language -> Vyora agent mappings
@@ -55,9 +56,11 @@ from app.schemas.voice import (
     VoiceAgentInfo,
     VoiceAgentSwitch,
     VoiceCall,
+    VoiceCallDetail,
     VoiceStatus,
 )
 from app.services import booking_calls, prescription_readback, voice_call_service, voice_guards
+from app.services.call_answers import transcript_lines
 from app.services.voice_call_service import CallRequest
 from app.services.voice_wording import OPT_IN_TEXT_VERSION, VYORA_LOCALES, args_for_test_call
 
@@ -195,6 +198,66 @@ async def list_calls(
 ) -> list[VoiceCall]:
     rows = await repo.calls(limit=limit, offset=offset, patient_id=patient_id)
     return [_call_view(r) for r in rows]
+
+
+@router.get("/calls/{call_id}", response_model=VoiceCallDetail)
+async def get_call(
+    call_id: str = Path(pattern=r"^[0-9a-fA-F-]{36}$"),
+    repo: StaffVoiceRepository = Depends(staff_repository),
+) -> VoiceCallDetail:
+    """One call in full, for its panel in the patient record: transcript, recording link and analysis."""
+    row = await repo.call(call_id)
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Call not found")
+    summary, classification, fields = _analysis_view(row.get("analysis"))
+    return VoiceCallDetail.model_validate(
+        {
+            **_call_view(row).model_dump(),
+            "vyora_call_id": row.get("vyora_call_id"),
+            "vyora_agent_id": row.get("vyora_agent_id"),
+            "started_by": "staff" if row.get("requested_by") else "scheduler",
+            "transcript": [{"who": who, "text": text} for who, text in transcript_lines(row.get("transcript"))],
+            "summary": summary,
+            "classification": classification,
+            "analysis_fields": fields,
+            "updated_at": row.get("updated_at"),
+        }
+    )
+
+
+def _scalar(value: Any) -> str | None:
+    """A readable one-line value, or None for anything nested or empty."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, (int, float)):
+        return str(value)
+    if isinstance(value, str):
+        return value.strip()[:500] or None
+    if isinstance(value, list) and value and all(isinstance(v, (str, int, float)) for v in value):
+        return ", ".join(str(v) for v in value)[:500]
+    return None
+
+
+def _analysis_view(analysis: Any) -> tuple[str | None, str | None, list[dict[str, str]]]:
+    """(summary, classification, other fields) from Vyora's post-call analysis, whatever its shape."""
+    if not isinstance(analysis, dict):
+        return None, None, []
+    summary = _scalar(analysis.get("summary"))
+    classification = _scalar(analysis.get("classification"))
+    fields: list[dict[str, str]] = []
+    for group in ("custom", "platform"):
+        values = analysis.get(group)
+        if not isinstance(values, dict):
+            continue
+        for name, value in values.items():
+            text = _scalar(value)
+            if name == "summary" and summary is None:
+                summary = text
+            elif name == "classification" and classification is None:
+                classification = text
+            elif text is not None and len(fields) < 40:
+                fields.append({"name": str(name)[:80], "value": text})
+    return summary, classification, fields
 
 
 @router.get("/follow-ups", response_model=list[VoiceCall])

@@ -161,6 +161,23 @@ export async function listCalls(
   return (await api(`/voice/calls?${params}`, { signal })).json()
 }
 
+/** One call in full: who said what, and Vyora's own analysis (unverified). */
+export interface VoiceCallDetail extends VoiceCall {
+  vyoraCallId: string | null
+  vyoraAgentId: string | null
+  startedBy: "scheduler" | "staff"
+  /** In order; the patient's words verbatim. */
+  transcript: { who: "agent" | "patient"; text: string }[]
+  summary: string | null
+  classification: string | null
+  analysisFields: { name: string; value: string }[]
+  updatedAt: string | null
+}
+
+export async function getCall(id: string, signal?: AbortSignal): Promise<VoiceCallDetail> {
+  return (await api(`/voice/calls/${id}`, { signal })).json()
+}
+
 export async function getVoiceStatus(signal?: AbortSignal): Promise<VoiceStatus> {
   return (await api("/voice/status", { signal })).json()
 }

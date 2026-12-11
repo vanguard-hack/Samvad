@@ -2,7 +2,6 @@ import {
   AudioLinesIcon,
   BotMessageSquareIcon,
   MessagesSquareIcon,
-  PhoneCallIcon,
   SettingsIcon,
   UserRoundIcon,
   UsersIcon,
@@ -34,8 +33,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "conversations", to: "/conversations", icon: BotMessageSquareIcon },
       { key: "consultations", to: "/consultations", icon: MessagesSquareIcon },
       { key: "assistant", to: "/samvad-assistant", icon: DoctorIcon },
-      // Automated patient phone calls (Vyora); sidebar only, not the phone tab bar.
-      { key: "phoneCalls", to: "/phone-calls", icon: PhoneCallIcon },
     ],
   },
 ]
