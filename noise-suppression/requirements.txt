@@ -1,0 +1,7 @@
+# Python packages for the service. The noise suppression engine itself (libdf.so) and the model
+# are built/downloaded by the Dockerfile - see README.md.
+numpy>=1.22
+soxr>=0.3.5
+fastapi>=0.100
+uvicorn[standard]>=0.23
+python-multipart>=0.0.6
