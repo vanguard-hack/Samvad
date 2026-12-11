@@ -156,11 +156,6 @@ export function PatientDetailPage() {
         <Section title={t("newPatient.step.language")}>
           <Row label={t("newPatient.language")}>
             {lang.englishName}
-            {lang.code !== "en" && (
-              <span lang={lang.code} dir={lang.dir} className="ms-1.5 text-muted-foreground">
-                {lang.nativeName}
-              </span>
-            )}
             {!lang.voice && <span className="text-caution"> · {t("newPatient.pictureMode")}</span>}
           </Row>
           <Row label={t("newPatient.canRead")}>{patient.can_read ? t("patientDetail.yes") : t("patientDetail.no")}</Row>
