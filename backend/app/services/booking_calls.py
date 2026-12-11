@@ -17,7 +17,7 @@ appointment, or on a follow-up whose answer was "wants a different time"):
             had booked it on the Consultations page.
 
 Nothing is booked during the call, and the call carries no prescription or medical content: only the
-doctor's name, the times, and the fixed wording below. en is final; hi/kn/ta are unreviewed DRAFTS and
+doctor's name, the times, and the fixed wording below. en is final; hi/kn/ta/bn/mr/te are unreviewed DRAFTS and
 reach patients as they are (the wording_reviewed gate was removed at the user's request).
 """
 
@@ -73,6 +73,30 @@ _WORDS: dict[str, dict[str, Any]] = {
         "question": {2: "இவற்றில் எந்த நேரம் உங்களுக்குச் சரியாக இருக்கும்: முதலாவது அல்லது இரண்டாவது? அல்லது இவற்றில் எதுவும் வேண்டாம் என்று சொல்லுங்கள்.",
                      3: "இவற்றில் எந்த நேரம் உங்களுக்குச் சரியாக இருக்கும்: முதலாவது, இரண்டாவது அல்லது மூன்றாவது? அல்லது இவற்றில் எதுவும் வேண்டாம் என்று சொல்லுங்கள்."},
         "closing": "நன்றி. இந்த நேரத்தை கிளினிக் உங்களிடம் உறுதி செய்யும். வணக்கம்.",
+    },
+    "bn": {
+        "purpose_label": "অ্যাপয়েন্টমেন্ট বুকিং",
+        "head": "{doctor}-এর কাছে আপনার জন্য এই সময়গুলি খালি আছে।",
+        "options": ("প্রথম", "দ্বিতীয়", "তৃতীয়"),
+        "question": {2: "এর মধ্যে কোন সময়টি আপনার সুবিধা: প্রথম না দ্বিতীয়? অথবা বলুন, এর কোনোটিই নয়।",
+                     3: "এর মধ্যে কোন সময়টি আপনার সুবিধা: প্রথম, দ্বিতীয় না তৃতীয়? অথবা বলুন, এর কোনোটিই নয়।"},
+        "closing": "ধন্যবাদ। ক্লিনিক আপনার সঙ্গে সময়টি নিশ্চিত করবে। নমস্কার।",
+    },
+    "mr": {
+        "purpose_label": "अपॉइंटमेंट बुकिंग",
+        "head": "{doctor} यांच्याकडे तुमच्यासाठी या वेळा उपलब्ध आहेत.",
+        "options": ("पहिली", "दुसरी", "तिसरी"),
+        "question": {2: "यापैकी कोणती वेळ तुम्हाला सोयीची आहे: पहिली की दुसरी? किंवा यापैकी कोणतीही नाही असे सांगा.",
+                     3: "यापैकी कोणती वेळ तुम्हाला सोयीची आहे: पहिली, दुसरी की तिसरी? किंवा यापैकी कोणतीही नाही असे सांगा."},
+        "closing": "धन्यवाद. क्लिनिक तुमच्याशी ही वेळ निश्चित करेल. नमस्कार.",
+    },
+    "te": {
+        "purpose_label": "అపాయింట్‌మెంట్ బుకింగ్",
+        "head": "{doctor} గారి దగ్గర మీ కోసం ఈ సమయాలు ఖాళీగా ఉన్నాయి.",
+        "options": ("మొదటిది", "రెండవది", "మూడవది"),
+        "question": {2: "వీటిలో ఏ సమయం మీకు సరిపోతుంది: మొదటిదా లేక రెండవదా? లేదా వీటిలో ఏదీ వద్దు అని చెప్పండి.",
+                     3: "వీటిలో ఏ సమయం మీకు సరిపోతుంది: మొదటిదా, రెండవదా లేక మూడవదా? లేదా వీటిలో ఏదీ వద్దు అని చెప్పండి."},
+        "closing": "ధన్యవాదాలు. క్లినిక్ ఈ సమయాన్ని మీతో నిర్ధారిస్తుంది. నమస్కారం.",
     },
 }
 BOOKING_LANGUAGES = frozenset(_WORDS)
@@ -157,7 +181,7 @@ def _minutes(t: dt.time) -> int:
 def booking_args(language: str, *, doctor: str, slots: list[TimeSlot], clinic_name: str, patient_name: str) -> dict[str, str]:
     """custom_args for the thin-script agent: the doctor's name and the slots in words, nothing else."""
     words = _WORDS[language]
-    end = "।" if language == "hi" else "."
+    end = "।" if language in ("hi", "bn") else "."
     parts = [words["head"].format(doctor=doctor.strip())]
     for label, slot in zip(words["options"], slots, strict=False):
         parts.append(f"{label}: {when_words(slot.date, slot.start, language)}{end}")

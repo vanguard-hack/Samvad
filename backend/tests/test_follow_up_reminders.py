@@ -83,13 +83,44 @@ def test_indian_language_times_say_quarter_hours():
     assert fu.when_words(dt.date(2026, 12, 18), dt.time(16, 30), "ta") == (
         "வெள்ளிக்கிழமை, டிசம்பர் பதினெட்டாம் தேதி, மாலை நான்கு மணி முப்பது நிமிடத்திற்கு"
     )
-    for language in ("hi", "kn", "ta"):
+    for language in ("hi", "kn", "ta", "bn", "mr", "te"):
         with pytest.raises(fu.NotSayable):
             fu.time_words(dt.time(10, 10), language)
 
 
+def test_bengali_marathi_telugu_dates_and_times():
+    friday = dt.date(2026, 12, 18)
+    assert fu.when_words(friday, dt.time(10, 30), "bn") == "শুক্রবার, আঠারোই ডিসেম্বর, সকাল সাড়ে দশটায়"
+    assert fu.time_words(dt.time(13, 30), "bn") == "দুপুর দেড়টায়"
+    assert fu.time_words(dt.time(14, 30), "bn") == "দুপুর আড়াইটায়"
+    assert fu.time_words(dt.time(9, 15), "bn") == "সকাল সোয়া নটায়"
+    assert fu.time_words(dt.time(11, 45), "bn") == "সকাল পৌনে বারোটায়"
+    assert fu.time_words(dt.time(16, 0), "bn") == "বিকেল চারটেয়"
+    assert fu.time_words(dt.time(18, 30), "bn") == "সন্ধ্যা সাড়ে ছটায়"
+    assert fu.date_words(dt.date(2027, 1, 1), "bn") == "শুক্রবার, পয়লা জানুয়ারি"
+
+    assert fu.when_words(friday, dt.time(10, 30), "mr") == "शुक्रवार, अठरा डिसेंबर रोजी सकाळी साडेदहा वाजता"
+    assert fu.time_words(dt.time(13, 30), "mr") == "दुपारी दीड वाजता"
+    assert fu.time_words(dt.time(14, 30), "mr") == "दुपारी अडीच वाजता"
+    assert fu.time_words(dt.time(9, 15), "mr") == "सकाळी सव्वानऊ वाजता"
+    assert fu.time_words(dt.time(12, 45), "mr") == "दुपारी पावणेएक वाजता"
+    assert fu.time_words(dt.time(17, 0), "mr") == "संध्याकाळी पाच वाजता"
+
+    assert fu.when_words(friday, dt.time(10, 0), "te") == "శుక్రవారం, డిసెంబర్ పద్దెనిమిదవ తేదీ, ఉదయం పది గంటలకు"
+    assert fu.time_words(dt.time(13, 0), "te") == "మధ్యాహ్నం ఒంటి గంటకు"
+    assert fu.time_words(dt.time(13, 30), "te") == "మధ్యాహ్నం ఒంటి గంట ముప్పై నిమిషాలకు"
+    assert fu.time_words(dt.time(16, 45), "te") == "సాయంత్రం నాలుగు గంటల నలభై ఐదు నిమిషాలకు"
+
+
+def test_bengali_marathi_telugu_follow_up_calls():
+    for language, marker in (("bn", "ফলো-আপ ভিজিট"), ("mr", "फॉलो-अप भेट"), ("te", "ఫాలో-అప్ విజిట్")):
+        [req] = plan(FollowUpStore(language, appointments=[appointment()]), at(10))
+        assert req.source_problem is None and marker in req.custom_args["message"], language
+        assert "Dr. Meera Rao" in req.custom_args["message"] and tuple(req.custom_args) == THIN_SCRIPT_VARIABLES
+
+
 def test_every_day_of_the_month_has_words():
-    for language in ("en", "hi", "kn", "ta"):
+    for language in ("en", "hi", "kn", "ta", "bn", "mr", "te"):
         for n in range(1, 32):
             assert fu.date_words(dt.date(2026, 1, n), language)
 

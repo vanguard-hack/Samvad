@@ -15,7 +15,7 @@ course, never past the follow-up date for "until review", and never more than VO
 
 Medicine names and dosages are read as the doctor wrote them; frequency and route come from the fixed,
 reviewed wording in prescription_wording.py. Free text (instructions, notes, 'other') is never read.
-The sentence templates below for hi/kn/ta are unreviewed DRAFTS and reach patients as they are (the
+The sentence templates below for hi/kn/ta/bn/mr/te are unreviewed DRAFTS and reach patients as they are (the
 wording_reviewed gate was removed at the user's request).
 """
 
@@ -38,7 +38,7 @@ MAX_MEDICINES_PER_CALL = 6  # more than this is too long to follow on a call: st
 DEFAULT_CALL_TIME = dt.time(10, 0)
 RETRY_AFTER = dt.timedelta(minutes=30)
 
-# The sentence around the medicines. en is reviewed; hi/kn/ta are drafts (see the module docstring).
+# The sentence around the medicines. en is reviewed; the others are drafts (see the module docstring).
 _REMINDER: dict[str, dict[str, str]] = {
     "en": {
         "purpose_label": "a medicine reminder",
@@ -67,6 +67,27 @@ _REMINDER: dict[str, dict[str, str]] = {
         "tail": "மருத்துவர் சொன்னபடி எடுத்துக்கொள்ளுங்கள்.",
         "question": "இந்த மருந்துகளை மருத்துவர் சொன்னபடி எடுத்துக்கொள்கிறீர்களா?",
         "closing": "நன்றி. ஏதாவது கேள்வி இருந்தால் கிளினிக்கை அழையுங்கள். வணக்கம்.",
+    },
+    "bn": {
+        "purpose_label": "ওষুধের রিমাইন্ডার",
+        "head": "আজ আপনাকে এই ওষুধগুলি নিতে হবে।",
+        "tail": "অনুগ্রহ করে ডাক্তারের পরামর্শ মতো এগুলি নিন।",
+        "question": "আপনি কি ডাক্তারের পরামর্শ মতো এই ওষুধগুলি নিচ্ছেন?",
+        "closing": "ধন্যবাদ। কোনো প্রশ্ন থাকলে অনুগ্রহ করে ক্লিনিকে ফোন করুন। নমস্কার।",
+    },
+    "mr": {
+        "purpose_label": "औषधांच्या आठवणी",
+        "head": "आज तुम्हाला ही औषधे घ्यायची आहेत.",
+        "tail": "कृपया डॉक्टरांनी सांगितल्याप्रमाणे ती घ्या.",
+        "question": "तुम्ही ही औषधे डॉक्टरांनी सांगितल्याप्रमाणे घेत आहात का?",
+        "closing": "धन्यवाद. काही प्रश्न असल्यास कृपया क्लिनिकला फोन करा. नमस्कार.",
+    },
+    "te": {
+        "purpose_label": "మందుల రిమైండర్",
+        "head": "ఈ రోజు మీరు ఈ మందులు తీసుకోవాలి.",
+        "tail": "దయచేసి డాక్టర్ చెప్పినట్లు వాటిని తీసుకోండి.",
+        "question": "మీరు ఈ మందులను డాక్టర్ చెప్పినట్లు తీసుకుంటున్నారా?",
+        "closing": "ధన్యవాదాలు. ఏవైనా ప్రశ్నలు ఉంటే దయచేసి క్లినిక్‌కు కాల్ చేయండి. నమస్కారం.",
     },
 }
 REMINDER_LANGUAGES = frozenset(_REMINDER)
@@ -139,7 +160,7 @@ def _medicine_line(m: Medicine, language: str) -> str:
     parts = [m.name.strip(), m.dosage.strip(), pw.FREQUENCY[m.frequency][language]]
     if m.route in pw.ROUTE:  # 'other' is free text: not read
         parts.append(pw.ROUTE[m.route][language])
-    end = "।" if language == "hi" else "."
+    end = "।" if language in ("hi", "bn") else "."
     return ", ".join(p for p in parts if p) + end
 
 

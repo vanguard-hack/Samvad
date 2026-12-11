@@ -378,7 +378,7 @@ def test_every_code_has_wording_in_every_language():
     from typing import get_args
 
     from app.schemas.prescriptions import DurationUnit, Frequency, Route
-    languages = {"en", "hi", "kn", "ta"}
+    languages = {"en", "hi", "kn", "ta", "bn", "mr", "te"}
     assert set(prescription_wording.FREQUENCY) | {"other"} == set(get_args(Frequency))
     assert set(prescription_wording.ROUTE) | {"other"} == set(get_args(Route))
     assert set(prescription_wording._UNITS) | set(prescription_wording._OPEN) == set(get_args(DurationUnit))

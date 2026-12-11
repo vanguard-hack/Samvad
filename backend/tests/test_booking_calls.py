@@ -112,6 +112,17 @@ def test_the_call_offers_the_slots_in_words():
     assert "पहला: गुरुवार, सत्रह दिसंबर को सुबह साढ़े नौ बजे।" in two["message"] and "पहला या दूसरा" in two["question"]
 
 
+def test_bengali_marathi_telugu_booking_calls():
+    bn = bc.booking_args("bn", doctor="Dr. Kavita Menon", slots=slots()[:2], clinic_name="Asha", patient_name="L")
+    assert "প্রথম: বৃহস্পতিবার, সতেরোই ডিসেম্বর, সকাল সাড়ে নটায়।" in bn["message"] and "প্রথম না দ্বিতীয়" in bn["question"]
+    mr = bc.booking_args("mr", doctor="Dr. Kavita Menon", slots=slots(), clinic_name="Asha", patient_name="L")
+    assert "पहिली: गुरुवार, सतरा डिसेंबर रोजी सकाळी साडेनऊ वाजता." in mr["message"] and "पहिली, दुसरी की तिसरी" in mr["question"]
+    te = bc.booking_args("te", doctor="Dr. Kavita Menon", slots=slots(), clinic_name="Asha", patient_name="L")
+    assert "మొదటిది: గురువారం, డిసెంబర్ పదిహేడవ తేదీ, ఉదయం తొమ్మిది గంటల ముప్పై నిమిషాలకు." in te["message"]
+    for args in (bn, mr, te):
+        assert tuple(args) == THIN_SCRIPT_VARIABLES
+
+
 # ---------------------------------------------------------------------------
 # Planning a call
 # ---------------------------------------------------------------------------

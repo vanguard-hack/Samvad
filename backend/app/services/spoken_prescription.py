@@ -2,7 +2,7 @@
 
 The printed prescription's fixed wording (prescription_wording.py) uses digits ("2 times a day");
 Indic TTS misreads digits, and the agent is told numbers arrive as words. So:
-  * SPOKEN_FREQUENCY: the same fixed wording with its numbers in words (en/hi/kn/ta);
+  * SPOKEN_FREQUENCY: the same fixed wording with its numbers in words (en/hi/kn/ta/bn/mr/te);
   * dose_words (English only): the doctor's typed dose, converted ONLY when it is one number and one
     known unit ("500 mg", "0.5 ml", "1/2 tablet"). Anything else ("1-0-1", "500 mg + 125 mg",
     "as directed") raises NotReadable: the call is not placed and staff call instead. A dose is never
@@ -27,6 +27,9 @@ _DIGIT_WORDS = {
     "hi": {"1": "एक", "2": "दो", "3": "तीन", "4": "चार", "6": "छह", "8": "आठ", "12": "बारह"},
     "kn": {"1": "ಒಂದು", "2": "ಎರಡು", "3": "ಮೂರು", "4": "ನಾಲ್ಕು", "6": "ಆರು", "8": "ಎಂಟು", "12": "ಹನ್ನೆರಡು"},
     "ta": {"1": "ஒரு", "2": "இரண்டு", "3": "மூன்று", "4": "நான்கு", "6": "ஆறு", "8": "எட்டு", "12": "பன்னிரண்டு"},
+    "bn": {"1": "এক", "2": "দুই", "3": "তিন", "4": "চার", "6": "ছয়", "8": "আট", "12": "বারো"},
+    "mr": {"1": "एक", "2": "दोन", "3": "तीन", "4": "चार", "6": "सहा", "8": "आठ", "12": "बारा"},
+    "te": {"1": "ఒక", "2": "రెండు", "3": "మూడు", "4": "నాలుగు", "6": "ఆరు", "8": "ఎనిమిది", "12": "పన్నెండు"},
 }
 
 

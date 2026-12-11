@@ -286,7 +286,10 @@ def test_test_call_args_fill_exactly_the_thin_script_variables():
     assert tuple(a) == voice_wording.THIN_SCRIPT_VARIABLES
     assert "Asha Clinic" in a["message"] and a["name"] == "Lakshmi"
     assert a["identity_question"] == voice_wording.NOT_USED
-    assert voice_wording.args_for_test_call("ml", clinic_name="x", callee_name="y") is None  # no reviewed wording yet
+    assert voice_wording.args_for_test_call("ml", clinic_name="x", callee_name="y") is None  # no wording yet
+    for language in ("bn", "mr", "te"):
+        a = voice_wording.args_for_test_call(language, clinic_name="Asha Clinic", callee_name="L")
+        assert a and "Asha Clinic" in a["message"] and tuple(a) == voice_wording.THIN_SCRIPT_VARIABLES
 
 
 def test_odia_uses_vyoras_code_and_languages_without_voices_are_absent():

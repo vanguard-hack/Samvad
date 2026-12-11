@@ -115,7 +115,7 @@ def test_english_message_uses_fixed_wording_and_skips_free_text_route():
     assert args["identity_question"] == args["identity_answer_hint"] == "-"
 
 
-@pytest.mark.parametrize("language", ["hi", "kn", "ta"])
+@pytest.mark.parametrize("language", ["hi", "kn", "ta", "bn", "mr", "te"])
 def test_other_languages_use_the_reviewed_medicine_wording(language):
     args = mr.reminder_args(language, [med()], clinic_name="Asha", patient_name="X")
     assert mr.pw.FREQUENCY["twiceDaily"][language] in args["message"]
