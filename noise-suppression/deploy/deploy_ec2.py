@@ -160,13 +160,15 @@ def main():
         region_name=args.region,
     )
     try:
-        print("Signed in as", session.client("sts").get_caller_identity()["Arn"])
+        arn = session.client("sts").get_caller_identity()["Arn"]
+        # Workflow logs are public on a public repository, so leave the account and user out there.
+        print("Signed in to AWS." if os.environ.get("GITHUB_ACTIONS") else f"Signed in as {arn}")
         ssm = session.client("ssm")
         check_server(ssm, args.instance_id)
         if not args.check:
             deploy(ssm, args.instance_id, args.branch)
     except (BotoCoreError, ClientError) as e:
-        sys.exit(f"AWS error: {e}")
+        sys.exit("AWS error: " + re.sub(r"arn:aws:\S+|\b\d{12}\b", "[hidden]", str(e)))
 
 
 if __name__ == "__main__":
