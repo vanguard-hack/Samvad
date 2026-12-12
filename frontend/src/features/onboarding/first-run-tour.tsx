@@ -16,8 +16,9 @@ import { REPLAY_TOUR_EVENT } from "./tour-events"
 
 /**
  * First sign-in tour: a welcome card, then one stop per sidebar section, each spotlighting the
- * real item it describes. Shown once per doctor (remembered on the account, so a second device
- * doesn't repeat it, and on this device in case that save fails); replayable from the account menu.
+ * real item it describes. Shown on the account's first sign-in only: it counts as seen the moment
+ * it opens (remembered on the account, checked against the server so a second device doesn't
+ * repeat it, and on this device in case that save fails); replayable from the account menu.
  */
 
 const TOUR_VERSION = "v1"
@@ -56,17 +57,43 @@ function useTourVisibility() {
   const { user, isLoaded } = useAuth()
   const [open, setOpen] = useState(false)
 
+  const userId = user?.id
   useEffect(() => {
-    if (!isLoaded || !user) return
-    if (user.user_metadata?.[METADATA_KEY] === true || localStorage.getItem(storageKey(user.id)) === "done") return
-    if (localStorage.getItem(testSignInKey(user.id)) !== null) {
+    if (!isLoaded || !user || !userId) return
+    if (user.user_metadata?.[METADATA_KEY] === true || localStorage.getItem(storageKey(userId)) === "done") return
+    if (localStorage.getItem(testSignInKey(userId)) !== null) {
       markTourDone(user)
       return
     }
-    // Let the shell settle (sidebar width, fonts) before measuring the first stop.
-    const t = window.setTimeout(() => setOpen(true), 600)
-    return () => window.clearTimeout(t)
-  }, [isLoaded, user])
+    let cancelled = false
+    let timer: number | undefined
+    void (async () => {
+      // The session cached in the browser can be older than the account's "seen" flag (set on
+      // another device or in another tab), so ask the server. If it can't answer, don't show:
+      // missing the tour is better than showing it a second time.
+      const fresh = await supabase?.auth.getUser().catch(() => null)
+      const freshUser = fresh?.data.user
+      if (cancelled || !freshUser) return
+      if (freshUser.user_metadata?.[METADATA_KEY] === true) {
+        localStorage.setItem(storageKey(userId), "done")
+        return
+      }
+      // Let the shell settle (sidebar width, fonts) before measuring the first stop.
+      timer = window.setTimeout(() => {
+        if (cancelled) return
+        // Seen as soon as it opens: signing out, reloading or closing the tab mid-tour must not
+        // bring it back on the next sign-in. Only the account menu's "replay" shows it again.
+        markTourDone(freshUser)
+        setOpen(true)
+      }, 600)
+    })()
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+    // Keyed on the account, not the user object: a metadata update must not restart this check.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded, userId])
 
   useEffect(() => {
     const onReplay = () => setOpen(true)
