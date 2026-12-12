@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
@@ -19,11 +19,23 @@ import {
   VOLUMES,
   type SpeechSettings,
 } from "@/features/settings/speech-settings"
-import { getLanguage } from "@/i18n/languages"
 import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { VoicePicker } from "@/features/settings/voice-picker"
 import { ShortcutRecorder } from "@/features/settings/shortcut-recorder"
 import { AudioInputSelect } from "@/features/speech/audio-input-menu"
+import {
+  cleanHost,
+  OFFLINE_DECODERS,
+  OFFLINE_MODES,
+  OFFLINE_VOICES,
+  setOfflineSettings,
+  useOfflineSettings,
+  validPort,
+  type OfflineSettings,
+} from "@/features/settings/offline-settings"
+import { fetchSpeechStatus, type SpeechStatus } from "@/features/speech/speech-status"
+import { OfflineTry } from "@/features/settings/offline-try"
+import { getLanguage } from "@/i18n/languages"
 import { useAuth } from "@/auth/auth-provider"
 import { APP_LANGUAGES, preferredLanguage, savePreferredLanguage } from "@/features/settings/app-language"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -154,6 +166,130 @@ function Section({ legend, hint, children }: { legend: string; hint: string; chi
 }
 
 
+/** A port typed in by hand; saved as soon as it is valid. */
+function PortInput({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (port: number) => void }) {
+  const [text, setText] = useState(String(value))
+  const valid = validPort(text) !== null
+  return (
+    <FloatingLabelInput
+      id={id}
+      label={label}
+      containerClassName="w-28"
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={65535}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value)
+        const port = validPort(e.target.value)
+        if (port !== null) onChange(port)
+      }}
+      onBlur={() => setText(String(value))}
+      aria-invalid={!valid}
+    />
+  )
+}
+
+/**
+ * Offline mode: where the clinic's speech box is on the local network, when to use it, its voice
+ * and decoder, and a button that checks it (through the backend, which is what calls it).
+ */
+function OfflineSection({ doctorLanguage }: { doctorLanguage: string }) {
+  const { t } = useTranslation()
+  const settings = useOfflineSettings()
+  const update = (patch: Partial<OfflineSettings>) => setOfflineSettings(patch)
+  const [host, setHost] = useState(settings.host)
+  const [testing, setTesting] = useState(false)
+  const [result, setResult] = useState<{ status?: SpeechStatus; error?: string } | null>(null)
+  const ctrl = useRef<AbortController | null>(null)
+
+  const modes = OFFLINE_MODES.map((k) => ({ value: k, label: t(`offline.modes.${k}`) }))
+  const voices = OFFLINE_VOICES.map((k) => ({ value: k, label: t(`offline.voices.${k}`) }))
+  const decoders = OFFLINE_DECODERS.map((k) => ({ value: k, label: t(`offline.decoders.${k}`) }))
+
+  const test = async () => {
+    ctrl.current?.abort()
+    ctrl.current = new AbortController()
+    setTesting(true)
+    setResult(null)
+    try {
+      // The box is reached with the saved address: save what is typed first.
+      const typed = cleanHost(host)
+      setHost(typed)
+      update({ host: typed })
+      setResult({ status: await fetchSpeechStatus({ ...settings, host: typed }, ctrl.current.signal) })
+    } catch (err) {
+      if (!ctrl.current.signal.aborted) setResult({ error: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  const s = result?.status
+  const word = (ok: boolean) => t(ok ? "offline.testResult.up" : "offline.testResult.down")
+  return (
+    <Section legend={t("offline.section")} hint={t("offline.sectionHint")}>
+      <Setting id="offline-mode" label={t("offline.mode")} hint={t("offline.modeHint")}>
+        <Choice id="offline-mode" value={settings.mode} options={modes} onChange={(v) => update({ mode: v as OfflineSettings["mode"] })} />
+      </Setting>
+      <Setting id="offline-host" label={t("offline.host")} hint={t("offline.hostHint")}>
+        <FloatingLabelInput
+          id="offline-host"
+          label={t("offline.hostLabel")}
+          containerClassName="w-52"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          value={host}
+          onChange={(e) => setHost(e.target.value)}
+          onBlur={() => {
+            const clean = cleanHost(host)
+            setHost(clean)
+            update({ host: clean })
+          }}
+        />
+      </Setting>
+      <Setting id="offline-stt-port" label={t("offline.ports")} hint={t("offline.portsHint")}>
+        <PortInput id="offline-stt-port" label={t("offline.sttPort")} value={settings.sttPort} onChange={(sttPort) => update({ sttPort })} />
+        <PortInput id="offline-tts-port" label={t("offline.ttsPort")} value={settings.ttsPort} onChange={(ttsPort) => update({ ttsPort })} />
+      </Setting>
+      <Setting id="offline-voice" label={t("offline.voice")} hint={t("offline.voiceHint")}>
+        <Choice id="offline-voice" value={settings.voice} options={voices} onChange={(v) => update({ voice: v as OfflineSettings["voice"] })} />
+      </Setting>
+      <Setting id="offline-decoder" label={t("offline.decoder")} hint={t("offline.decoderHint")}>
+        <Choice id="offline-decoder" value={settings.decoder} options={decoders} onChange={(v) => update({ decoder: v as OfflineSettings["decoder"] })} />
+      </Setting>
+      <div className="flex flex-col gap-2">
+        <div>
+          <p className="text-sm font-medium">{t("offline.try.label")}</p>
+          <p className="text-sm text-muted-foreground">{t("offline.try.hint")}</p>
+        </div>
+        <OfflineTry defaultLanguage={doctorLanguage} />
+      </div>
+      <div className="flex flex-col items-start gap-2">
+        <Button variant="outline" size="sm" onClick={() => void test()} disabled={testing}>
+          {t(testing ? "offline.testing" : "offline.test")}
+        </Button>
+        {result && (
+          <div role="status" className="space-y-0.5 text-xs text-muted-foreground">
+            {result.error && <p className="text-destructive">{t("offline.testResult.failed", { error: result.error })}</p>}
+            {s && <p>{t(s.internet ? "offline.internet.up" : "offline.internet.down")}</p>}
+            {s && (
+              <p className={cn(!(s.local.stt && s.local.tts) && "text-caution")}>
+                {t("offline.testResult.ok", { stt: word(s.local.stt), tts: word(s.local.tts) })}
+              </p>
+            )}
+            {s?.local.tts && s.local.ttsLanguages.length > 0 && (
+              <p>{t("offline.testResult.voices", { languages: s.local.ttsLanguages.map((c) => getLanguage(c).englishName).join(", ") })}</p>
+            )}
+          </div>
+        )}
+      </div>
+    </Section>
+  )
+}
+
 /**
  * The few settings a doctor needs to adjust (Sarvam has many more): the app language the doctor
  * signs in to (saved on their account); the doctor's language for the
@@ -245,6 +381,8 @@ export function SettingsPage() {
           <Choice id="settings-noise" value={settings.noise} options={noises} onChange={(v) => update({ noise: v as SpeechSettings["noise"] })} />
         </Setting>
       </Section>
+
+      <OfflineSection doctorLanguage={doctorLanguage} />
 
       {/* Phones have no keyboard, so no shortcut section. */}
       {!isMobile && (

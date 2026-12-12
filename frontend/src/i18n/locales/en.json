@@ -1221,5 +1221,85 @@
     "stop": "Stop",
     "voiceStart": "Start voice mode",
     "voiceStop": "Stop voice mode"
+  },
+  "offline": {
+    "section": "Offline mode",
+    "sectionHint": "If the internet drops, Samvad listens and speaks through the clinic's speech box on the local network, straight from this browser: no internet and no Samvad backend needed. Translation still needs the internet. Saved on this device.",
+    "mode": "Use the speech box",
+    "modeHint": "Automatically switches back to the online services when the internet returns.",
+    "modes": {
+      "auto": "When the internet is down",
+      "cloud": "Never",
+      "local": "Always (to test it)"
+    },
+    "host": "Speech box address",
+    "hostLabel": "IP address",
+    "hostHint": "Its IP address or name on this network, for example 192.168.0.4. Empty: LOCAL_STT_URL / LOCAL_TTS_URL in frontend/.env.local.",
+    "ports": "Ports",
+    "portsHint": "Speech recognition and voice, 8001 and 8006 unless the box was set up differently.",
+    "sttPort": "Recognition",
+    "ttsPort": "Voice",
+    "portError": "Enter a port from 1 to 65535.",
+    "voice": "Offline voice",
+    "voiceHint": "The speech box has a female and a male voice in each language. Speed and volume settings apply only online.",
+    "voices": {
+      "female": "Female",
+      "male": "Male"
+    },
+    "decoder": "Recognition",
+    "decoderHint": "Fast transcribes 5 s of speech in about 1.5 s; Accurate takes about 2 s.",
+    "decoders": {
+      "ctc": "Fast (CTC)",
+      "rnnt": "Accurate (RNN-T)"
+    },
+    "test": "Test connection",
+    "testing": "Testing…",
+    "testResult": {
+      "ok": "Speech box: recognition {{stt}}, voice {{tts}}.",
+      "up": "working",
+      "down": "not answering",
+      "voices": "Voices: {{languages}}.",
+      "notSet": "No speech box address: type one above, or ask for LOCAL_STT_URL and LOCAL_TTS_URL to be set on the server.",
+      "failed": "Couldn't check: {{error}}"
+    },
+    "internet": {
+      "up": "Internet: connected.",
+      "down": "Internet: not reachable."
+    },
+    "badge": {
+      "local": "Offline: speech box",
+      "forced": "Speech box",
+      "none": "Offline: no speech"
+    },
+    "badgeHint": {
+      "local": "The internet is down: Samvad listens and speaks through the clinic's speech box.",
+      "forced": "Settings say to always use the clinic's speech box.",
+      "none": "The internet is down and the speech box isn't answering. Check it in Settings → Offline mode."
+    },
+    "notes": {
+      "translation": "No internet: Samvad shows what it hears, but can't translate until the internet is back (press Retry then).",
+      "cantHear": "Offline, Samvad can't hear {{language}}.",
+      "noVoice": "No offline voice for {{language}}: translations are shown on screen.",
+      "turns": "Offline, Samvad can't tell the languages apart: it assumes you take turns, so check who spoke on each message."
+    },
+    "try": {
+      "label": "Try it",
+      "hint": "Tap the orb and talk, one sentence at a time. Samvad shows what it heard, then the translation, and says it in the other language. With \"Always (to test it)\" above, this tests the speech box. Translation needs the internet; without it Samvad says back what it heard. Offline recognition has no English.",
+      "tap": "Tap the orb to talk",
+      "start": "Start talking",
+      "stop": "Stop",
+      "micError": "Couldn't use the microphone. Allow it in the browser's address bar, then try again.",
+      "youSaid": "You said:",
+      "translation": "Translation:",
+      "translating": "Translating…",
+      "state": {
+        "idle": "Ready",
+        "connecting": "Connecting…",
+        "listening": "Listening… speak, then pause",
+        "thinking": "Working…",
+        "speaking": "Speaking…",
+        "error": "Something went wrong"
+      }
+    }
   }
 }

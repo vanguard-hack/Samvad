@@ -427,7 +427,21 @@ export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { de
 
   // The connection is gone for good (reconnecting failed): end the session, keep the error shown.
   const onError = useCallback(() => endRef.current("failed"), [])
-  const transcription = useLiveTranscription({ language: "auto", mode: "codemix", reconnect: true, onFinal, onSpeech, muted, onError })
+  // Offline, speech recognition can't detect the language: it gets both people's (the doctor's first).
+  const spokenLanguages = useCallback(
+    () => (deafRef.current ? [pairRef.current.doctor] : [pairRef.current.doctor, pairRef.current.patient]),
+    [],
+  )
+  const transcription = useLiveTranscription({
+    language: "auto",
+    mode: "codemix",
+    reconnect: true,
+    onFinal,
+    onSpeech,
+    muted,
+    onError,
+    languages: spokenLanguages,
+  })
   const { start: startTranscription, stop: stopTranscription, state: transcriptionState } = transcription
 
   const start = useCallback(async () => {
