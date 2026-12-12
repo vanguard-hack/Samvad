@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
@@ -14,7 +13,7 @@ import { DiscardDialog } from "@/features/consultations/discard-dialog"
 import { PrescriptionEditor } from "@/features/prescriptions/prescription-editor"
 import { ReportLoader } from "@/features/reports/report-loader"
 import { ReportStatusBadge } from "@/features/reports/report-status-badge"
-import { downloadReportPdf, errorText, generateReport, getReport, reportLink, type Report } from "@/features/reports/reports-api"
+import { errorText, generateReport, getReport, reportLink, saveReportPdf, type Report } from "@/features/reports/reports-api"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
@@ -131,23 +130,21 @@ function DetailsAndReport({ appointment, onBusy, onLeave }: { appointment: Sampl
   return (
     <div className="flex flex-col gap-4">
       <AppointmentDetails appointmentId={id} known={appointment}>
-        <Row label={t("report.title")}>
-          {report === undefined ? (
-            <Skeleton className="h-4 w-20" role="status" aria-label={t("report.loading")} />
-          ) : report ? (
-            <ReportStatusBadge status={report.status} />
-          ) : (
-            <Badge variant="outline" className="text-muted-foreground">
-              {t("report.status.notGenerated")}
-            </Badge>
-          )}
-        </Row>
+        {report !== null && (
+          <Row label={t("report.title")}>
+            {report === undefined ? (
+              <Skeleton className="h-4 w-20" role="status" aria-label={t("report.loading")} />
+            ) : (
+              <ReportStatusBadge status={report.status} />
+            )}
+          </Row>
+        )}
       </AppointmentDetails>
       {busy === "generate" && <ReportLoader compact />}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {report && (
           <>
-            <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void run("pdf", "report.pdfError", () => downloadReportPdf(id))}>
+            <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void run("pdf", "report.pdfError", () => saveReportPdf(id))}>
               {busy === "pdf" ? <Spinner size={null} className="text-current" /> : <Download />}
               {t("report.downloadPdf")}
             </Button>
@@ -157,15 +154,10 @@ function DetailsAndReport({ appointment, onBusy, onLeave }: { appointment: Sampl
             </Button>
           </>
         )}
-        {report?.status !== "frozen" && (
-          <Button
-            size="sm"
-            onClick={() => void generate()}
-            disabled={busy !== null || cancelled || report === undefined}
-            title={cancelled ? t("report.cancelledHint") : undefined}
-          >
+        {report === null && (
+          <Button size="sm" onClick={() => void generate()} disabled={busy !== null || cancelled} title={cancelled ? t("report.cancelledHint") : undefined}>
             {busy === "generate" ? <Spinner size={null} className="text-current" /> : <FileTextSparkles />}
-            {report ? t("report.regenerate") : t("consultations.dialog.generateReport")}
+            {t("consultations.dialog.generateReport")}
           </Button>
         )}
       </div>

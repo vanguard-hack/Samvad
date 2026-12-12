@@ -13,10 +13,10 @@ type Props = React.ComponentProps<typeof Textarea> & { label: React.ReactNode; c
 function FloatingLabelTextarea({ id, label, className, containerClassName, ...props }: Props) {
   return (
     <div className={cn("relative w-full", containerClassName)}>
-      <Textarea id={id} placeholder=" " className={cn("peer pt-5", className)} {...props} />
+      <Textarea id={id} placeholder=" " className={cn("peer pt-[1.125rem]", className)} {...props} />
       <Label
         htmlFor={id}
-        className="pointer-events-none absolute start-2.5 top-1.5 max-w-[calc(100%-1.25rem)] truncate font-normal text-muted-foreground text-xs transition-all peer-placeholder-shown:top-3 peer-placeholder-shown:text-sm peer-focus:top-1.5 peer-focus:text-xs"
+        className="pointer-events-none absolute start-2.5 top-1 max-w-[calc(100%-1.25rem)] truncate font-normal text-muted-foreground text-xs transition-all peer-placeholder-shown:top-2 peer-placeholder-shown:text-sm peer-focus:top-1 peer-focus:text-xs"
       >
         {label}
       </Label>

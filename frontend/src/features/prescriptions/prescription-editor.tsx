@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Eye, FilePlus2, Languages, LockOpen, Plus, RefreshCw, Save, Trash2, TriangleAlert } from "lucide-react"
+import { ArrowDown, ArrowUp, Eye, FilePlus2, LockOpen, Plus, RefreshCw, Save, Trash2, TriangleAlert } from "lucide-react"
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -288,15 +288,16 @@ function Editor({ appointmentId, view, onView, onDirty, onReload, readOnly }: Ed
   return (
     <div className="flex flex-col gap-4">
       {readOnly && <ViewOnlyNote doctor={view.doctor.name} />}
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <PrescriptionStatusBadge status={p?.status} />
-        {approved && p.approvedAt && (
-          <span className="text-xs text-muted-foreground">
-            {t("prescription.approvedBy", { initials: p.approvedInitials, when: new Date(p.approvedAt).toLocaleString(i18n.language) })}
-          </span>
-        )}
-        <span className="text-xs text-muted-foreground">{t("prescription.manual")}</span>
-      </div>
+      {p?.status && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <PrescriptionStatusBadge status={p.status} />
+          {approved && p.approvedAt && (
+            <span className="text-xs text-muted-foreground">
+              {t("prescription.approvedBy", { initials: p.approvedInitials, when: new Date(p.approvedAt).toLocaleString(i18n.language) })}
+            </span>
+          )}
+        </div>
+      )}
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 rounded-sm border bg-muted/30 p-3 text-sm sm:grid-cols-3">
         <Fact label={t("report.patient")}>
@@ -316,12 +317,6 @@ function Editor({ appointmentId, view, onView, onDirty, onReload, readOnly }: Ed
         </p>
       )}
       {cancelled && <p className="text-xs text-muted-foreground">{t("prescription.cancelledHint")}</p>}
-      {language && (
-        <p className="flex items-start gap-2 rounded-sm border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
-          <Languages className="mt-0.5 size-3.5 shrink-0 text-primary" />
-          <span>{t("prescription.languageHint", { language: language.englishName })}</span>
-        </p>
-      )}
 
       <div className="flex flex-col gap-3">
         {form.medicines.map((m, i) => (
@@ -339,7 +334,6 @@ function Editor({ appointmentId, view, onView, onDirty, onReload, readOnly }: Ed
             onRemove={() => set("medicines", form.medicines.filter((x) => x.key !== m.key))}
           />
         ))}
-        {form.medicines.length === 0 && <p className="rounded-sm border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">{t("prescription.empty")}</p>}
         {!approved && !cancelled && !readOnly && (
           <Button
             variant="outline"
@@ -362,7 +356,7 @@ function Editor({ appointmentId, view, onView, onDirty, onReload, readOnly }: Ed
         <Native text={!dirty ? p?.translation?.doctorNotes : null} language={language} />
       </div>
 
-      <fieldset className="grid gap-3 rounded-sm border p-3 sm:grid-cols-[12rem_1fr]">
+      <fieldset className="grid gap-3 rounded-sm border p-3 sm:grid-cols-[10.5rem_1fr]">
         <legend className="px-1 text-sm font-medium">{t("report.followUp.title")}</legend>
         <FloatingLabelInput
           id="rx-follow-date"
@@ -406,7 +400,7 @@ function Editor({ appointmentId, view, onView, onDirty, onReload, readOnly }: Ed
             </Button>
             <Button size="sm" disabled={busy !== null} onClick={generate}>
               {busy === "generate" ? <Spinner size={null} className="text-current" /> : <FilePlus2 />}
-              {t(language ? "prescription.generate" : "prescription.generateEnglish")}
+              {t("prescription.generate")}
             </Button>
           </>
         )}
@@ -468,7 +462,7 @@ function MedicineCard({ row: m, number, count, locked, bad, translation, languag
       onValueChange={(v) => v && onChange({ [name]: v })}
       items={options.map((o) => ({ value: o, label: t(`prescription.${group}.${o}`) }))}
     >
-      <SelectTrigger id={id(name)} className="w-full rounded-sm" aria-invalid={bad.includes(name) || undefined}>
+      <SelectTrigger id={id(name)} className="w-full min-w-0 rounded-sm" aria-invalid={bad.includes(name) || undefined}>
         <SelectValue placeholder={t("prescription.choose")} />
       </SelectTrigger>
       <SelectContent>
@@ -500,23 +494,24 @@ function MedicineCard({ row: m, number, count, locked, bad, translation, languag
           </>
         )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+      {/* Each field only as wide as what goes in it. */}
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
         {input("name", LIMITS.name, required(label("name")))}
         {input("dosage", LIMITS.dosage, required(label("dosage")))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Labelled id={id("frequency")} label={label("frequency")} required>
+      <div className="flex flex-wrap items-start gap-3">
+        <Labelled id={id("frequency")} label={label("frequency")} required className="w-full sm:w-44">
           {choice("frequency", FREQUENCIES, "frequency")}
           {m.frequency === "other" && input("frequencyOther", LIMITS.frequencyOther)}
           <Native text={translation?.frequencyOther} language={language} />
         </Labelled>
-        <Labelled id={id("durationUnit")} label={label("duration")} required>
+        <Labelled id={id("durationUnit")} label={label("duration")} required className="w-full sm:w-52">
           <div className="flex gap-2">
             {isCounted(m.durationUnit) && (
               <FloatingLabelInput
                 id={id("durationValue")}
                 label={label("durationCount")}
-                containerClassName="w-24 shrink-0"
+                containerClassName="w-20 shrink-0"
                 type="number"
                 min={1}
                 max={365}
@@ -530,7 +525,7 @@ function MedicineCard({ row: m, number, count, locked, bad, translation, languag
             {choice("durationUnit", DURATION_UNITS, "durationUnit")}
           </div>
         </Labelled>
-        <Labelled id={id("route")} label={label("route")} required>
+        <Labelled id={id("route")} label={label("route")} required className="w-full sm:w-40">
           {choice("route", ROUTES, "route")}
           {m.route === "other" && input("routeOther", LIMITS.routeOther)}
           <Native text={translation?.routeOther} language={language} />
@@ -548,9 +543,9 @@ function MedicineCard({ row: m, number, count, locked, bad, translation, languag
   )
 }
 
-function Labelled({ id, label, required, children }: { id: string; label: string; required?: boolean; children: ReactNode }) {
+function Labelled({ id, label, required, className, children }: { id: string; label: string; required?: boolean; className?: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
       <Label htmlFor={id}>
         {label}
         {required && (

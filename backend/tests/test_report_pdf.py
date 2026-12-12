@@ -137,18 +137,24 @@ def test_short_fields_share_a_row_and_a_long_one_takes_the_full_width(printed):
 
 
 def test_tables_repeat_their_header_on_the_next_page(printed):
+    report_pdf.render(report(**{**CASES["many documents"], "related_appointments": [{**APPOINTMENT, "report_summary": "s" * 160}] * 30}))
+    assert len({page for page, *_, run in printed.text if run == "Appointment"}) >= 2
+
+
+def test_attached_documents_are_not_printed(printed):
     report_pdf.render(report(**CASES["many documents"]))
-    assert len({page for page, *_, run in printed.text if run == "Document"}) >= 2
+    assert "a_long_name_" not in "".join(run for *_, run in printed.text)
 
 
-def test_the_state_and_patient_id_are_on_every_page(printed):
+def test_the_patient_id_is_on_every_page_and_the_state_on_none(printed):
     long_name = {"code": "SMV-1001", "name": "Very Long Name " * 5, "age": 5, "sex": "M"}
-    for status, label in (("draft", "DRAFT - NOT APPROVED"), ("approved", "APPROVED - NOT YET FINAL"), ("frozen", "FINAL RECORD")):
+    for status in ("draft", "approved", "frozen"):
         printed.text.clear()
         report_pdf.render(report(status=status, patient=long_name, **sections(LONG["en"])))
         pages = {page for page, *_ in printed.text}
         assert len(pages) > 3
-        assert {page for page, *_, run in printed.text if run == label} == pages
+        text = " ".join(run for *_, run in printed.text)
+        assert not any(word in text for word in ("DRAFT", "APPROVED", "FINAL RECORD", "Frozen:", "Status:"))
         assert {page for page, _, y, *_, run in printed.text if "SMV-1001" in run and y < 20} == pages - {1}
 
 

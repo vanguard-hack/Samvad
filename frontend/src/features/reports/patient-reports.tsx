@@ -1,19 +1,15 @@
-import { ChevronLeft, ChevronRight, History, Lock, RefreshCw, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, History, RefreshCw, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
-import { AppointmentDetails, Row } from "@/features/consultations/appointment-details"
-import { AppointmentStatusBadge } from "@/features/consultations/columns"
+import { AppointmentDetails } from "@/features/consultations/appointment-details"
 import { DiscardDialog } from "@/features/consultations/discard-dialog"
 import { PrescriptionEditor } from "@/features/prescriptions/prescription-editor"
-import { PrescriptionStatusBadge } from "@/features/prescriptions/prescription-status-badge"
-import { ReportEditor } from "@/features/reports/report-editor"
-import { ReportStatusBadge } from "@/features/reports/report-status-badge"
+import { ReportView } from "@/features/reports/report-view"
 import { errorText, getPatientHistory, getReport, setAppointmentSeverity, type PatientAppointment, type Report, type Severity } from "@/features/reports/reports-api"
 import { toast } from "@/lib/toast"
 import { formatShortDate } from "@/lib/format"
@@ -26,13 +22,13 @@ import { cn } from "@/lib/utils"
 
 const PAGE_SIZE = 10
 /** The history's columns, shared by the header and every row so they line up. */
-const ROW = "gap-x-3 sm:grid-cols-[6.5rem_minmax(0,11rem)_minmax(0,1fr)_7.5rem_148px_148px] sm:pe-3"
+const ROW = "gap-x-3 sm:grid-cols-[6.5rem_minmax(0,11rem)_minmax(0,1fr)_148px_148px] sm:pe-3"
 
 /**
  * The patient's history: every appointment with any doctor of the clinic, newest first, 10 per page, with
- * search (id, doctor or symptoms) and a date filter. Each row shows only the date, doctor, symptoms and
- * report state, with severity and status changed in place; clicking it opens that appointment in a
- * dialog: its details and status, report and prescription. ?report=APT-####&tab=report (from
+ * search (id, doctor or symptoms) and a date filter. Each row shows only the date, doctor and symptoms,
+ * with severity and status changed in place; clicking it opens that appointment in a
+ * dialog: its details and status, report (as a PDF) and prescription. ?report=APT-####&tab=report (from
  * Generate report on the Consultations page) opens it directly.
  */
 export function PatientReports({ patientId }: { patientId: string }) {
@@ -87,6 +83,8 @@ export function PatientReports({ patientId }: { patientId: string }) {
     setParams(params, { replace: true })
   }
   const [dirty, setDirty] = useState(false)
+  // The open tab's buttons (the report's Export) sit on the tabs' line, at its end.
+  const [tabActions, setTabActions] = useState<HTMLDivElement | null>(null)
   const [confirmClose, setConfirmClose] = useState(false)
   const update = (id: string, change: Partial<PatientAppointment>) =>
     setHistory((rows) => rows?.map((a) => (a.id === id ? { ...a, ...change } : a)) ?? rows)
@@ -197,7 +195,6 @@ export function PatientReports({ patientId }: { patientId: string }) {
               <span className="ps-3">{t("patientHistory.col.date")}</span>
               <span>{t("patientHistory.col.doctor")}</span>
               <span>{t("patientHistory.col.symptoms")}</span>
-              <span>{t("patientHistory.col.report")}</span>
               <span>{t("patientHistory.severity.label")}</span>
               <span>{t("patientHistory.statusColumn")}</span>
             </div>
@@ -207,20 +204,12 @@ export function PatientReports({ patientId }: { patientId: string }) {
                   <button
                     type="button"
                     onClick={() => setOpen(a.id)}
-                    className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-sm py-1 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:col-span-4 sm:grid sm:grid-cols-subgrid"
+                    className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-sm py-1 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:col-span-3 sm:grid sm:grid-cols-subgrid"
                   >
                     <span className="tabular-nums sm:ps-3">{formatShortDate(a.date, lng)}</span>
-                    <span className="min-w-0 truncate">
-                      {a.mine === false && (
-                        <Lock className="me-1 inline size-3 align-[-1px] text-muted-foreground" aria-label={t("patientHistory.viewOnlyShort")} />
-                      )}
-                      {a.doctor.name}
-                    </span>
+                    <span className="min-w-0 truncate">{a.doctor.name}</span>
                     <span className="min-w-0 truncate text-muted-foreground max-sm:basis-full" title={a.reportSummary ?? undefined}>
                       {a.reportSummary ?? "—"}
-                    </span>
-                    <span>
-                      <ReportState status={a.reportStatus} />
                     </span>
                   </button>
                   {/* Other doctors' visits are shown, not changed: only the doctor who booked one changes it. */}
@@ -253,40 +242,35 @@ export function PatientReports({ patientId }: { patientId: string }) {
       )}
 
       <Dialog open={opened !== null} onOpenChange={(o) => !o && (dirty ? setConfirmClose(true) : setOpen(null))}>
-        <DialogContent className="max-h-[92vh] gap-4 overflow-y-auto sm:max-w-5xl">
-          {opened && history && (
+        <DialogContent className="max-h-[92vh] gap-4 overflow-y-auto sm:max-w-2xl">
+          {opened && (
             <>
               <DialogHeader>
-                <DialogTitle className="flex flex-wrap items-center gap-2">
-                  {t("consultations.dialog.title")}
-                  <span className="font-mono text-xs font-normal text-muted-foreground">{opened.id}</span>
-                  <AppointmentStatusBadge status={opened.status} />
-                </DialogTitle>
-                <DialogDescription>{t("consultations.dialog.description")}</DialogDescription>
+                <DialogTitle>{t("consultations.dialog.title")}</DialogTitle>
+                <DialogDescription>
+                  {formatShortDate(opened.date, lng)} · {opened.doctor.name}
+                </DialogDescription>
               </DialogHeader>
               <Tabs key={opened.id} value={tab} onValueChange={(v) => setOpen(opened.id, String(v))} className="flex min-w-0 flex-col gap-4">
-                <TabsList>
-                  <TabsTab value="details">{t("consultations.tab.details")}</TabsTab>
-                  <TabsTab value="report">{t("consultations.tab.report")}</TabsTab>
-                  <TabsTab value="prescription">{t("consultations.tab.prescription")}</TabsTab>
-                </TabsList>
+                <div className="flex flex-wrap items-center gap-2">
+                  <TabsList>
+                    <TabsTab value="details">{t("consultations.tab.details")}</TabsTab>
+                    <TabsTab value="report">{t("consultations.tab.report")}</TabsTab>
+                    <TabsTab value="prescription">{t("consultations.tab.prescription")}</TabsTab>
+                  </TabsList>
+                  <div ref={setTabActions} className="ms-auto flex flex-wrap items-center gap-2 empty:hidden" />
+                </div>
                 <TabsPanel value="details">
                   <AppointmentDetails
                     appointmentId={opened.id}
                     known={null}
+                    inPatientRecord
                     readOnly={opened.mine === false}
                     onChanged={(a) => update(a.id, { status: a.status, date: a.date, start: a.start, end: a.end })}
-                  >
-                    <Row label={t("report.title")}>
-                      <ReportState status={opened.reportStatus} />
-                    </Row>
-                    <Row label={t("prescription.title")}>
-                      <PrescriptionStatusBadge status={opened.prescriptionStatus} />
-                    </Row>
-                  </AppointmentDetails>
+                  />
                 </TabsPanel>
                 <TabsPanel value="report">
-                  <DialogReport appointment={opened} history={history} onChange={changed} readOnly={opened.mine === false} />
+                  <DialogReport appointment={opened} onChange={changed} readOnly={opened.mine === false} actions={tab === "report" ? tabActions : null} />
                 </TabsPanel>
                 <TabsPanel value="prescription">
                   <PrescriptionEditor
@@ -316,26 +300,15 @@ export function PatientReports({ patientId }: { patientId: string }) {
   )
 }
 
-function ReportState({ status }: { status: PatientAppointment["reportStatus"] }) {
-  const { t } = useTranslation()
-  return status ? (
-    <ReportStatusBadge status={status} />
-  ) : (
-    <Badge variant="outline" className="text-muted-foreground">
-      {t("report.status.notGenerated")}
-    </Badge>
-  )
-}
-
 /** Loads and shows the report of the opened appointment. */
 function DialogReport({
   appointment,
-  history,
   onChange,
   readOnly,
+  actions,
 }: {
   appointment: PatientAppointment
-  history: PatientAppointment[]
+  actions: HTMLElement | null
   onChange: (report: Report) => void
   readOnly: boolean
 }) {
@@ -376,11 +349,10 @@ function DialogReport({
     )
   }
   return (
-    <ReportEditor
+    <ReportView
       appointment={appointment}
       report={report}
-      // A report links only its own doctor's earlier visits.
-      history={history.filter((a) => a.mine !== false)}
+      actions={actions}
       readOnly={readOnly}
       onChange={(next) => {
         setReport(next)

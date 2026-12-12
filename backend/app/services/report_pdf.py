@@ -1,7 +1,7 @@
 """A consultation report as a PDF, laid out like a hospital consultation record.
 
 Built from the stored report on each download (the database is the record; no copy of the
-PDF is kept). The report's state (draft, approved, frozen) is on every page.
+PDF is kept). The report's state (draft, approved, frozen) is not printed: the user's decision.
 
 The layout (columns, page breaks, fonts) is in services/pdf_layout.py. Bilingual reports (Hindi,
 Kannada or Tamil) set English and the patient's language side by side.
@@ -22,7 +22,6 @@ from app.services.pdf_layout import (
     SOFT,
     WHITE,
     Cell,
-    Color,
     DocumentInfo,
     DocumentPdf,
     clinic_timezone,
@@ -31,16 +30,8 @@ from app.services.pdf_layout import (
     join,
 )
 
-FILE_TYPES = {"application/pdf": "PDF", "image/png": "PNG image", "image/jpeg": "JPEG image", "image/webp": "WebP image", "text/plain": "Text"}
 # Card titles that differ from the field's heading: the section bar already says it.
 TITLES = {"chief_complaint": "Complaint"}
-# State -> (label, text colour, fill).
-STATUS: dict[str, tuple[str, Color, Color]] = {
-    "draft": ("DRAFT - NOT APPROVED", (140, 30, 30), (253, 232, 232)),
-    "approved": ("APPROVED - NOT YET FINAL", (124, 74, 3), (255, 243, 214)),
-    "frozen": ("FINAL RECORD", (18, 92, 56), (222, 245, 232)),
-}
-
 # Headings and fixed text in the patient's language.
 NATIVE: dict[str, dict[str, str]] = {
     "hi": {
@@ -109,7 +100,7 @@ def render(report: ReportOut, *, generated_at: dt.datetime | None = None) -> byt
     native, a, p = NATIVE.get(report.language) if report.translation else None, report.appointment, report.patient
     pdf = DocumentPdf(DocumentInfo(
         title="Consultation record", native_title=native["title"] if native else "", department=department_name(a),
-        appointment_id=a.id, date=a.date, patient_code=p.code, patient_name=p.name, author=a.doctor.name, status=STATUS[report.status],
+        appointment_id=a.id, date=a.date, patient_code=p.code, patient_name=p.name, author=a.doctor.name, status=None,
     ))
     tz = clinic_timezone()
     pdf.add_page()
@@ -178,12 +169,6 @@ def render(report: ReportOut, *, generated_at: dt.datetime | None = None) -> byt
             ["Appointment", "Date", "Doctor", "Summary"], [0.17, 0.17, 0.26, 0.4],
             [[r.id, date_text(r.date), r.doctor.name, r.report_summary or ""] for r in report.related_appointments],
         )
-    if report.files:
-        pdf.section("Attached documents")
-        pdf.table(
-            ["Document", "Type", "Size", "Added"], [0.52, 0.16, 0.14, 0.18],
-            [[f.file_name, FILE_TYPES.get(f.content_type, f.content_type), _size(f.size_bytes), date_text(f.created_at.astimezone(tz).date())] for f in report.files],
-        )
 
     _sign_off(pdf, report, native, tz, generated_at)
     return bytes(pdf.output())
@@ -192,20 +177,9 @@ def render(report: ReportOut, *, generated_at: dt.datetime | None = None) -> byt
 def _sign_off(pdf: DocumentPdf, report: ReportOut, native: dict[str, str] | None, tz: dt.tzinfo, generated_at: dt.datetime | None) -> None:
     moment = lambda t: f"{t.astimezone(tz):%d %b %Y, %H:%M %Z}" if t else ""  # noqa: E731
     a = report.appointment
-    details = "\n".join(
-        f"{label}: {value}"
-        for label, value in (
-            ("Status", STATUS[report.status][0].capitalize()),
-            ("Approved", moment(report.approved_at) or "Not yet"),
-            ("Frozen", moment(report.frozen_at) or "Not yet"),
-        )
-    )
-    # Kept on one page: the doctor's signature belongs with the approval it signs.
+    # No state on the page (draft, approved, final): the user's decision, 2026-12-13.
     pdf.section("Sign-off")
-    pdf.row([
-        Cell(details, "Record", fill=SOFT),
-        Cell(f"{a.doctor.name} ({a.doctor.id})", "Signature and stamp", sign=True),
-    ])
+    pdf.row([Cell(f"{a.doctor.name} ({a.doctor.id})", "Signature and stamp", sign=True)])
     if report.ai_sources:
         pdf.row([Cell(report.ai_sources, "Sources used for the AI draft", size=8.5)])
     notice = report.disclaimer
@@ -217,6 +191,3 @@ def _sign_off(pdf: DocumentPdf, report: ReportOut, native: dict[str, str] | None
         pdf.set_text_color(*MUTED)
         pdf.put(pdf.l_margin, pdf.get_y(), pdf.width, 4, f"Printed {moment(generated_at or dt.datetime.now(dt.UTC))} from Samvad", "", 7.5, "R")
 
-
-def _size(size: int) -> str:
-    return f"{size / 1024 / 1024:.1f} MB" if size >= 1024 * 1024 else f"{max(1, round(size / 1024))} KB"

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { APPOINTMENT_STATUSES, type AppointmentStatus, type SampleAppointment } from "@/data/appointments"
 import { changeAppointmentStatus } from "@/data/appointments-store"
@@ -15,7 +15,6 @@ import { formatShortDate, formatTimeSlot } from "@/lib/format"
 import { SkeletonDetails } from "@/components/loading-skeletons"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
-import { BookingCallButton } from "@/features/voice/booking-call-dialog"
 
 type Props = {
   appointmentId: string
@@ -26,10 +25,12 @@ type Props = {
   children?: ReactNode
   /** Another doctor's appointment: its details are shown, its status can't be changed here. */
   readOnly?: boolean
+  /** On the patient's own record: details only (no patient row, ids, visit count, status, status dropdown or cancel). */
+  inPatientRecord?: boolean
 }
 
 /** Everything about one appointment, with its status to change: the same on Consultations and the patient page. */
-export function AppointmentDetails({ appointmentId, known, onChanged, children, readOnly = false }: Props) {
+export function AppointmentDetails({ appointmentId, known, onChanged, children, readOnly = false, inPatientRecord = false }: Props) {
   const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<SampleAppointment | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -77,27 +78,34 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children, 
 
   return (
     <div className="flex flex-col gap-4">
-      <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1.5 rounded-sm border p-3 text-sm">
-        <Row label={t("consultations.col.id")}>
-          <span className="font-mono text-xs">{a.id}</span>
-        </Row>
-        <Row label={t("consultations.col.status")}>
-          <AppointmentStatusBadge status={a.status} />
-        </Row>
+      <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 rounded-sm border p-3 text-sm">
+        {!inPatientRecord && (
+          <Row label={t("consultations.col.id")}>
+            <span className="font-mono text-xs">{a.id}</span>
+          </Row>
+        )}
+        {!inPatientRecord && (
+          <Row label={t("consultations.col.status")}>
+            <AppointmentStatusBadge status={a.status} />
+          </Row>
+        )}
         <Row label={t("consultations.col.date")}>{formatShortDate(a.date, i18n.language)}</Row>
         <Row label={t("consultations.col.timeSlot")}>
           <span className="tabular-nums">{formatTimeSlot(a.start, a.end, i18n.language)}</span>
         </Row>
-        <Row label={t("consultations.dialog.patientName")}>
-          {patient?.name ?? "—"} <span className="font-mono text-xs text-muted-foreground">{a.patientId}</span>
-          {person && <span className="text-muted-foreground"> · {person}</span>}
-        </Row>
+        {!inPatientRecord && (
+          <Row label={t("consultations.dialog.patientName")}>
+            {patient?.name ?? "—"} <span className="font-mono text-xs text-muted-foreground">{a.patientId}</span>
+            {person && <span className="text-muted-foreground"> · {person}</span>}
+          </Row>
+        )}
         <Row label={t("consultations.dialog.doctorName")}>
-          {a.doctor?.name ?? "—"} <span className="font-mono text-xs text-muted-foreground">{a.doctorId}</span>
+          {a.doctor?.name ?? "—"}
+          {!inPatientRecord && <span className="font-mono text-xs text-muted-foreground"> {a.doctorId}</span>}
         </Row>
         <Row label={t("consultations.dialog.department")}>{a.doctor ? t(`consultations.department.${a.doctor.department}`) : "—"}</Row>
         <Row label={t("consultations.col.language")}>{language.englishName}</Row>
-        <Row label={t("consultations.col.visits")}>{a.visit}</Row>
+        {!inPatientRecord && <Row label={t("consultations.col.visits")}>{a.visit}</Row>}
         {a.notes && <Row label={t("consultations.dialog.notes")}>{a.notes}</Row>}
         {a.attendees && a.attendees.length > 0 && <Row label={t("consultations.dialog.guests")}>{a.attendees.join(", ")}</Row>}
         {(safeLink(a.meetingLink) || safeLink(a.calendarLink)) && (
@@ -120,11 +128,13 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children, 
       </dl>
       {loadError && <LoadError message={loadError} onRetry={() => setAttempt((n) => n + 1)} />}
 
-      {!readOnly && (
-      <div className="flex flex-wrap items-end gap-3">
-        <Field className="min-w-52 flex-1 gap-1.5">
-          <FieldLabel htmlFor={`status-${a.id}`}>{t("consultations.dialog.setStatus")}</FieldLabel>
-          <Select
+      {/* Changing the status or cancelling happens on Consultations, not from the patient's record. */}
+      {!readOnly && !inPatientRecord && (
+      <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor={`status-${a.id}`} className="text-sm font-normal text-muted-foreground">
+          {t("consultations.dialog.setStatus")}
+        </Label>
+        <Select
             value={a.status}
             disabled={saving}
             onValueChange={(v) => {
@@ -134,7 +144,7 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children, 
             }}
             items={APPOINTMENT_STATUSES.map((s) => ({ value: s, label: t(`consultations.status.${s}`) }))}
           >
-            <SelectTrigger id={`status-${a.id}`} className="w-full rounded-sm">
+            <SelectTrigger id={`status-${a.id}`} size="sm" className="w-40 rounded-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -145,12 +155,8 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children, 
               ))}
             </SelectContent>
           </Select>
-        </Field>
-        {a.status !== "cancelled" && a.status !== "closed" && (
-          <BookingCallButton target={{ appointmentId: a.id }} label={t("voice.booking.moveButton")} />
-        )}
         {a.status !== "cancelled" && (
-          <Button variant="ghost" size="sm" className="text-danger" disabled={saving} onClick={() => setConfirmCancel(true)}>
+          <Button variant="ghost" size="sm" className="ms-auto text-danger" disabled={saving} onClick={() => setConfirmCancel(true)}>
             {saving ? <Spinner size={null} className="text-current" /> : <Ban />}
             {t("consultations.dialog.cancelAppointment")}
           </Button>

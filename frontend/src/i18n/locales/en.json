@@ -882,16 +882,14 @@
   "report": {
     "title": "Report",
     "heading": "Consultation report",
-    "headingHint": "AI-assisted clinical report for the appointment picked in Patient records. Review and edit it before approving.",
     "loading": "Loading report…",
-    "none": "No report yet",
     "loadError": "Couldn’t load the report: {{message}}",
     "generateError": "Couldn’t generate the report: {{message}}",
     "pdfError": "Couldn’t download the PDF: {{message}}",
     "noPatientPage": "The report is ready, but this patient isn’t registered, so it can’t open on a patient page. Download the PDF instead.",
     "downloadPdf": "Download PDF",
+    "export": "Export PDF",
     "open": "Open report",
-    "regenerate": "Regenerate",
     "cancelledHint": "This appointment was cancelled, so there is no consultation to report.",
     "status": {
       "draft": "Draft",
@@ -899,61 +897,16 @@
       "frozen": "Frozen",
       "notGenerated": "Not generated"
     },
-    "sources": "Drafted from: {{sources}}",
-    "frozenNote": "Frozen {{when}}. This report is final and can no longer be edited.",
-    "emptyHint": "No report yet. Generate one from the consultation, or write it below and save.",
     "patient": "Patient",
-    "ageSex": "Age / sex",
-    "consultationDate": "Consultation date",
-    "section": {
-      "chiefComplaint": "Chief complaints",
-      "presentIllness": "History of present illness",
-      "medicalHistory": "Medical history",
-      "allergies": "Allergies",
-      "currentMedications": "Current medications",
-      "examination": "Examination findings",
-      "assessment": "Clinical assessment",
-      "doctorNotes": "Doctor’s notes"
-    },
-    "sectionPlaceholder": "Not recorded",
     "followUp": {
       "title": "Follow-up",
-      "required": "Follow-up required",
       "date": "Suggested date",
       "instructions": "Instructions"
     },
-    "related": {
-      "title": "Previous appointments referred to",
-      "none": "No earlier appointments to link."
-    },
-    "files": {
-      "title": "Test documents",
-      "none": "No documents attached.",
-      "add": "Upload document",
-      "hint": "Lab reports, scans or letters: PDF, PNG, JPEG, WebP or text, up to 10 MB.",
-      "remove": "Remove {{name}}",
-      "tooLarge": "Files can be at most 10 MB."
-    },
-    "saved": "Report saved.",
-    "saveFirst": "Save your changes first",
-    "save": "Save",
     "approve": "Approve",
-    "freeze": "Freeze report",
-    "regenerateTitle": "Regenerate the report?",
-    "regenerateBody": "The assistant drafts the report again from the consultation and replaces the text below. Unsaved edits are lost, and an approved report returns to draft.",
-    "notes": "Notes for the assistant (optional)",
-    "notesPlaceholder": "Anything not in the recording, or a pasted transcript",
-    "cancel": "Cancel",
-    "freezeTitle": "Freeze this report permanently?",
-    "freezeBody": "A frozen report is final: nobody can edit it, change its documents or regenerate it again.",
-    "freezeAcknowledge": "I have reviewed this report and accept the disclaimer.",
-    "freezeConfirm": "Freeze permanently",
     "translation": {
-      "bilingual": "Bilingual report: English and {{language}}, the patient’s registered language. You edit the English; the assistant translates it into {{language}} each time you save. Both appear in the record and the PDF.",
       "missing": "This patient registered {{language}}, but the report has no {{language}} translation yet.",
-      "pending": "Save to update the {{language}} translation.",
-      "retry": "Translate into {{language}}",
-      "working": "Saving and translating into {{language}}…"
+      "retry": "Translate into {{language}}"
     },
     "loader": {
       "title": "The assistant is writing the report",
@@ -963,11 +916,14 @@
       "translate": "Translating into {{language}}…"
     }
   },
+  "pdfViewer": {
+    "page": "{{label}}, page {{page}} of {{pages}}",
+    "error": "Couldn’t show the PDF here. Use Export PDF to open it."
+  },
   "patientHistory": {
     "title": "Patient history",
     "hint": "Every visit with any doctor, newest first. Open one for its report and prescription.",
     "viewOnly": "View only: {{doctor}} saw the patient at this visit, so only they can change it.",
-    "viewOnlyShort": "View only",
     "noReportOther": "{{doctor}} hasn't written a report for this visit yet.",
     "noPrescriptionOther": "{{doctor}} hasn't written a prescription for this visit yet.",
     "loading": "Loading appointments…",
@@ -995,8 +951,7 @@
     "col": {
       "date": "Date",
       "doctor": "Doctor",
-      "symptoms": "Symptoms",
-      "report": "Report"
+      "symptoms": "Symptoms"
     }
   },
   "prescription": {
@@ -1004,25 +959,21 @@
     "loading": "Loading prescription…",
     "loadError": "Couldn’t load the prescription: {{message}}",
     "reload": "Reload",
-    "manual": "Written and approved by the doctor, never by AI.",
     "qualifications": "Qualifications",
     "noQualifications": "Not on record",
     "cancelledHint": "This appointment was cancelled, so it cannot have a prescription.",
-    "languageHint": "The final prescription is printed in English and {{language}}, the patient’s registered language. Medicine names and doses stay exactly as written; your notes and instructions are machine translated for you to review.",
     "medicineNumber": "Medicine {{number}}",
     "add": "Add medicine",
     "remove": "Remove medicine {{number}}",
     "moveUp": "Move medicine {{number}} up",
     "moveDown": "Move medicine {{number}} down",
-    "empty": "No medicines yet.",
     "choose": "Choose",
     "doctorNotes": "Doctor’s notes",
     "incomplete": "Fill in the marked fields of each medicine.",
     "noMedicines": "Add at least one medicine first.",
     "saved": "Prescription saved.",
     "save": "Save",
-    "generate": "Generate multilingual prescription",
-    "generateEnglish": "Generate prescription",
+    "generate": "Generate",
     "generating": "Preparing the {{language}} prescription…",
     "review": "Review and approve",
     "view": "View prescription",
