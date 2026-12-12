@@ -69,7 +69,7 @@ function EditForm({ patient, onDone, onSaved }: { patient: PatientRow; onDone: (
   const phone = digits(d.phone)
   const errors = {
     full_name: !d.full_name.trim() ? t("editPatient.nameRequired") : null,
-    age: d.age === "" || !Number.isInteger(age) || age > 120 ? t("editPatient.ageInvalid") : null,
+    age: d.age === "" || !Number.isInteger(age) || age < 0 || age > 130 ? t("editPatient.ageInvalid") : null,
     phone: phone && !/^[6-9]\d{9}$/.test(phone) ? t("editPatient.phoneInvalid") : null,
   }
   const invalid = Object.values(errors).some(Boolean)

@@ -481,7 +481,7 @@
       "nameRequired": "Enter the patient’s full name.",
       "nameLong": "Name is too long (80 characters max).",
       "ageRequired": "Enter the age.",
-      "ageRange": "Age must be 0 to 120.",
+      "ageRange": "Age must be 0 to 130.",
       "sexRequired": "Choose one.",
       "phoneInvalid": "Enter a 10-digit Indian mobile number.",
       "languageRequired": "Choose the patient’s language.",
@@ -549,7 +549,7 @@
     "saved": "{{name}}'s record was saved.",
     "error": "Couldn't save the record: {{message}}",
     "nameRequired": "Enter the patient's name.",
-    "ageInvalid": "Enter an age from 0 to 120.",
+    "ageInvalid": "Enter an age from 0 to 130.",
     "phoneInvalid": "Enter a 10-digit Indian mobile number."
   },
   "deletePatient": {

@@ -74,7 +74,7 @@ function validate(step: Step, d: Draft): Errors {
     else if (name.length > MAX_NAME) e.name = "nameLong"
     const age = Number(d.age)
     if (d.age.trim() === "") e.age = "ageRequired"
-    else if (!Number.isInteger(age) || age < 0 || age > 120) e.age = "ageRange"
+    else if (!Number.isInteger(age) || age < 0 || age > 130) e.age = "ageRange"
     if (!d.sex) e.sex = "sexRequired"
     const digits = d.phone.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "")
     if (d.phone.trim() && !/^[6-9]\d{9}$/.test(digits)) e.phone = "phoneInvalid"

@@ -30,7 +30,7 @@ class CamelModel(BaseModel):
 class PatientDetails(CamelModel):
     id: str = Field(pattern=r"^SMV-\d{4,}$", examples=["SMV-1001"])
     name: str = Field(min_length=1, max_length=80)
-    age: int | None = Field(default=None, ge=0, le=120)
+    age: int | None = Field(default=None, ge=0, le=130)
     sex: Sex | None = None
     phone: str | None = Field(default=None, pattern=r"^[6-9]\d{9}$", description="10-digit Indian mobile number")
 

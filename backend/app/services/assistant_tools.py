@@ -83,7 +83,7 @@ TOOLS: list[dict] = [
         {
             "patient_id": {"type": "string"},
             "full_name": {"type": "string", "maxLength": 80},
-            "age": {"type": "integer", "minimum": 0, "maximum": 120},
+            "age": {"type": "integer", "minimum": 0, "maximum": 130},
             "sex": {"type": "string", "enum": ["F", "M", "O"]},
             "phone": {"type": "string", "description": "10-digit Indian mobile number; empty string removes it"},
             "language": {"type": "string", "enum": sorted(languages.STT_REST)},
@@ -104,7 +104,7 @@ TOOLS: list[dict] = [
         "Save a new patient from details the doctor dictates. Requires that the patient gave recording consent.",
         {
             "full_name": {"type": "string", "maxLength": 80},
-            "age": {"type": "integer", "minimum": 0, "maximum": 120},
+            "age": {"type": "integer", "minimum": 0, "maximum": 130},
             "sex": {"type": "string", "enum": ["F", "M", "O"]},
             "language": {"type": "string", "enum": sorted(languages.STT_REST)},
             "phone": {"type": "string", "description": "10-digit Indian mobile number, optional"},
@@ -367,8 +367,8 @@ def _patient_patch(args: dict) -> dict[str, Any]:
             raise ToolError("full_name must be 1 to 80 characters")
         patch["full_name"] = name
     if "age" in args:
-        if not isinstance(args["age"], int) or not 0 <= args["age"] <= 120:
-            raise ToolError("age must be a whole number from 0 to 120")
+        if not isinstance(args["age"], int) or not 0 <= args["age"] <= 130:
+            raise ToolError("age must be a whole number from 0 to 130")
         patch["age"] = args["age"]
     if "sex" in args:
         patch["sex"] = _choice(args, "sex", ["F", "M", "O"])
