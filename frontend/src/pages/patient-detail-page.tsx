@@ -12,6 +12,8 @@ import { DeletePatientButton } from "@/features/patients/delete-patient-dialog"
 import { EditPatientButton } from "@/features/patients/edit-patient-dialog"
 import { RECORDS_CHANGED } from "@/features/assistant/assistant-bus"
 import { getSessionPatient } from "@/features/patients/session-patients"
+import { applyOutbox, pendingPatient } from "@/features/patients/offline-patients"
+import { SYNCED_EVENT } from "@/lib/offline/sync"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientInterpreterSessions } from "@/features/interpreter/patient-interpreter-sessions"
 import { PatientSessionFindings } from "@/features/interpreter/patient-session-findings"
@@ -62,7 +64,11 @@ export function PatientDetailPage() {
       setCallsKey((k) => k + 1)
     }
     window.addEventListener(RECORDS_CHANGED, reload)
-    return () => window.removeEventListener(RECORDS_CHANGED, reload)
+    window.addEventListener(SYNCED_EVENT, reload) // offline changes reached Supabase
+    return () => {
+      window.removeEventListener(RECORDS_CHANGED, reload)
+      window.removeEventListener(SYNCED_EVENT, reload)
+    }
   }, [])
 
   // Signed, short-lived links for the stored intake audio (private bucket).
@@ -82,12 +88,20 @@ export function PatientDetailPage() {
     if (session) return
     let cancelled = false
     getPatient(patientId)
+      // This device's waiting changes on top (and a patient registered offline, not yet in Supabase).
+      .then(async (p) => (await applyOutbox(p ? [p] : [])).find((r) => r.id === patientId) ?? null)
       .then((p) => {
         if (cancelled) return
         setPatient(p)
         setState(p ? "ready" : "missing")
       })
-      .catch(() => !cancelled && setState("error"))
+      .catch(async () => {
+        // Offline: a patient registered on this device can still be opened.
+        const p = await pendingPatient(patientId)
+        if (cancelled) return
+        setPatient(p)
+        setState(p ? "ready" : "error")
+      })
     return () => {
       cancelled = true
     }
@@ -132,8 +146,15 @@ export function PatientDetailPage() {
             {t("patients.notSaved")}
           </Badge>
         ) : (
-          <Badge variant="secondary" className="font-mono">
-            {patientCode(patient.patient_number)}
+          patient.patient_number > 0 && (
+            <Badge variant="secondary" className="font-mono">
+              {patientCode(patient.patient_number)}
+            </Badge>
+          )
+        )}
+        {patient.pending && (
+          <Badge variant="outline" className="border-caution/40 bg-caution-soft text-caution">
+            {t("sync.notSynced")}
           </Badge>
         )}
         <Badge variant="outline" className={STATUS_STYLE[patient.queue_status]}>
@@ -146,7 +167,8 @@ export function PatientDetailPage() {
           {/* Every detail staff entered. Saved patients only (an unsaved one lives in this session). */}
           {!unsaved && <EditPatientButton patient={patient} onSaved={setPatient} />}
           {/* Samvad's Vyora phone agent calls the patient (booking or prescription read-back). Saved patients only. */}
-          {!unsaved && patient.phone && (
+          {/* Not for a patient registered offline: the call needs them in Supabase. */}
+          {!unsaved && patient.patient_number > 0 && patient.phone && (
             <CallPatientButton key={params.get("call") ?? ""} patientId={patient.id} defaultOpen={params.get("call") === "1"} onPlaced={() => setCallsKey((k) => k + 1)} />
           )}
           {/* Deletes the patient and everything about them, after a confirmation. Any clinic staff member. */}

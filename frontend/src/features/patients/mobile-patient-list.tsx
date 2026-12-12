@@ -167,7 +167,10 @@ export function MobilePatientList({
                   className="flex w-full items-center gap-3 px-4 py-3.5 text-start outline-none active:bg-foreground/[0.04] focus-visible:bg-foreground/[0.04]"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <span className="truncate text-base font-semibold">{p.full_name}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate text-base font-semibold">{p.full_name}</span>
+                      {p.pending && <span className="shrink-0 text-xs text-caution">{t("sync.notSynced")}</span>}
+                    </span>
                     <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
                       <Badge variant="outline" className={cn("h-5 shrink-0 px-2 text-[11px]", PRIORITY_STYLE[p.priority ?? "none"])}>
                         {t(`queue.priority.${p.priority ?? "none"}`)}

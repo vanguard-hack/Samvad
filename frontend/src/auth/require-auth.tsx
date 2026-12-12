@@ -39,7 +39,7 @@ function NotStaff({ email }: { email: string }) {
       <div className="flex max-w-md flex-col gap-3 rounded-xl border bg-surface p-6">
         <h1 className="text-lg font-semibold">{t("auth.notStaff.title")}</h1>
         <p className="text-sm text-muted-foreground">{t("auth.notStaff.body", { email })}</p>
-        <Button className="self-start" onClick={() => void signOut().then(() => navigate("/sign-in", { replace: true }))}>
+        <Button className="self-start" onClick={() => void signOut().then((done) => done && navigate("/sign-in", { replace: true }))}>
           {t("auth.signOut")}
         </Button>
       </div>

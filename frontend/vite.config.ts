@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => ({
       // No update prompt UI exists, so new versions must activate on their own;
       // otherwise returning users stay on the old cached build.
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Samvad | Medical Interpreter',
         short_name: 'Samvad',
@@ -29,6 +29,10 @@ export default defineConfig(({ mode }) => ({
         start_url: '/',
         icons: [
           { src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          // Chrome's install prompt needs PNGs; maskable has padding for Android's round crop.
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

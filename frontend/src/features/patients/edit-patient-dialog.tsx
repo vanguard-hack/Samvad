@@ -14,7 +14,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { LANGUAGES } from "@/i18n/languages"
 import { toast } from "@/lib/toast"
 import { CONDITIONS } from "./new-patient-dialog"
-import { QUEUE_STATUSES, updatePatient, type PatientRow, type QueueStatus } from "./patients-api"
+import { updateOrQueue } from "./offline-patients"
+import { QUEUE_STATUSES, type PatientRow, type QueueStatus } from "./patients-api"
 import { PRIORITY_OPTIONS } from "./queue-meta"
 
 /** "+91 98765 43210" → "9876543210"; "" when nothing was typed. */
@@ -79,7 +80,7 @@ function EditForm({ patient, onDone, onSaved }: { patient: PatientRow; onDone: (
     if (invalid) return
     setSaving(true)
     try {
-      const saved = await updatePatient(patient, {
+      const saved = await updateOrQueue(patient, {
         full_name: d.full_name.trim(),
         age,
         sex: d.sex,
@@ -96,7 +97,8 @@ function EditForm({ patient, onDone, onSaved }: { patient: PatientRow; onDone: (
         queue_status: d.queue_status,
       })
       onSaved(saved)
-      toast.success(t("editPatient.saved", { name: saved.full_name }))
+      if (saved.pending) toast.info(t("sync.savedOffline"))
+      else toast.success(t("editPatient.saved", { name: saved.full_name }))
       onDone()
     } catch (err) {
       toast.error(t("editPatient.error", { message: (err as Error).message }))

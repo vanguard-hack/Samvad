@@ -14,8 +14,9 @@ import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/feat
 import { OfflineStatus } from "@/features/interpreter/offline-status"
 import { SessionRecorder } from "@/features/interpreter/session-recorder"
 import { SessionSetupDialog } from "@/features/interpreter/session-setup-dialog"
-import { requestSummary, saveSession, type SessionSetup } from "@/features/interpreter/sessions-api"
-import { IDLE_MINUTES, useInterpreter, type Turn } from "@/features/interpreter/use-interpreter"
+import { requestSummary, saveSession, type FinishedSession, type SessionSetup } from "@/features/interpreter/sessions-api"
+import { QUEUED, sendOrQueue } from "@/lib/offline/outbox"
+import { IDLE_MINUTES, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
 import { MicControl } from "@/features/speech/mic-control"
 import { useDeviceAudioChosen } from "@/features/speech/audio-input"
@@ -46,13 +47,7 @@ function waitUntil(ready: () => boolean, maxMs: number) {
   })
 }
 
-type Finished = {
-  setup: SessionSetup
-  turns: Turn[]
-  startedAt: number
-  endedAt: number
-  audio: Blob | null
-}
+type Finished = FinishedSession
 
 /**
  * Live interpreter for a doctor and a patient who don't share a language. Each visit starts by
@@ -116,9 +111,25 @@ export function InterpreterPage() {
       setSaving(true)
       const id = toastId ?? toast.loading(t("interpreter.session.saving"))
       try {
-        const { id: sessionId, audioSaved } = await saveSession(done.setup, done, {
-          onStep: (step) => toast.update(id, { description: t(`interpreter.session.step.${step}`) }),
-        })
+        // Offline (or the patient is still waiting to sync): kept whole on this device, as heard and spoken.
+        const result = await sendOrQueue(
+          { kind: "interpreter.session", key: done.setup.patient.id, label: done.setup.patient.full_name, payload: done },
+          () =>
+            saveSession(done.setup, done, {
+              id: done.id,
+              onStep: (step) => toast.update(id, { description: t(`interpreter.session.step.${step}`) }),
+            }),
+        )
+        if (result === QUEUED) {
+          toast.update(id, {
+            status: "success",
+            title: t("sync.sessionSavedOffline", { name: done.setup.patient.full_name }),
+            description: undefined,
+            duration: 6000,
+          })
+          return
+        }
+        const { id: sessionId, audioSaved } = result
         toast.update(id, {
           status: "success",
           title: t("interpreter.session.saved", { name: done.setup.patient.full_name }),
@@ -177,7 +188,7 @@ export function InterpreterPage() {
         toast.update(toastId, { status: "info", title: t("interpreter.session.nothingSaid"), description: undefined, duration: 4000 })
         return null
       }
-      return { done: { setup: current, turns: said, startedAt: began, endedAt, audio: recording }, toastId }
+      return { done: { id: crypto.randomUUID(), setup: current, turns: said, startedAt: began, endedAt, audio: recording }, toastId }
     },
     [recorder, t],
   )

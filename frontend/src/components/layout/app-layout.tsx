@@ -9,6 +9,9 @@ import { FirstRunTour } from "@/features/onboarding/first-run-tour"
 import { AppSidebar } from "./app-sidebar"
 import { AppTopbar } from "./app-topbar"
 import { MobileTabBar } from "./mobile-tab-bar"
+import { SyncButton } from "./sync-button"
+import { SyncOverlay } from "./sync-overlay"
+import { startSync } from "@/lib/offline/sync"
 
 /** Collapsed/expanded rail state, remembered per doctor (Supabase user id). */
 function useRailState() {
@@ -57,9 +60,12 @@ function RailShortcut() {
 export function AppLayout() {
   const { t } = useTranslation()
   const [open, setOpen] = useRailState()
+  useEffect(startSync, [])
 
   return (
     <SidebarProvider open={open} onOpenChange={setOpen} className="h-svh overflow-hidden">
+      {/* Before FloatingAssistant: its key listener must register after the overlay's blocker. */}
+      <SyncOverlay />
       <RailShortcut />
       <FloatingAssistant />
       <FirstRunTour />
@@ -72,6 +78,10 @@ export function AppLayout() {
       <AppSidebar />
       <SidebarInset className="min-h-0 overflow-hidden bg-surface max-md:pt-[env(safe-area-inset-top)] md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border md:peer-data-[variant=inset]:shadow-none">
         <AppTopbar />
+        <SyncButton
+          compact
+          className="fixed end-3 top-[calc(env(safe-area-inset-top)+0.5rem)] z-40 rounded-full bg-background/90 shadow-sm backdrop-blur md:hidden"
+        />
         <div id="main" className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </div>

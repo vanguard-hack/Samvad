@@ -2,6 +2,7 @@
 // saves a session straight to Supabase as the signed-in staff member (RLS); the backend writes the
 // AI summary and the PDF from the saved row.
 import { api } from "@/lib/api"
+import { isNetworkError } from "@/lib/offline/outbox"
 import { supabase } from "@/lib/supabase"
 import type { Engine } from "./interpreter-api"
 import type { Role } from "./speaker"
@@ -122,10 +123,12 @@ export type SaveStep = "recording" | "conversation"
 export async function saveSession(
   setup: SessionSetup,
   { turns, startedAt, endedAt, audio }: { turns: Turn[]; startedAt: number; endedAt: number; audio: Blob | null },
-  { onStep }: { onStep?: (step: SaveStep) => void } = {},
+  { onStep, id }: { onStep?: (step: SaveStep) => void; id?: string } = {},
 ): Promise<{ id: string; audioSaved: boolean }> {
   const db = client()
-  const { data: auth } = await db.auth.getUser()
+  const { data: auth, error: authError } = await db.auth.getUser()
+  // No connection: say so (the page keeps the session for later) rather than "sign in again".
+  if (authError && isNetworkError(authError)) throw authError
   const userId = auth.user?.id
   if (!userId) throw new Error("Sign in again to save this session")
 
@@ -134,9 +137,10 @@ export async function saveSession(
   if (audio && audio.size > 0) {
     onStep?.("recording")
     const type = audio.type.split(";")[0] || "audio/webm"
-    const path = `${userId}/${crypto.randomUUID()}.${EXTENSION[type] ?? "webm"}`
+    // With the session's own id, saving it again (a retry, or an offline sync) reuses the same file.
+    const path = `${userId}/${id ?? crypto.randomUUID()}.${EXTENSION[type] ?? "webm"}`
     const { error } = await db.storage.from(SESSION_AUDIO_BUCKET).upload(path, audio, { contentType: type, upsert: false })
-    if (!error) {
+    if (!error || (id && /already exists|duplicate/i.test(error.message))) {
       audioPath = path
       audioType = type
     }
@@ -146,6 +150,7 @@ export async function saveSession(
   const { data, error } = await db
     .from("interpreter_sessions")
     .insert({
+      ...(id ? { id } : {}),
       patient_id: setup.patient.id,
       doctor_id: setup.doctor.id,
       doctor_name: setup.doctor.name,
@@ -162,12 +167,30 @@ export async function saveSession(
     })
     .select("id")
     .single()
+  // 23505: an earlier try saved it before its reply was lost.
+  if (error && id && error.code === "23505") return { id, audioSaved: !!audio && audio.size > 0 ? audioPath !== null : true }
   if (error) {
     // The row didn't save: don't leave its recording behind.
     if (audioPath) void db.storage.from(SESSION_AUDIO_BUCKET).remove([audioPath])
     throw error
   }
   return { id: (data as { id: string }).id, audioSaved: !!audio && audio.size > 0 ? audioPath !== null : true }
+}
+
+/** A finished session as the page saves it (kept whole on this device while offline). */
+export interface FinishedSession {
+  id: string
+  setup: SessionSetup
+  turns: Turn[]
+  startedAt: number
+  endedAt: number
+  audio: Blob | null
+}
+
+/** Saves a session kept on this device while offline (lib/offline/sync.ts), then asks for its summary as online. */
+export async function replaySession(done: FinishedSession): Promise<void> {
+  await saveSession(done.setup, done, { id: done.id })
+  void requestSummary(done.id).catch(() => {})
 }
 
 /** Claude writes the session's summary (the backend saves it on the session). */

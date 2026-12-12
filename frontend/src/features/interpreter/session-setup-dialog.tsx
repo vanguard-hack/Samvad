@@ -15,6 +15,14 @@ import { cn } from "@/lib/utils"
 import { LanguageSelect } from "./language-select"
 import { listDoctorOptions, listPatientOptions, type DoctorOption, type PatientOption, type SessionSetup } from "./sessions-api"
 import { HEARD_AS, soundAlike } from "./speaker"
+import { applyOutbox } from "@/features/patients/offline-patients"
+import { isNetworkError } from "@/lib/offline/outbox"
+
+/** The last doctor and patient lists loaded in this tab: memory only, never stored on the device. */
+let lastLists: { doctors: DoctorOption[]; patients: PatientOption[] } | null = null
+
+/** "SMV-1042", or `pending` for a patient registered offline (no number until it syncs). */
+const patientCodeOr = (n: number, pending: string) => (n ? `SMV-${n}` : pending)
 
 /** The doctor chosen last time on this device (not patient data), so it is ready next time. */
 const LAST_DOCTOR_KEY = "samvad.interpreter.lastDoctor"
@@ -61,10 +69,20 @@ export function SessionSetupDialog({
     if (!open) return
     let gone = false
     Promise.all([listDoctorOptions(), listPatientOptions()])
-      .then(([d, p]) => {
+      .then(([doctors, patients]) => (lastLists = { doctors, patients }))
+      // Offline: the lists from the last time they loaded in this tab.
+      .catch((err) => {
+        if (lastLists && isNetworkError(err)) return lastLists
+        throw err
+      })
+      .then(async ({ doctors: d, patients: p }) => {
+        // Patients registered on this device and not yet synced can have a session too.
+        const offline = (await applyOutbox([]))
+          .filter((r) => !p.some((x) => x.id === r.id))
+          .map(({ id, full_name, patient_number, language, age }) => ({ id, full_name, patient_number, language, age }))
         if (gone) return
         setDoctors(d)
-        setPatients(p)
+        setPatients([...offline, ...p])
         setFailed(false)
       })
       .catch(() => !gone && setFailed(true))
@@ -202,7 +220,7 @@ export function SessionSetupDialog({
               >
                 <span className={cn("truncate", !patient && "text-muted-foreground")}>
                   {patient
-                    ? `${patient.full_name} · SMV-${patient.patient_number}`
+                    ? `${patient.full_name} · ${patientCodeOr(patient.patient_number, t("sync.notSynced"))}`
                     : patients
                       ? t("interpreter.setup.choosePatient")
                       : t("interpreter.setup.loading")}
@@ -225,7 +243,7 @@ export function SessionSetupDialog({
                         >
                           <span className="min-w-0 flex-1 truncate">{p.full_name}</span>
                           <span className="text-xs text-muted-foreground">
-                            SMV-{p.patient_number} · {getLanguage(p.language).englishName}
+                            {patientCodeOr(p.patient_number, t("sync.notSynced"))} · {getLanguage(p.language).englishName}
                           </span>
                           {p.id === patientId && <Check className="size-4" />}
                         </CommandItem>
