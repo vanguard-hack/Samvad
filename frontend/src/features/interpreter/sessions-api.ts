@@ -65,6 +65,19 @@ export interface SessionSetup {
 
 export type SummaryStatus = "pending" | "ready" | "failed" | "none"
 
+/** One item Claude picked out of the conversation: as the doctor said it, from doctor turn `turn` (1-based). */
+export interface SessionFinding {
+  text: string
+  turn: number
+  at: number | null
+}
+
+/** The medicines the doctor prescribed and the doctor's critical remarks (backend checks each against its turn). */
+export interface SessionFindings {
+  medicines: SessionFinding[]
+  remarks: SessionFinding[]
+}
+
 export interface InterpreterSession {
   id: string
   patient_id: string
@@ -82,6 +95,8 @@ export interface InterpreterSession {
   summary: string | null
   summary_status: SummaryStatus
   summary_at: string | null
+  /** Null until the summary is written, and for sessions summarised before findings existed. */
+  findings: SessionFindings | null
 }
 
 const toSaved = (t: Turn): SavedTurn => ({

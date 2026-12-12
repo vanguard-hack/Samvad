@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileText, History, Lock, RefreshCw, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, History, Lock, RefreshCw, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
@@ -16,19 +16,22 @@ import { ReportEditor } from "@/features/reports/report-editor"
 import { ReportStatusBadge } from "@/features/reports/report-status-badge"
 import { errorText, getPatientHistory, getReport, setAppointmentSeverity, type PatientAppointment, type Report, type Severity } from "@/features/reports/reports-api"
 import { toast } from "@/lib/toast"
-import { formatShortDate, formatTimeSlot } from "@/lib/format"
+import { formatShortDate } from "@/lib/format"
 import { SkeletonList, SkeletonText } from "@/components/loading-skeletons"
 import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { changeAppointmentStatus } from "@/data/appointments-store"
 import type { AppointmentStatus } from "@/data/appointments"
 import { SeveritySelect, StatusSelect } from "@/features/reports/history-selects"
+import { cn } from "@/lib/utils"
 
 const PAGE_SIZE = 10
+/** The history's columns, shared by the header and every row so they line up. */
+const ROW = "gap-x-3 sm:grid-cols-[6.5rem_minmax(0,11rem)_minmax(0,1fr)_7.5rem_148px_148px] sm:pe-3"
 
 /**
  * The patient's history: every appointment with any doctor of the clinic, newest first, 10 per page, with
- * search by appointment id and a date filter. Each row shows its report's state (not
- * generated, draft, approved, frozen) and prescription; clicking it opens that appointment in a
+ * search (id, doctor or symptoms) and a date filter. Each row shows only the date, doctor, symptoms and
+ * report state, with severity and status changed in place; clicking it opens that appointment in a
  * dialog: its details and status, report and prescription. ?report=APT-####&tab=report (from
  * Generate report on the Consultations page) opens it directly.
  */
@@ -58,8 +61,14 @@ export function PatientReports({ patientId }: { patientId: string }) {
   }, [loadHistory])
 
   const filtered = useMemo(() => {
-    const q = query.trim().toUpperCase().replace(/^APT-?/, "")
-    return (history ?? []).filter((a) => (!q || a.id.toUpperCase().includes(q)) && (!date || a.date === date))
+    // A visit's id, doctor or symptoms.
+    const q = query.trim().toUpperCase()
+    const id = q.replace(/^APT-?/, "")
+    return (history ?? []).filter(
+      (a) =>
+        (!q || a.id.toUpperCase().includes(id) || a.doctor.name.toUpperCase().includes(q) || (a.reportSummary ?? "").toUpperCase().includes(q)) &&
+        (!date || a.date === date),
+    )
   }, [history, query, date])
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const current = Math.min(page, pages - 1)
@@ -182,45 +191,37 @@ export function PatientReports({ patientId }: { patientId: string }) {
         <p className="text-sm text-muted-foreground">{t("patientHistory.noMatch")}</p>
       ) : (
         <>
-          <div className="rounded-sm border">
-            {/* Columns: the visit (opens it), then its severity and status, each changed in place. */}
-            <div className="hidden items-center gap-2 border-b px-3 py-1.5 text-xs font-medium text-muted-foreground sm:flex">
-              <span className="flex-1">{t("patientHistory.visitColumn")}</span>
-              <span className="w-[148px]">{t("patientHistory.severity.label")}</span>
-              <span className="w-[148px]">{t("patientHistory.statusColumn")}</span>
+          <div className="overflow-hidden rounded-sm border">
+            {/* One piece of information per column: when, who, why, the report, then severity and status (changed in place). */}
+            <div className={cn(ROW, "hidden border-b bg-muted/40 py-1.5 text-xs font-medium text-muted-foreground sm:grid")}>
+              <span className="ps-3">{t("patientHistory.col.date")}</span>
+              <span>{t("patientHistory.col.doctor")}</span>
+              <span>{t("patientHistory.col.symptoms")}</span>
+              <span>{t("patientHistory.col.report")}</span>
+              <span>{t("patientHistory.severity.label")}</span>
+              <span>{t("patientHistory.statusColumn")}</span>
             </div>
             <ol className="flex flex-col divide-y">
               {shown.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-2 pe-3 hover:bg-muted/50">
+                <li key={a.id} className={cn(ROW, "flex flex-wrap items-center py-1.5 hover:bg-muted/50 max-sm:px-3 sm:grid")}>
                   <button
                     type="button"
                     onClick={() => setOpen(a.id)}
-                    className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-2 ps-3 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-sm py-1 text-start text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:col-span-4 sm:grid sm:grid-cols-subgrid"
                   >
-                    <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span className="w-24 shrink-0 tabular-nums">{formatShortDate(a.date, lng)}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatTimeSlot(a.start, a.end, lng)}</span>
-                    <span className="font-mono text-xs">{a.id}</span>
-                    <span className="min-w-0 flex-1 truncate">
+                    <span className="tabular-nums sm:ps-3">{formatShortDate(a.date, lng)}</span>
+                    <span className="min-w-0 truncate">
                       {a.mine === false && (
                         <Lock className="me-1 inline size-3 align-[-1px] text-muted-foreground" aria-label={t("patientHistory.viewOnlyShort")} />
                       )}
-                      {a.doctor.name} · {t(`consultations.department.${a.doctor.department}`)}
-                      {a.reportSummary && <span className="block truncate text-xs text-muted-foreground">{a.reportSummary}</span>}
+                      {a.doctor.name}
                     </span>
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      {t("report.title")}:
+                    <span className="min-w-0 truncate text-muted-foreground max-sm:basis-full" title={a.reportSummary ?? undefined}>
+                      {a.reportSummary ?? "—"}
+                    </span>
+                    <span>
                       <ReportState status={a.reportStatus} />
                     </span>
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                      {t("prescription.title")}:
-                      <PrescriptionStatusBadge status={a.prescriptionStatus} />
-                    </span>
-                    {a.followUpDate && (
-                      <span className="text-xs text-muted-foreground">
-                        {t("patientHistory.followUp", { date: formatShortDate(a.followUpDate, lng) })}
-                      </span>
-                    )}
                   </button>
                   {/* Other doctors' visits are shown, not changed: only the doctor who booked one changes it. */}
                   <SeveritySelect id={a.id} value={a.severity ?? null} disabled={a.mine === false} onChange={(s) => void changeSeverity(a, s)} />

@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { useAuth } from "@/auth/auth-provider"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -23,14 +22,20 @@ const stillWriting = (s: InterpreterSession) => s.summary_status === "pending" &
 
 /**
  * Every Interpreter session saved under this patient, newest first: when, with which doctor, in
- * which languages. A row opens the session: its recording, Claude's summary (marked as not checked
- * by a doctor), the whole conversation word for word, and a PDF of it.
+ * which languages. A row opens the session: its recording, Claude's summary, the whole conversation
+ * word for word, and a PDF of it.
  */
-export function PatientInterpreterSessions({ patientId }: { patientId: string }) {
+export function PatientInterpreterSessions({ patientId, focus }: { patientId: string; focus?: { id: string; n: number } | null }) {
   const { t, i18n } = useTranslation()
   const [sessions, setSessions] = useState<InterpreterSession[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(focus?.id ?? null)
+  // Patient details asked to open a session (a medicine or remark picked out of it).
+  const [lastFocus, setLastFocus] = useState(focus)
+  if (focus !== lastFocus) {
+    setLastFocus(focus)
+    if (focus) setOpenId(focus.id)
+  }
 
   const load = useCallback(
     (signal?: { gone: boolean }) =>
@@ -249,17 +254,12 @@ function SessionDetail({
             <Skeleton className="h-9 w-full rounded-full" />
           ))}
 
-        {/* Claude's summary: what was said, sorted. Never checked by a doctor (Critical Rule 1). */}
+        {/* Claude's summary: what was said, sorted. */}
         <section className="flex flex-col gap-2 rounded-lg bg-muted/50 p-3" aria-labelledby="session-summary">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 id="session-summary" className="flex items-center gap-1.5 text-sm font-semibold">
-              <Sparkles className="size-3.5" aria-hidden="true" />
-              {t("patientSessions.summary")}
-            </h3>
-            <Badge variant="outline" className="border-caution/40 bg-caution-soft font-normal text-caution">
-              {t("patientSessions.notChecked")}
-            </Badge>
-          </div>
+          <h3 id="session-summary" className="flex items-center gap-1.5 text-sm font-semibold">
+            <Sparkles className="size-3.5" aria-hidden="true" />
+            {t("patientSessions.summary")}
+          </h3>
           {writing ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
               <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
@@ -313,7 +313,6 @@ function SessionDetail({
                     <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       <span className="font-medium text-foreground">{isPatient ? t("interpreter.patient") : t("interpreter.doctor")}</span>
                       <span>{heard.englishName}</span>
-                      {!turn.sure && <span className="text-caution">{t("interpreter.checkSpeaker")}</span>}
                     </span>
                     <div
                       className={cn(

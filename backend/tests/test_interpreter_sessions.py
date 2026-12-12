@@ -33,7 +33,10 @@ FORM = {
     "medicines": ["Paracetamol 650 mg twice a day for 3 days."],
     "follow_up": [],
     "to_check": ["The last translation was by the backup translator."],
+    "prescribed": [{"text": "Paracetamol 650 mg twice a day for 3 days", "turn": 3}],
+    "critical_remarks": [],
 }
+SURE = [*TURNS[:2], {**TURNS[2], "sure": True}]  # the doctor's last turn, speaker confirmed
 
 
 def run(coro):
@@ -64,8 +67,9 @@ class FakeRepo:
     async def get(self, session_id):
         return self.session if session_id == SESSION_ID else None
 
-    async def save_summary(self, session_id, *, summary, summary_status, at):
+    async def save_summary(self, session_id, *, summary, summary_status, findings, at):
         self.saved = (summary, summary_status)
+        self.findings = findings
         return {"id": session_id} if self.saves else None
 
 
@@ -77,14 +81,49 @@ def repo(monkeypatch):
 
 
 def test_writes_and_saves_the_summary(repo, monkeypatch):
+    repo["repo"] = FakeRepo({**SESSION, "turns": SURE})
+
     async def claude(session, text):
         assert "Paracetamol 650 mg" in text
-        return svc.format_summary(FORM)
+        return FORM
 
     monkeypatch.setattr(svc, "_ask_claude", claude)
     out = run(svc.write_summary(SESSION_ID, "token"))
     assert out["summaryStatus"] == "ready" and out["summary"].startswith("Reason for visit")
     assert repo["repo"].saved[1] == "ready"
+    assert out["findings"] == {"medicines": [{"text": "Paracetamol 650 mg twice a day for 3 days", "turn": 3, "at": 1765530040000}], "remarks": []}
+    assert repo["repo"].findings == out["findings"]
+
+
+# ---- the findings: prescribed medicines and critical remarks ----
+
+def test_findings_come_only_from_turns_the_doctor_certainly_spoke():
+    form = {
+        "prescribed": [
+            {"text": "Paracetamol 650 mg twice a day for 3 days", "turn": 3},  # speaker guessed: dropped
+            {"text": "Sugar tablet", "turn": 2},  # the patient's words: never a prescription
+        ],
+        "critical_remarks": [{"text": "Fever for 3 days", "turn": 1}],  # turn 1 has no 3: a number made up
+    }
+    assert svc.pick_findings(form, SESSION) == {"medicines": [], "remarks": []}
+    assert svc.pick_findings(form, {**SESSION, "turns": SURE})["medicines"] == [
+        {"text": "Paracetamol 650 mg twice a day for 3 days", "turn": 3, "at": 1765530040000}
+    ]
+
+
+def test_findings_numbers_must_be_in_the_turn():
+    turns = [{"speaker": "doctor", "language": "hi", "target": "en", "text": "मेटफॉर्मिन ५०० mg रोज़ 2 बार", "translation": "Metformin 500 mg twice daily",
+              "sure": True, "at": 1}]
+    session = {**SESSION, "turns": turns}
+    keep = svc.pick_findings({"prescribed": [{"text": "Metformin 500 mg twice daily", "turn": 1}], "critical_remarks": []}, session)
+    assert len(keep["medicines"]) == 1  # ५०० is 500
+    changed = svc.pick_findings({"prescribed": [{"text": "Metformin 850 mg twice daily", "turn": 1}], "critical_remarks": []}, session)
+    assert changed["medicines"] == []
+
+
+@pytest.mark.parametrize("bad", [None, "x", [{"text": "", "turn": 1}], [{"text": "X", "turn": 0}], [{"text": "X", "turn": 9}], [{"text": "X", "turn": True}], ["X"]])
+def test_findings_ignore_malformed_items(bad):
+    assert svc.pick_findings({"prescribed": bad, "critical_remarks": bad}, {**SESSION, "turns": SURE}) == {"medicines": [], "remarks": []}
 
 
 def test_claude_unavailable_is_saved_as_failed(repo, monkeypatch):
@@ -92,7 +131,7 @@ def test_claude_unavailable_is_saved_as_failed(repo, monkeypatch):
         return None
 
     monkeypatch.setattr(svc, "_ask_claude", claude)
-    assert run(svc.write_summary(SESSION_ID, "token")) == {"summary": None, "summaryStatus": "failed"}
+    assert run(svc.write_summary(SESSION_ID, "token")) == {"summary": None, "summaryStatus": "failed", "findings": None}
     assert repo["repo"].saved == (None, "failed")
 
 
@@ -110,7 +149,7 @@ def test_only_the_recorder_saves_a_summary(repo, monkeypatch):
     repo["repo"] = FakeRepo(SESSION, saves=False)  # RLS updated no row
 
     async def claude(session, text):
-        return "Reason for visit\nX"
+        return {"reason": "X"}
 
     monkeypatch.setattr(svc, "_ask_claude", claude)
     with pytest.raises(HTTPException) as err:
@@ -142,7 +181,7 @@ def test_claude_is_asked_with_the_form_tool(monkeypatch):
 
     monkeypatch.setattr(bedrock_module, "bedrock", lambda region=None: Client())
     out = run(svc._ask_claude(SESSION, svc.transcript(SESSION)))
-    assert out and out.startswith("Reason for visit")
+    assert out == FORM
     assert seen["tool_choice"] == {"type": "tool", "name": "record_summary"}
     assert "<data" in seen["messages"][0]["content"]  # the conversation is fenced as data
 

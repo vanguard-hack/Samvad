@@ -14,6 +14,7 @@ import { RECORDS_CHANGED } from "@/features/assistant/assistant-bus"
 import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientInterpreterSessions } from "@/features/interpreter/patient-interpreter-sessions"
+import { PatientSessionFindings } from "@/features/interpreter/patient-session-findings"
 import { PatientReports } from "@/features/reports/patient-reports"
 import { CallPatientButton } from "@/features/voice/call-patient-dialog"
 import { PatientCallHistory } from "@/features/voice/patient-call-history"
@@ -48,6 +49,12 @@ export function PatientDetailPage() {
     if (asked && TABS.has(asked)) setTab(asked)
   }
   const [reloads, setReloads] = useState(0)
+  // A medicine or remark on Patient details opens the Interpreter session it came from.
+  const [focusSession, setFocusSession] = useState<{ id: string; n: number } | null>(null)
+  const openSession = (id: string) => {
+    setFocusSession({ id, n: Date.now() })
+    setTab("interpreter")
+  }
   // The voice assistant saved a change (or placed a call): show it.
   useEffect(() => {
     const reload = () => {
@@ -226,6 +233,9 @@ export function PatientDetailPage() {
         </Section>
       </div>
 
+      {/* Medicines the doctor prescribed and critical remarks, picked out of Interpreter sessions by AI. */}
+      {!unsaved && <PatientSessionFindings patientId={patient.id} onOpen={openSession} />}
+
       {/* Questions the patient asked on automated calls: for the doctor, verbatim. */}
       {!unsaved && <PatientQuestions patientId={patient.id} />}
 
@@ -293,7 +303,7 @@ export function PatientDetailPage() {
 
         <TabPanel value="interpreter">
           {/* Interpreter sessions saved under the patient: conversation, recording, AI summary and PDF. */}
-          {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noHistoryUnsaved")}</p> : <PatientInterpreterSessions patientId={patient.id} />}
+          {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noHistoryUnsaved")}</p> : <PatientInterpreterSessions patientId={patient.id} focus={focusSession} />}
         </TabPanel>
 
         <TabPanel value="calls">

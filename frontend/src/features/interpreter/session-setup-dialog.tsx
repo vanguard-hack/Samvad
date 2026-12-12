@@ -162,7 +162,7 @@ export function SessionSetupDialog({
                 {t("interpreter.deafPatientHint")}
               </span>
             </div>
-            <Switch id="setup-deaf" checked={deaf} onCheckedChange={setDeaf} aria-describedby="setup-deaf-hint" />
+            <Switch id="setup-deaf" size="sm" checked={deaf} onCheckedChange={setDeaf} aria-describedby="setup-deaf-hint" />
           </div>
 
           <Field id="setup-doctor" label={t("interpreter.setup.doctor")}>
@@ -235,7 +235,6 @@ export function SessionSetupDialog({
                 </Command>
               </PopoverContent>
             </Popover>
-            <p className="text-xs text-muted-foreground">{t("interpreter.setup.savedUnder")}</p>
           </Field>
 
           {failed && <p className="text-xs text-danger">{t("interpreter.setup.loadFailed")}</p>}

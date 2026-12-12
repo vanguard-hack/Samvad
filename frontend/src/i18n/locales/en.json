@@ -349,7 +349,6 @@
       "choosePatient": "Choose the patient",
       "searchPatient": "Search by name or SMV number",
       "noPatient": "No patient found.",
-      "savedUnder": "The conversation, its recording and an AI summary are saved under this patient.",
       "loadFailed": "Couldn’t load the doctors and patients. Check your connection and try again.",
       "done": "Done"
     },
@@ -966,7 +965,7 @@
   },
   "patientHistory": {
     "title": "Patient history",
-    "hint": "Every appointment of this patient, with any doctor, newest first. Click one to open its consultation report. Only the doctor who booked a visit can change it.",
+    "hint": "Every visit with any doctor, newest first. Open one for its report and prescription.",
     "viewOnly": "View only: {{doctor}} saw the patient at this visit, so only they can change it.",
     "viewOnlyShort": "View only",
     "noReportOther": "{{doctor}} hasn't written a report for this visit yet.",
@@ -974,15 +973,13 @@
     "loading": "Loading appointments…",
     "empty": "No appointments yet.",
     "error": "Couldn’t load the appointments: {{message}}",
-    "followUp": "Follow-up {{date}}",
-    "search": "Search appointment ID",
+    "search": "Search visits",
     "filterDate": "Filter by date",
     "clearFilters": "Clear filters",
     "noMatch": "No appointments match these filters.",
     "range": "{{from}}–{{to}} of {{total}}",
     "previous": "Previous page",
     "next": "Next page",
-    "visitColumn": "Visit",
     "statusColumn": "Status",
     "statusFor": "Status of {{id}}",
     "severityFor": "Severity of {{id}}",
@@ -994,6 +991,12 @@
       "moderate": "Moderate",
       "severe": "Severe",
       "critical": "Critical"
+    },
+    "col": {
+      "date": "Date",
+      "doctor": "Doctor",
+      "symptoms": "Symptoms",
+      "report": "Report"
     }
   },
   "prescription": {
@@ -1630,7 +1633,6 @@
     "recording": "Session recording",
     "recordingGone": "The recording is no longer available.",
     "summary": "AI summary",
-    "notChecked": "Not checked by a doctor",
     "summaryPending": "Writing the summary…",
     "summaryFailed": "Couldn’t write the summary.",
     "summaryNone": "Nothing was said to summarise.",
@@ -1643,5 +1645,12 @@
       "ready": "Summary",
       "none": "No summary"
     }
+  },
+  "patientFindings": {
+    "title": "From interpreter sessions",
+    "hint": "Picked out by AI from what the doctor said in the Interpreter.",
+    "remarks": "Critical remarks",
+    "medicines": "Medicines prescribed",
+    "open": "Open the session"
   }
 }

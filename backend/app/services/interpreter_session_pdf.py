@@ -1,7 +1,6 @@
 """A saved Interpreter session as a printable PDF (layout and fonts in services/pdf_layout.py).
 
-The patient, the doctor, both languages and when; the AI summary, marked as not checked by a
-doctor; then every turn verbatim in the language it was spoken (Critical Rule 6), with Samvad's
+The patient, the doctor, both languages and when; the AI summary; then every turn verbatim in the language it was spoken (Critical Rule 6), with Samvad's
 translation under it.
 """
 
@@ -69,7 +68,7 @@ def render(session: dict[str, Any], *, generated_at: dt.datetime | None = None) 
     summary = (session.get("summary") or "").strip()
     state = session.get("summary_status")
     if summary:
-        pdf.row([Cell("Written by Claude from the conversation below. Not checked by a doctor: check it against the conversation.", color=MUTED, size=8.5)])
+        pdf.row([Cell("Written by Claude from the conversation below.", color=MUTED, size=8.5)])
         for block in summary.split("\n\n"):
             heading, _, body = block.partition("\n")
             pdf.row([Cell(body.strip() or heading, heading if body else "", size=10, fill=WHITE)])
@@ -90,7 +89,6 @@ def render(session: dict[str, Any], *, generated_at: dt.datetime | None = None) 
             "Doctor" if doctor else "Patient",
             said_at and f"{said_at:%H:%M}",
             _language(t.get("language")),
-            None if t.get("sure", True) else "speaker guessed",
         )
         text = str(t.get("text") or "")
         translation = str(t.get("translation") or "").strip()
