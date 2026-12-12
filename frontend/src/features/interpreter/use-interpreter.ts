@@ -7,7 +7,7 @@ import { getLanguage } from "@/i18n/languages"
 import { speak } from "@/lib/api"
 import { quietMs } from "@/features/settings/speech-settings"
 import { useAudioInput, VOICE_CONSTRAINTS } from "@/features/speech/audio-input"
-import { interpret, type Engine } from "./interpreter-api"
+import { interpret, type Engine, translationUnavailable } from "./interpreter-api"
 import { numbersToDigits } from "./numbers"
 import { attributeSpeaker, otherRole, swappedLanguage, type LanguagePair, type Role } from "./speaker"
 import { useMicLevel } from "./use-mic-level"
@@ -50,6 +50,8 @@ export type Turn = {
   spoken: string | null
   engine: Engine | null
   status: TurnStatus
+  /** Offline and nothing could translate it: "Translation not available" instead of Retry. */
+  unavailable?: boolean
   at: number
   /** Said for a deaf patient: the translation is shown to them in large text, never spoken. */
   forDeaf?: boolean
@@ -267,7 +269,7 @@ export function useInterpreter(
         update(turn.id, { status: "shown", translation: turn.text, spoken: null, engine: null })
         return
       }
-      update(turn.id, { status: "translating", translation: null, spoken: null, engine: null })
+      update(turn.id, { status: "translating", translation: null, spoken: null, engine: null, unavailable: false })
       // Only when the turn is taken to be in one of the two people's languages (not a third one heard),
       // and never for a deaf patient's visit: only the doctor speaks then.
       const detecting =
@@ -296,10 +298,11 @@ export function useInterpreter(
           voiced = getLanguage(target).voice && !turn.forDeaf
           // Claude writes digits; the backup translator may write an English number as a word.
           const shown = target === "en" ? numbersToDigits(out.text) : out.text
-          if (target === "en") spoken = numbersToDigits(spoken)
+          // The speech box already voiced its own translation: keep its text so that voice is used.
+          if (target === "en" && out.engine !== "box") spoken = numbersToDigits(spoken)
           update(turn.id, { ...moved, translation: shown, spoken, engine: out.engine, status: voiced ? "queued" : "shown" })
-        } catch {
-          if (current()) update(turn.id, { status: "failed" })
+        } catch (err) {
+          if (current()) update(turn.id, { status: "failed", unavailable: translationUnavailable(err) })
           return null
         }
         if (!voiced) return null

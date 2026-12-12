@@ -70,7 +70,7 @@ function TurnBubble({ turn, speaking, onReplay, onRetry }: { turn: Turn; speakin
               </div>
             ) : turn.status === "failed" ? (
               <p className="flex flex-1 items-center gap-2 py-0.5 text-xs">
-                {t("interpreter.translateError")}
+                {t(turn.unavailable ? "interpreter.translationUnavailable" : "interpreter.translateError")}
                 <Button variant="ghost" size="xs" className={cn("ms-auto", control)} onClick={() => onRetry(turn.id)}>
                   <RotateCw />
                   {t("interpreter.retry")}

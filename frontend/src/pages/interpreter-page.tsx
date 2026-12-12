@@ -12,6 +12,7 @@ import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
 import { registerInterpreterControl } from "@/features/interpreter/interpreter-control"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
 import { OfflineStatus } from "@/features/interpreter/offline-status"
+import { OfflineDrafts } from "@/features/interpreter/offline-drafts"
 import { SessionRecorder } from "@/features/interpreter/session-recorder"
 import { SessionSetupDialog } from "@/features/interpreter/session-setup-dialog"
 import { requestSummary, saveSession, type FinishedSession, type SessionSetup } from "@/features/interpreter/sessions-api"
@@ -369,6 +370,8 @@ export function InterpreterPage() {
     <div className={cn("flex flex-col gap-3 p-4 pb-6 md:p-6 md:pb-3", deaf ? "min-h-0 min-w-0 flex-1" : "h-full")}>
       {/* Offline mode: the clinic's speech box stands in for the online services (Settings → Offline mode). */}
       <OfflineStatus languages={languages} className="self-start" />
+      {/* Offline: draft the report and prescription on the clinic box's model (Samvad's server can't be reached). */}
+      <OfflineDrafts turns={turns} disabled={active} patientLanguage={deaf ? undefined : (setup?.patientLanguage ?? undefined)} />
 
       <section aria-label={t("interpreter.emptyTitle")} className="flex min-h-0 flex-1 flex-col">
         <InterpreterChat turns={turns} speakingId={interp.speakingId} empty={empty} onReplay={interp.replay} onRetry={interp.retry} />

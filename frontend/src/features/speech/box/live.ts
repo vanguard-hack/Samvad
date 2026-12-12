@@ -10,7 +10,7 @@ import { getLanguage } from "@/i18n/languages"
 import { ApiError } from "@/lib/api"
 import { startPcmCapture } from "../pcm-capture"
 import { pcmToWav } from "../wav"
-import { boxSttCode, boxTranscribe } from "./client"
+import { boxInterpret, boxSttCode, boxTranscribe, markUntranslated } from "./client"
 
 const BYTES_PER_S = 32000 // 16 kHz, 16-bit mono
 const MIN_RMS = 0.012
@@ -157,6 +157,12 @@ type LiveOptions = {
   /** One utterance: its text, its language ("hi-IN"), and the WAV that was heard. */
   onFinal?: (text: string, language: string, audio: Blob) => void
   onError?: (error: Error) => void
+  /**
+   * The language to translate a chunk heard in `language` into. Then each chunk goes to the box's
+   * interpreter (/interpreter: text, translation and voice in one call) instead of /transcribe.
+   * Default: the other of two `hints`; none with one.
+   */
+  targetFor?: (language: string) => string | null
 }
 
 export type BoxSession = {
@@ -166,12 +172,15 @@ export type BoxSession = {
   cancel: () => void
 }
 
-export async function startBoxLive({ stream, language, hints, muted, onSpeech, onFinal, onError }: LiveOptions): Promise<BoxSession> {
+export async function startBoxLive({ stream, language, hints, muted, onSpeech, onFinal, onError, targetFor }: LiveOptions): Promise<BoxSession> {
   const languages = boxLanguages(language, hints)
   const recorder = new ChunkRecorder()
   const abort = new AbortController()
   let turn = 0
   let failed = false
+  // The box has no interpreter (older box, or its port is wrong): transcribe only from then on.
+  let noInterpreter = false
+  const target = targetFor ?? ((code: string) => (hints.length === 2 ? (hints.find((h) => h !== code) ?? null) : null))
   // Chunks are transcribed one at a time, in order (the box handles one request at a time anyway).
   let queue: Promise<void> = Promise.resolve()
   log("listening, sending", CHUNK_S, "s chunks in", languages.join(" / "))
@@ -182,9 +191,33 @@ export async function startBoxLive({ stream, language, hints, muted, onSpeech, o
       if (abort.signal.aborted || failed) return
       const audio = pcmToWav(pcm)
       const started = performance.now()
+      const into = noInterpreter ? null : target(code)
       try {
-        const text = await boxTranscribe(audio, code, abort.signal)
-        log(`chunk ${(audio.size / BYTES_PER_S).toFixed(1)} s (${code}) -> ${Math.round(performance.now() - started)} ms, ${text ? `"${text.length} chars"` : "no words"}`)
+        let text = ""
+        if (into && into !== code) {
+          try {
+            const out = await boxInterpret(audio, code, into, abort.signal)
+            text = out.text
+            log(
+              `chunk ${(audio.size / BYTES_PER_S).toFixed(1)} s (${code} -> ${into}) interpreted in ${Math.round(performance.now() - started)} ms:`,
+              text ? `${text.length} chars, translation ${out.translation.length} chars (${out.route}), ${out.audio ? "with" : "no"} voice` : "no words",
+              "box timings (s):", JSON.stringify(out.timings),
+              ...(out.warnings.length ? ["warnings:", out.warnings.join("; ")] : []),
+            )
+          } catch (err) {
+            if (abort.signal.aborted) throw err
+            // This recording: the box's speech recognition alone, and translation as before. A box
+            // with no interpreter at all (404) isn't asked again.
+            if (err instanceof ApiError && (err.status === 404 || err.status === 405)) noInterpreter = true
+            log("interpreter failed, transcribing only:", err instanceof Error ? err.message : err)
+            text = await boxTranscribe(audio, code, abort.signal)
+            // Shown as "Translation not available", never sent elsewhere to translate.
+            if (text) markUntranslated(text, code, into)
+          }
+        } else {
+          text = await boxTranscribe(audio, code, abort.signal)
+          log(`chunk ${(audio.size / BYTES_PER_S).toFixed(1)} s (${code}) -> ${Math.round(performance.now() - started)} ms, ${text ? `"${text.length} chars"` : "no words"}`)
+        }
         if (text && !abort.signal.aborted) onFinal?.(text, `${boxSttCode(code)}-IN`, audio)
       } catch (err) {
         if (abort.signal.aborted) return

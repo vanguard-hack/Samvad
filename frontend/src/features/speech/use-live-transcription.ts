@@ -32,6 +32,8 @@ type Options = {
    * Offline, the local speech recognition can't detect the language, so with "auto" it uses these.
    */
   languages?: () => string[]
+  /** Offline: the language to translate speech heard in `language` into, on the speech box itself. */
+  targetFor?: (language: string) => string | null
 }
 
 type ServerMessage = {
@@ -58,6 +60,7 @@ export function useLiveTranscription({
   reconnect = false,
   onError,
   languages,
+  targetFor,
 }: Options = {}) {
   const [state, setState] = useState<LiveState>("idle")
   const [partial, setPartial] = useState("")
@@ -70,10 +73,10 @@ export function useLiveTranscription({
   // The stream to keep transcribing until stop(), so a dropped connection can reconnect.
   const wanted = useRef<MediaStream | null>(null)
   const retryTimer = useRef(0)
-  const callbacks = useRef({ onFinal, onSpeech, muted, onError, languages })
+  const callbacks = useRef({ onFinal, onSpeech, muted, onError, languages, targetFor })
   useEffect(() => {
-    callbacks.current = { onFinal, onSpeech, muted, onError, languages }
-  }, [onFinal, onSpeech, muted, onError, languages])
+    callbacks.current = { onFinal, onSpeech, muted, onError, languages, targetFor }
+  }, [onFinal, onSpeech, muted, onError, languages, targetFor])
 
   const cleanup = useCallback(() => {
     window.clearTimeout(retryTimer.current)
@@ -111,6 +114,7 @@ export function useLiveTranscription({
             stream,
             language,
             hints: callbacks.current.languages?.() ?? [],
+            targetFor: callbacks.current.targetFor ? (code) => callbacks.current.targetFor?.(code) ?? null : undefined,
             noisy: noiseParams().threshold !== undefined,
             muted: () => callbacks.current.muted?.() ?? false,
             onSpeech: (speaking) => callbacks.current.onSpeech?.(speaking),

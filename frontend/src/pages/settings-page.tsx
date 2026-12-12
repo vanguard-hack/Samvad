@@ -251,9 +251,8 @@ function OfflineSection({ doctorLanguage }: { doctorLanguage: string }) {
           }}
         />
       </Setting>
-      <Setting id="offline-stt-port" label={t("offline.ports")} hint={t("offline.portsHint")}>
-        <PortInput id="offline-stt-port" label={t("offline.sttPort")} value={settings.sttPort} onChange={(sttPort) => update({ sttPort })} />
-        <PortInput id="offline-tts-port" label={t("offline.ttsPort")} value={settings.ttsPort} onChange={(ttsPort) => update({ ttsPort })} />
+      <Setting id="offline-interpreter-port" label={t("offline.ports")} hint={t("offline.portsHint")}>
+        <PortInput id="offline-interpreter-port" label={t("offline.interpreterPort")} value={settings.interpreterPort} onChange={(interpreterPort) => update({ interpreterPort })} />
       </Setting>
       <Setting id="offline-voice" label={t("offline.voice")} hint={t("offline.voiceHint")}>
         <Choice id="offline-voice" value={settings.voice} options={voices} onChange={(v) => update({ voice: v as OfflineSettings["voice"] })} />

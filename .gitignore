@@ -55,3 +55,6 @@ chat-memory/
 
 # Local model / latency experiments: scripts, raw results and test audio; never committed
 testing/
+
+# Hand-off files from Claude sessions (git bundles); never committed
+.claude-offline/
