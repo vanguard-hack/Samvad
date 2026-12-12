@@ -1,0 +1,36 @@
+name: Deploy noise suppression
+
+# Rebuilds and restarts the service on EC2 when something in noise-suppression/ changes.
+# Needs the repository secrets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY.
+on:
+  push:
+    branches: [noise-suppression]
+    paths:
+      - noise-suppression/**
+      - "!noise-suppression/**/*.md"
+      - .github/workflows/deploy-noise-suppression.yml
+  # The "Run workflow" button appears once this file is on the default branch.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; never cancel one halfway.
+concurrency:
+  group: deploy-noise-suppression
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v5
+
+      - run: pip install boto3==1.44.13
+
+      - run: python -u noise-suppression/deploy/deploy_ec2.py --branch noise-suppression
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}

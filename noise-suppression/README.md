@@ -118,6 +118,15 @@ docker run -d --name noise-suppression --restart unless-stopped -p 8000:8000 noi
 Open port 8000 in the Security Group. To build on an Apple Silicon Mac for an x86 instance:
 `docker build --platform linux/amd64 -t noise-suppression .` (slower, because it is emulated).
 
+#### Updating the running server
+Pushing a change in this folder to the `noise-suppression` branch deploys it automatically
+(`.github/workflows/deploy-noise-suppression.yml`). To deploy by hand, without the AWS CLI or SSH:
+```bash
+pip install boto3
+python deploy/deploy_ec2.py --env-file path/to/backend/.env.local
+```
+Both deploy what is on GitHub, not local files. The running version stays up if the build fails.
+
 ### NVIDIA Jetson Orin Nano
 Same Dockerfile, normal Docker. `--runtime nvidia` is **not** needed because this runs on CPU.
 
