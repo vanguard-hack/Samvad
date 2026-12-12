@@ -136,6 +136,9 @@ export class ChunkRecorder {
 
 const log = (...args: unknown[]) => console.info("[samvad-box]", ...args)
 
+/** Silence longer than this between two recordings with speech may mean the other person speaks. */
+const TURN_GAP_S = 1.2
+
 /** The languages to transcribe in, in turn order; throws when the box can hear none of them. */
 export function boxLanguages(language: string, hints: string[]): string[] {
   const wanted = language && language !== "auto" ? [language] : hints
@@ -185,8 +188,12 @@ export async function startBoxLive({ stream, language, hints, muted, onSpeech, o
   let queue: Promise<void> = Promise.resolve()
   log("listening, sending", CHUNK_S, "s chunks in", languages.join(" / "))
 
-  const transcribe = (pcm: ArrayBuffer[]) => {
-    const code = languages[turn++ % languages.length]
+  // The language changes only when the other person may have started: after a pause. Someone who
+  // talks on past 5 seconds keeps their language in the next recording.
+  let chunkLanguage = languages[0]
+  let clock = 0
+  let lastLoud: number | null = null
+  const transcribe = (pcm: ArrayBuffer[], code: string = chunkLanguage) => {
     queue = queue.then(async () => {
       if (abort.signal.aborted || failed) return
       const audio = pcmToWav(pcm)
@@ -194,9 +201,10 @@ export async function startBoxLive({ stream, language, hints, muted, onSpeech, o
       const into = noInterpreter ? null : target(code)
       try {
         let text = ""
-        if (into && into !== code) {
+        if (into) {
           try {
-            const out = await boxInterpret(audio, code, into, abort.signal)
+            // Same language (nothing to translate): the box's /interpreter still hears it.
+            const out = await boxInterpret(audio, code, into, abort.signal, into === code ? false : undefined)
             text = out.text
             log(
               `chunk ${(audio.size / BYTES_PER_S).toFixed(1)} s (${code} -> ${into}) interpreted in ${Math.round(performance.now() - started)} ms:`,
@@ -234,8 +242,16 @@ export async function startBoxLive({ stream, language, hints, muted, onSpeech, o
   const stopCapture = await startPcmCapture(stream, (chunk) => {
     if (abort.signal.aborted) return
     const pcm = muted?.() ? new ArrayBuffer(chunk.byteLength) : chunk
+    clock += pcm.byteLength / BYTES_PER_S
+    const loud = rms(pcm) >= MIN_RMS
     const { speech, chunk: full } = recorder.feed(pcm)
-    if (speech) onSpeech?.(true)
+    if (speech) {
+      // First speech of this recording: a new turn after a pause, the same one if they talked on.
+      if (lastLoud !== null && clock - lastLoud > TURN_GAP_S) turn += 1
+      chunkLanguage = languages[turn % languages.length]
+      onSpeech?.(true)
+    }
+    if (loud) lastLoud = clock
     if (full) {
       onSpeech?.(false)
       transcribe(full)

@@ -396,6 +396,11 @@ export function useInterpreter(
   // The connection is gone for good (reconnecting failed): end the session, keep the error shown.
   const onError = useCallback(() => endRef.current("failed"), [])
   // Offline, speech recognition can't detect the language: it gets both people's (the doctor's first).
+  const offlineTarget = useCallback((code: string) => {
+    const { doctor, patient } = pairRef.current
+    if (deafRef.current) return patient || null
+    return code === doctor ? patient || null : code === patient ? doctor || null : null
+  }, [])
   const spokenLanguages = useCallback(
     () => (deafRef.current ? [pairRef.current.doctor] : [pairRef.current.doctor, pairRef.current.patient]),
     [],
@@ -409,6 +414,9 @@ export function useInterpreter(
     muted,
     onError,
     languages: spokenLanguages,
+    // Offline: each recording goes to the box's /interpreter with the listener's language, as in
+    // Settings → Try it (doctor -> patient, patient -> doctor; a deaf patient's avatar reads English).
+    targetFor: offlineTarget,
   })
   const { start: startTranscription, stop: stopTranscription, state: transcriptionState } = transcription
 

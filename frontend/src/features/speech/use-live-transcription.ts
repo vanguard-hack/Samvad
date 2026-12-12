@@ -151,6 +151,8 @@ export function useLiveTranscription({
           if (wanted.current === stream) await connectBox()
           return
         }
+        // Which path this session took, for checking offline mode in the console.
+        console.info("[samvad-box] not used: online speech through Samvad's server (mode", `${offlineParams().mode}, internet and server reachable)`)
         let token: string
         try {
           token = await accessToken()
