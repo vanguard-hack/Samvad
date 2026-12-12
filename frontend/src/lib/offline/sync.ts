@@ -3,6 +3,7 @@
 // Items go oldest first; each is deleted from the device only after the server confirms it.
 import { useSyncExternalStore } from "react"
 
+import { replaySession, type FinishedSession } from "@/features/interpreter/sessions-api"
 import { replayPatient } from "@/features/patients/offline-patients"
 import { backendOnline, internetOnline } from "@/features/speech/box/connectivity"
 import { supabase } from "@/lib/supabase"
@@ -71,6 +72,7 @@ async function refreshCounts() {
 /** Sends one item using the same API functions the app uses online. */
 async function replay(item: OutboxItem): Promise<void> {
   if (item.kind.startsWith("patient.")) return replayPatient(item)
+  if (item.kind === "interpreter.session") return replaySession(item.payload as FinishedSession)
   throw new Error(`Samvad can't sync this kind of change (${item.kind})`)
 }
 
