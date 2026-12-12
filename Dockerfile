@@ -43,6 +43,8 @@ COPY --from=build /app/frontend/dist /srv
 # Runtime variables (Railway service variables), read when the API starts: SARVAM_API_KEY,
 # AWS_* + BEDROCK_MODEL_ID, GOOGLE_OAUTH_* (+ optional GOOGLE_CALENDAR_*), WISPR_OAUTH_JSON,
 # plus the VITE_SUPABASE_* values above, which the API reuses to check sign-ins.
+# Phone calls (all optional, off by default): SUPABASE_SECRET_KEY, VYORA_*, VOICE_*, CLINIC_NAME
+# (see backend/.env.example).
 ENV PYTHONUNBUFFERED=1
 # Railway injects PORT at runtime; the Caddyfile falls back to 8080.
 EXPOSE 8080

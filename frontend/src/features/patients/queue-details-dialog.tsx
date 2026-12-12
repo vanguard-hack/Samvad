@@ -13,14 +13,6 @@ import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { QUEUE_STATUSES, type PatientRow, type QueuePatch, type QueueStatus } from "./patients-api"
 import { PRIORITY_OPTIONS } from "./queue-meta"
 
-/** ISO → value for <input type="datetime-local"> in local time. */
-function toLocalInput(iso: string | null) {
-  if (!iso) return ""
-  const d = new Date(iso)
-  const pad = (n: number) => String(n).padStart(2, "0")
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
 type Props = {
   patient: PatientRow | null
   clinics: string[]
@@ -28,7 +20,7 @@ type Props = {
   onSave: (patient: PatientRow, patch: QueuePatch) => Promise<void>
 }
 
-/** Doctor-set queue details: reason, clinic, priority, status and due time. */
+/** Doctor-set queue details: reason, clinic, priority and status. */
 export function QueueDetailsDialog({ patient, clinics, onOpenChange, onSave }: Props) {
   return (
     <Dialog open={patient !== null} onOpenChange={onOpenChange}>
@@ -46,7 +38,6 @@ function DetailsForm({ patient, clinics, onOpenChange, onSave }: Props & { patie
   const [clinic, setClinic] = useState(patient.clinic ?? "")
   const [priority, setPriority] = useState<string>(patient.priority ?? "none")
   const [status, setStatus] = useState<QueueStatus>(patient.queue_status)
-  const [due, setDue] = useState(toLocalInput(patient.due_at))
   const [saving, setSaving] = useState(false)
 
   const submit = async () => {
@@ -57,7 +48,6 @@ function DetailsForm({ patient, clinics, onOpenChange, onSave }: Props & { patie
         clinic: clinic.trim() || null,
         priority: priority === "none" ? null : (priority as PatientRow["priority"]),
         queue_status: status,
-        due_at: due ? new Date(due).toISOString() : null,
       })
       onOpenChange(false)
     } catch {
@@ -111,7 +101,7 @@ function DetailsForm({ patient, clinics, onOpenChange, onSave }: Props & { patie
             </RadioGroup>
             <FieldDescription className="text-xs">{t("queue.priorityHint")}</FieldDescription>
           </FieldSet>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3">
             <Field className="gap-1.5">
               <FieldLabel htmlFor="q-status">{t("queue.col.status")}</FieldLabel>
               <Select
@@ -130,9 +120,6 @@ function DetailsForm({ patient, clinics, onOpenChange, onSave }: Props & { patie
                   ))}
                 </SelectContent>
               </Select>
-            </Field>
-            <Field className="gap-1.5">
-              <FloatingLabelInput label={t("queue.col.due")} id="q-due" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
             </Field>
           </div>
         </FieldGroup>

@@ -23,3 +23,4 @@ export function updateSessionPatient(id: string, patch: Partial<PatientRow>): Pa
   return next
 }
 export const listSessionPatients = () => [...store.values()].reverse()
+export const removeSessionPatient = (id: string) => store.delete(id)

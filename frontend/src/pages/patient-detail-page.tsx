@@ -1,16 +1,20 @@
-import { ArrowLeft, Eye, EyeOff, History, UserRound } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, History, PhoneCall, UserRound } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useParams } from "react-router"
+import { Link, useNavigate, useParams } from "react-router"
 
 import { LogoMark } from "@/components/brand/logo"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { clockLabel, eventWhen, PRIORITY_STYLE, STATUS_STYLE } from "@/features/patients/queue-meta"
+import { eventWhen, PRIORITY_STYLE, STATUS_STYLE } from "@/features/patients/queue-meta"
 import { getPatient, intakeAudioUrls, maskPhone, patientCode, type PatientRow } from "@/features/patients/patients-api"
+import { DeletePatientButton } from "@/features/patients/delete-patient-dialog"
 import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientReports } from "@/features/reports/patient-reports"
+import { CallPatientButton } from "@/features/voice/call-patient-dialog"
+import { PatientCallHistory } from "@/features/voice/patient-call-history"
+import { PatientQuestions } from "@/features/voice/patient-questions"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { SkeletonDetails } from "@/components/loading-skeletons"
@@ -20,11 +24,13 @@ import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/underline-tabs"
 /** Everything recorded for one patient in the New patient form. */
 export function PatientDetailPage() {
   const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
   const { patientId = "" } = useParams()
   const session = getSessionPatient(patientId)
   const [patient, setPatient] = useState<PatientRow | null>(session)
   const [state, setState] = useState<"loading" | "ready" | "missing" | "error">(session ? "ready" : "loading")
   const [showPhone, setShowPhone] = useState(false)
+  const [callsKey, setCallsKey] = useState(0)  // bumped when a call is placed, to reload Call history
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({})
 
   // Signed, short-lived links for the stored intake audio (private bucket).
@@ -104,6 +110,15 @@ export function PatientDetailPage() {
         <Badge variant="outline" className={PRIORITY_STYLE[patient.priority ?? "none"]}>
           {t(`queue.priority.${patient.priority ?? "none"}`)}
         </Badge>
+        {/* Samvad's Vyora phone agent calls the patient (booking or prescription read-back). Saved patients only. */}
+        {!unsaved && patient.phone && <CallPatientButton patientId={patient.id} onPlaced={() => setCallsKey((k) => k + 1)} />}
+        {/* Deletes the patient and everything about them, after a confirmation. Any clinic staff member. */}
+        <DeletePatientButton
+          patientId={patient.id}
+          patientName={patient.full_name}
+          className={unsaved || !patient.phone ? "ms-auto" : undefined}
+          onDeleted={() => navigate("/")}
+        />
       </div>
       {unsaved && <p className="text-xs text-caution">{t("newPatient.unsavedNote")}</p>}
 
@@ -115,6 +130,9 @@ export function PatientDetailPage() {
           </Tab>
           <Tab value="history" icon={History}>
             {t("patientDetail.tabs.history")}
+          </Tab>
+          <Tab value="calls" icon={PhoneCall}>
+            {t("patientDetail.tabs.calls")}
           </Tab>
         </TabList>
 
@@ -147,11 +165,6 @@ export function PatientDetailPage() {
         <Section title={t("newPatient.step.language")}>
           <Row label={t("newPatient.language")}>
             {lang.englishName}
-            {lang.code !== "en" && (
-              <span lang={lang.code} dir={lang.dir} className="ms-1.5 text-muted-foreground">
-                {lang.nativeName}
-              </span>
-            )}
             {!lang.voice && <span className="text-caution"> · {t("newPatient.pictureMode")}</span>}
           </Row>
           <Row label={t("newPatient.canRead")}>{patient.can_read ? t("patientDetail.yes") : t("patientDetail.no")}</Row>
@@ -169,7 +182,11 @@ export function PatientDetailPage() {
         <Section title={t("patientDetail.record")}>
           <Row label={t("queue.col.reason")}>{patient.reason ?? none}</Row>
           <Row label={t("queue.clinic")}>{patient.clinic ?? none}</Row>
-          <Row label={t("queue.col.due")}>{patient.due_at ? clockLabel(patient.due_at, i18n.language) : none}</Row>
+          <Row label={t("queue.col.appointment")}>
+            {patient.appointment
+              ? new Date(patient.appointment.at).toLocaleString(i18n.language, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })
+              : t("queue.noAppointment")}
+          </Row>
           <Row label={t("queue.col.lastEvent")}>
             {t(`queue.event.${patient.last_event}`)} · {eventWhen(patient.last_event_at, i18n.language)}
           </Row>
@@ -179,6 +196,9 @@ export function PatientDetailPage() {
           <Row label={t("patients.col.visits")}>{patient.visits}</Row>
         </Section>
       </div>
+
+      {/* Questions the patient asked on automated calls: for the doctor, verbatim. */}
+      {!unsaved && <PatientQuestions patientId={patient.id} />}
 
       {patient.intake_log.length > 0 && (
         <section className="grid gap-x-8 gap-y-3 py-5 md:grid-cols-[11rem_1fr]">
@@ -240,6 +260,11 @@ export function PatientDetailPage() {
         <TabPanel value="history">
           {/* Saved patients only: an unsaved (declined consent) patient has no appointments or reports. */}
           {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noHistoryUnsaved")}</p> : <PatientReports patientId={patient.id} />}
+        </TabPanel>
+
+        <TabPanel value="calls">
+          {/* Every automated call to the patient: select one for its recording and transcript. Saved patients only. */}
+          {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noCallsUnsaved")}</p> : <PatientCallHistory patientId={patient.id} refreshKey={callsKey} />}
         </TabPanel>
       </Tabs>
     </div>

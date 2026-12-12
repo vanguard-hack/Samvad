@@ -456,7 +456,7 @@ const ToastItem = memo(function ToastItem({
                 >
                   <p
                     className={cn(
-                      "truncate text-sm font-medium leading-5 text-foreground",
+                      "text-sm font-medium leading-5 text-foreground wrap-anywhere", // the whole message, never cut off
                       classNames?.title,
                     )}
                   >
@@ -465,7 +465,7 @@ const ToastItem = memo(function ToastItem({
                   {toast.description ? (
                     <p
                       className={cn(
-                        "mt-0.5 line-clamp-2 text-xs leading-4 text-muted-foreground",
+                        "mt-0.5 text-xs leading-4 text-muted-foreground wrap-anywhere",
                         classNames?.description,
                       )}
                     >

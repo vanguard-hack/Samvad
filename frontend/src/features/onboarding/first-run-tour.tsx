@@ -24,10 +24,9 @@ const TOUR_VERSION = "v1"
 const METADATA_KEY = `samvad_tour_${TOUR_VERSION}`
 const storageKey = (userId: string) => `samvad.tour.${TOUR_VERSION}.${userId}`
 
-// TEMPORARY, for testing: show the tour on every sign-in (once per sign-in, not on every reload),
-// ignoring the "done" flag. Set back to false, or delete this and the branches using it, before shipping.
-const SHOW_ON_EVERY_SIGN_IN = true
-const signInKey = (userId: string) => `samvad.tour.test-sign-in.${userId}`
+// Left by the earlier test build that showed the tour on every sign-in: someone who has it has
+// already seen the tour, so it counts as done.
+const testSignInKey = (userId: string) => `samvad.tour.test-sign-in.${userId}`
 
 type Stop = { key: string; target?: string; icon?: LucideIcon | typeof DoctorIcon; desktopTarget?: boolean }
 
@@ -59,10 +58,11 @@ function useTourVisibility() {
 
   useEffect(() => {
     if (!isLoaded || !user) return
-    const done = SHOW_ON_EVERY_SIGN_IN
-      ? localStorage.getItem(signInKey(user.id)) === (user.last_sign_in_at ?? "")
-      : user.user_metadata?.[METADATA_KEY] === true || localStorage.getItem(storageKey(user.id)) === "done"
-    if (done) return
+    if (user.user_metadata?.[METADATA_KEY] === true || localStorage.getItem(storageKey(user.id)) === "done") return
+    if (localStorage.getItem(testSignInKey(user.id)) !== null) {
+      markTourDone(user)
+      return
+    }
     // Let the shell settle (sidebar width, fonts) before measuring the first stop.
     const t = window.setTimeout(() => setOpen(true), 600)
     return () => window.clearTimeout(t)
@@ -76,20 +76,20 @@ function useTourVisibility() {
 
   const close = useCallback(() => {
     setOpen(false)
-    if (!user) return
-    if (SHOW_ON_EVERY_SIGN_IN) {
-      // Remember only this sign-in, so the next one shows the tour again.
-      localStorage.setItem(signInKey(user.id), user.last_sign_in_at ?? "")
-      return
-    }
-    localStorage.setItem(storageKey(user.id), "done")
-    if (user.user_metadata?.[METADATA_KEY] !== true) {
-      // Best effort: the local flag above already stops a repeat on this device.
-      void supabase?.auth.updateUser({ data: { [METADATA_KEY]: true } }).catch(() => {})
-    }
+    if (user) markTourDone(user)
   }, [user])
 
   return { open, close }
+}
+
+/** Remembers the tour as seen: on this device, and on the account so other devices skip it too. */
+function markTourDone(user: { id: string; user_metadata?: Record<string, unknown> }) {
+  localStorage.setItem(storageKey(user.id), "done")
+  localStorage.removeItem(testSignInKey(user.id))
+  if (user.user_metadata?.[METADATA_KEY] !== true) {
+    // Best effort: the local flag above already stops a repeat on this device.
+    void supabase?.auth.updateUser({ data: { [METADATA_KEY]: true } }).catch(() => {})
+  }
 }
 
 export function FirstRunTour() {

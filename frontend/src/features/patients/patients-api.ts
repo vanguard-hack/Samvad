@@ -33,6 +33,8 @@ export interface PatientRow {
   last_event: LastEvent
   last_event_at: string
   due_at: string | null
+  /** The next booked appointment, or the latest one when none is ahead (not a database column). */
+  appointment?: PatientAppointment | null
   visits: number
   last_visit: string
   created_at: string
@@ -79,16 +81,55 @@ function client() {
   return supabase
 }
 
-export async function listPatients(): Promise<PatientRow[]> {
-  const { data, error } = await client().from("patients").select(COLUMNS).order("created_at", { ascending: false })
+export interface PatientAppointment {
+  /** Local date and time (clinic time), e.g. 2026-12-12T10:30. */
+  at: string
+  upcoming: boolean
+}
+
+/**
+ * Each patient's appointment for the list: the next one that isn't cancelled, else the latest.
+ * Only appointments the signed-in staff member can read (RLS) are considered.
+ */
+async function appointmentsByPatient(patientId?: string): Promise<Map<string, PatientAppointment>> {
+  let query = client()
+    .from("appointments")
+    .select("patient_id, appointment_date, start_time")
+    .not("patient_id", "is", null)
+    .neq("status", "cancelled")
+  if (patientId) query = query.eq("patient_id", patientId)
+  const { data, error } = await query
   if (error) throw error
-  return data as PatientRow[]
+  const now = Date.now()
+  const best = new Map<string, PatientAppointment>()
+  for (const a of (data ?? []) as { patient_id: string; appointment_date: string; start_time: string }[]) {
+    const at = `${a.appointment_date}T${a.start_time.slice(0, 5)}`
+    const upcoming = +new Date(at) >= now
+    const seen = best.get(a.patient_id)
+    // Upcoming beats past; among upcoming the soonest, among past the latest.
+    if (!seen || (upcoming && (!seen.upcoming || at < seen.at)) || (!upcoming && !seen.upcoming && at > seen.at)) {
+      best.set(a.patient_id, { at, upcoming })
+    }
+  }
+  return best
+}
+
+export async function listPatients(): Promise<PatientRow[]> {
+  const [{ data, error }, appointments] = await Promise.all([
+    client().from("patients").select(COLUMNS).order("created_at", { ascending: false }),
+    appointmentsByPatient().catch(() => new Map<string, PatientAppointment>()),  // the list still loads without them
+  ])
+  if (error) throw error
+  return (data as PatientRow[]).map((p) => ({ ...p, appointment: appointments.get(p.id) ?? null }))
 }
 
 export async function getPatient(id: string): Promise<PatientRow | null> {
-  const { data, error } = await client().from("patients").select(COLUMNS).eq("id", id).maybeSingle()
+  const [{ data, error }, appointments] = await Promise.all([
+    client().from("patients").select(COLUMNS).eq("id", id).maybeSingle(),
+    appointmentsByPatient(id).catch(() => new Map<string, PatientAppointment>()),
+  ])
   if (error) throw error
-  return data as PatientRow | null
+  return data ? { ...(data as PatientRow), appointment: appointments.get(id) ?? null } : null
 }
 
 /** Updates queue fields and records the change as the patient's last event. */

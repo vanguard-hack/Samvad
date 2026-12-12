@@ -15,6 +15,7 @@ import { formatShortDate, formatTimeSlot } from "@/lib/format"
 import { SkeletonDetails } from "@/components/loading-skeletons"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
+import { BookingCallButton } from "@/features/voice/booking-call-dialog"
 
 type Props = {
   appointmentId: string
@@ -142,6 +143,9 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children }
             </SelectContent>
           </Select>
         </Field>
+        {a.status !== "cancelled" && a.status !== "closed" && (
+          <BookingCallButton target={{ appointmentId: a.id }} label={t("voice.booking.moveButton")} />
+        )}
         {a.status !== "cancelled" && (
           <Button variant="ghost" size="sm" className="text-danger" disabled={saving} onClick={() => setConfirmCancel(true)}>
             {saving ? <Spinner size={null} className="text-current" /> : <Ban />}

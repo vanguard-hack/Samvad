@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { patientCode, QUEUE_STATUSES, type PatientRow, type QueueStatus } from "./patients-api"
-import { byDue, byLastEvent, byUrgency, PRIORITY_OPTIONS, PRIORITY_STYLE, STATUS_STYLE } from "./queue-meta"
+import { byAppointment, byLastEvent, byUrgency, PRIORITY_OPTIONS, PRIORITY_STYLE, STATUS_STYLE } from "./queue-meta"
 
 const PAGE_SIZE = 10
 
 const MOBILE_SORTS = {
   urgency: byUrgency,
-  due: byDue,
+  appointment: byAppointment,
   lastEvent: byLastEvent,
   name: (a: PatientRow, b: PatientRow) => a.full_name.localeCompare(b.full_name),
 }

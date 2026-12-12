@@ -91,6 +91,30 @@ class Settings:
     # A browser may only point the server at local-network addresses (private, loopback, link-local)
     # unless this is on: otherwise Settings could make the server fetch any URL.
     local_speech_allow_public: bool = False
+    # Supabase secret key (sb_secret_... or the legacy service_role JWT). Used ONLY by the voice
+    # repository, for the scheduler tick and the Vyora webhook, which have no signed-in user.
+    supabase_secret_key: str = ""
+    # Phone calls through Vyora.ai (docs/voice-agent/PLAN.md). Every default is the safe one:
+    # switched off, dry run, small caps. The API key and webhook secret are Railway secrets.
+    vyora_api_key: str = ""
+    vyora_base_url: str = "https://api.vyora.ai"
+    vyora_webhook_secret: str = ""
+    vyora_from_number_id: str = ""
+    voice_enabled: bool = False
+    voice_dry_run: bool = True
+    voice_test_allowlist: tuple[str, ...] = ()  # E.164 numbers; while set, only these are dialled
+    voice_daily_call_cap: int = 10
+    voice_daily_credit_cap: int = 150
+    voice_window_start: str = "09:30"  # IST; TRAI allows 9 AM-9 PM
+    voice_window_end: str = "20:30"
+    voice_tick_secret: str = ""
+    voice_inprocess_tick: bool = False  # local development only; production uses pg_cron
+    voice_reminder_max_days: int = 14  # medicine reminders stop this many days after approval (D5)
+    # Booking calls (C): the hours slots are offered from, the slot length, and how far ahead to look.
+    voice_booking_hours: str = "Mon-Sat 09:30-13:00,16:00-19:00"
+    voice_booking_slot_minutes: int = 30
+    voice_booking_days_ahead: int = 14
+    clinic_name: str = ""
 
     @property
     def google_oauth_enabled(self) -> bool:
@@ -148,7 +172,48 @@ def get_settings() -> Settings:
         local_speech_timeout_s=float(env("LOCAL_SPEECH_TIMEOUT_S", "30")),
         cloud_probe_url=env("CLOUD_PROBE_URL", "https://api.sarvam.ai").strip().rstrip("/"),
         local_speech_allow_public=env("LOCAL_SPEECH_ALLOW_PUBLIC", "false").lower() == "true",
+        supabase_secret_key=env("SUPABASE_SECRET_KEY", "").strip(),
+        vyora_api_key=env("VYORA_API_KEY", "").strip(),
+        vyora_base_url=env("VYORA_BASE_URL", "https://api.vyora.ai").strip().rstrip("/"),
+        vyora_webhook_secret=env("VYORA_WEBHOOK_SECRET", "").strip(),
+        vyora_from_number_id=env("VYORA_FROM_NUMBER_ID", "").strip(),
+        voice_enabled=env("VOICE_ENABLED", "false").strip().lower() == "true",
+        voice_dry_run=_dry_run(env("VYORA_DRY_RUN", ""), env("VOICE_DRY_RUN", "")),
+        # Test numbers (E.164, comma-separated) under either name; both lists count.
+        voice_test_allowlist=tuple(
+            dict.fromkeys(
+                n.strip()
+                for n in f'{env("VYORA_TEST_NUMBERS", "")},{env("VOICE_TEST_ALLOWLIST", "")}'.split(",")
+                if n.strip()
+            )
+        ),
+        voice_daily_call_cap=_int(env("VOICE_DAILY_CALL_CAP", ""), 10),
+        voice_daily_credit_cap=_int(env("VOICE_DAILY_CREDIT_CAP", ""), 150),
+        voice_window_start=env("VOICE_WINDOW_START", "09:30").strip(),
+        voice_window_end=env("VOICE_WINDOW_END", "20:30").strip(),
+        voice_tick_secret=env("VOICE_TICK_SECRET", "").strip(),
+        voice_inprocess_tick=env("VOICE_INPROCESS_TICK", "false").strip().lower() == "true",
+        voice_reminder_max_days=_int(env("VOICE_REMINDER_MAX_DAYS", ""), 14),
+        voice_booking_hours=env("VOICE_BOOKING_HOURS", "").strip() or "Mon-Sat 09:30-13:00,16:00-19:00",
+        voice_booking_slot_minutes=_int(env("VOICE_BOOKING_SLOT_MINUTES", ""), 30),
+        voice_booking_days_ahead=_int(env("VOICE_BOOKING_DAYS_AHEAD", ""), 14),
+        clinic_name=env("CLINIC_NAME", "").strip(),
     )
+
+
+def _dry_run(*values: str) -> bool:
+    """VYORA_DRY_RUN (and its older name VOICE_DRY_RUN): dry run unless at least one is set and every
+    one that is set says exactly "false". Unset, a typo or a disagreement never dials."""
+    given = [v.strip().lower() for v in values if v.strip()]
+    return not given or any(v != "false" for v in given)
+
+
+def _int(value: str, default: int) -> int:
+    """A non-negative integer setting; blank or invalid falls back to the (safe) default."""
+    try:
+        return max(0, int(value))
+    except ValueError:
+        return default
 
 
 def _one_of(value: str, allowed: tuple[str, ...], default: str) -> str:

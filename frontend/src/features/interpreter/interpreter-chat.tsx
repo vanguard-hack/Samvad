@@ -44,7 +44,7 @@ function TurnBubble({ turn, speaking, onReplay, onRetry }: { turn: Turn; speakin
   return (
     <div className={cn("flex items-end gap-2.5", doctor && "flex-row-reverse")}>
       <Avatar role={turn.speaker} />
-      <div className={cn("flex max-w-[78%] flex-col gap-1", doctor && "items-end")}>
+      <div className={cn("flex max-w-[78%] flex-col gap-1", doctor ? "items-end" : "items-start")}>
         <div
           className={cn(
             "overflow-hidden rounded-2xl text-sm",
