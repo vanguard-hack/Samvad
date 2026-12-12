@@ -17,7 +17,7 @@ What the call says comes from the wording below and from the doctor, never from 
     (in the patient's language only from the prescription's approved translation). Over 300 characters,
     or with no approved text in the call's language, the call says instead that the instructions are
     on the prescription.
-en wording is final; hi/kn/ta/bn/mr/te are unreviewed DRAFTS and reach patients as they are (the
+en wording is final; hi/kn/ta/bn/mr/te/ml are unreviewed DRAFTS and reach patients as they are (the
 wording_reviewed gate was removed at the user's request).
 """
 
@@ -53,6 +53,7 @@ _WEEKDAYS = {
     "bn": ["সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার", "রবিবার"],
     "mr": ["सोमवार", "मंगळवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"],
     "te": ["సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం", "ఆదివారం"],
+    "ml": ["തിങ്കളാഴ്ച", "ചൊവ്വാഴ്ച", "ബുധനാഴ്ച", "വ്യാഴാഴ്ച", "വെള്ളിയാഴ്ച", "ശനിയാഴ്ച", "ഞായറാഴ്ച"],
 }
 _MONTHS = {
     "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
@@ -63,8 +64,9 @@ _MONTHS = {
     "bn": ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"],
     "mr": ["जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून", "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर"],
     "te": ["జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జూలై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్"],
+    "ml": ["ജനുവരി", "ഫെബ്രുവരി", "മാർച്ച്", "ഏപ്രിൽ", "മേയ്", "ജൂൺ", "ജൂലൈ", "ഓഗസ്റ്റ്", "സെപ്റ്റംബർ", "ഒക്ടോബർ", "നവംബർ", "ഡിസംബർ"],
 }
-# Day of the month, 1-31 (index 0 unused): hi/mr cardinal, kn/ta/te ordinal, bn the date form (pōlā, dōsrā...).
+# Day of the month, 1-31 (index 0 unused): hi/mr cardinal, kn/ta/te/ml ordinal, bn the date form (pōlā, dōsrā...).
 _DAY = {
     "hi": ["", "एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ", "दस", "ग्यारह", "बारह", "तेरह", "चौदह", "पंद्रह",
            "सोलह", "सत्रह", "अठारह", "उन्नीस", "बीस", "इक्कीस", "बाईस", "तेईस", "चौबीस", "पच्चीस", "छब्बीस", "सत्ताईस",
@@ -87,6 +89,10 @@ _DAY = {
            "పదమూడవ", "పద్నాలుగవ", "పదిహేనవ", "పదహారవ", "పదిహేడవ", "పద్దెనిమిదవ", "పందొమ్మిదవ", "ఇరవయ్యవ", "ఇరవై ఒకటవ",
            "ఇరవై రెండవ", "ఇరవై మూడవ", "ఇరవై నాలుగవ", "ఇరవై ఐదవ", "ఇరవై ఆరవ", "ఇరవై ఏడవ", "ఇరవై ఎనిమిదవ", "ఇరవై తొమ్మిదవ",
            "ముప్పయ్యవ", "ముప్పై ఒకటవ"],
+    "ml": ["", "ഒന്നാം", "രണ്ടാം", "മൂന്നാം", "നാലാം", "അഞ്ചാം", "ആറാം", "ഏഴാം", "എട്ടാം", "ഒൻപതാം", "പത്താം", "പതിനൊന്നാം",
+           "പന്ത്രണ്ടാം", "പതിമൂന്നാം", "പതിനാലാം", "പതിനഞ്ചാം", "പതിനാറാം", "പതിനേഴാം", "പതിനെട്ടാം", "പത്തൊൻപതാം", "ഇരുപതാം",
+           "ഇരുപത്തിയൊന്നാം", "ഇരുപത്തിരണ്ടാം", "ഇരുപത്തിമൂന്നാം", "ഇരുപത്തിനാലാം", "ഇരുപത്തിയഞ്ചാം", "ഇരുപത്തിയാറാം",
+           "ഇരുപത്തിയേഴാം", "ഇരുപത്തിയെട്ടാം", "ഇരുപത്തിയൊൻപതാം", "മുപ്പതാം", "മുപ്പത്തിയൊന്നാം"],
 }
 # Clock hours 1-12 (index 0 unused), as said with the hour word.
 _HOUR = {
@@ -99,6 +105,8 @@ _HOUR = {
     "mr": ["", "एक", "दोन", "तीन", "चार", "पाच", "सहा", "सात", "आठ", "नऊ", "दहा", "अकरा", "बारा"],
     # te: 1 is "ఒంటి" before గంట (ఒంటి గంటకు); the rest take గంటలకు.
     "te": ["", "ఒంటి", "రెండు", "మూడు", "నాలుగు", "ఐదు", "ఆరు", "ఏడు", "ఎనిమిది", "తొమ్మిది", "పది", "పదకొండు", "పన్నెండు"],
+    # ml: 1 is "ഒരു" before മണി (ഒരു മണിക്ക്).
+    "ml": ["", "ഒരു", "രണ്ട്", "മൂന്ന്", "നാല്", "അഞ്ച്", "ആറ്", "ഏഴ്", "എട്ട്", "ഒൻപത്", "പത്ത്", "പതിനൊന്ന്", "പന്ത്രണ്ട്"],
 }
 # Part of the day: before 12, 12-15, 16-19, 20 on (bn: 18-19 is সন্ধ্যা, see _period).
 _PERIOD = {
@@ -109,12 +117,14 @@ _PERIOD = {
     "bn": ["সকাল", "দুপুর", "বিকেল", "রাত"],
     "mr": ["सकाळी", "दुपारी", "संध्याकाळी", "रात्री"],
     "te": ["ఉదయం", "మధ్యాహ్నం", "సాయంత్రం", "రాత్రి"],
+    "ml": ["രാവിലെ", "ഉച്ചയ്ക്ക്", "വൈകുന്നേരം", "രാത്രി"],
 }
-# Quarter-hour minutes 15, 30, 45 for kn, ta and te.
+# Quarter-hour minutes 15, 30, 45 for kn, ta, te and ml.
 _MINUTES = {
     "kn": {15: "ಹದಿನೈದು", 30: "ಮೂವತ್ತು", 45: "ನಲವತ್ತೈದು"},
     "ta": {15: "பதினைந்து", 30: "முப்பது", 45: "நாற்பத்தைந்து"},
     "te": {15: "పదిహేను", 30: "ముప్పై", 45: "నలభై ఐదు"},
+    "ml": {15: "പതിനഞ്ച്", 30: "മുപ്പത്", 45: "നാൽപ്പത്തിയഞ്ച്"},
 }
 
 _WORDS: dict[str, dict[str, str]] = {
@@ -188,6 +198,16 @@ _WORDS: dict[str, dict[str, str]] = {
         "question_not_booked": "ఆ రోజు మీరు రాగలరా?",
         "closing": "ధన్యవాదాలు. మీరు అప్పుడు రాలేకపోతే, క్లినిక్ వేరే సమయం కోసం మిమ్మల్ని సంప్రదిస్తుంది. నమస్కారం.",
     },
+    "ml": {
+        "purpose_label": "ഫോളോ-അപ്പ് സന്ദർശനത്തിന്റെ ഓർമ്മപ്പെടുത്തൽ",
+        "booked": "{doctor}-നെ കാണാനുള്ള നിങ്ങളുടെ ഫോളോ-അപ്പ് സന്ദർശനം {when} ആണ്.",
+        "not_booked": "{doctor} നിങ്ങളോട് {when} ഫോളോ-അപ്പിനായി വീണ്ടും വരാൻ പറഞ്ഞിട്ടുണ്ട്. നിങ്ങൾക്കായി ഇതുവരെ സമയം ബുക്ക് ചെയ്തിട്ടില്ല.",
+        "instructions": "ഈ സന്ദർശനത്തിനുള്ള ഡോക്ടറുടെ നിർദ്ദേശങ്ങൾ: {text}",
+        "instructions_on_paper": "ഈ സന്ദർശനത്തിനുള്ള നിർദ്ദേശങ്ങൾ ഡോക്ടർ നിങ്ങളുടെ കുറിപ്പടിയിൽ എഴുതിയിട്ടുണ്ട്. വരുന്നതിന് മുമ്പ് ദയവായി അവ വായിക്കുക.",
+        "question_booked": "ആ സമയത്ത് നിങ്ങൾക്ക് വരാൻ കഴിയുമോ?",
+        "question_not_booked": "ആ ദിവസം നിങ്ങൾക്ക് വരാൻ കഴിയുമോ?",
+        "closing": "നന്ദി. അപ്പോൾ വരാൻ കഴിയില്ലെങ്കിൽ, മറ്റൊരു സമയത്തിനായി ക്ലിനിക്ക് നിങ്ങളെ ബന്ധപ്പെടും. നമസ്കാരം.",
+    },
 }
 FOLLOW_UP_LANGUAGES = frozenset(_WORDS)
 
@@ -218,6 +238,8 @@ def date_words(day: dt.date, language: str) -> str:
         return f"{weekday}, {month} {_DAY['kn'][day.day]} ತಾರೀಖು"
     if language == "te":
         return f"{weekday}, {month} {_DAY['te'][day.day]} తేదీ"
+    if language == "ml":
+        return f"{weekday}, {month} {_DAY['ml'][day.day]} തീയതി"
     return f"{weekday}, {month} {_DAY['ta'][day.day]} தேதி"
 
 
@@ -283,6 +305,9 @@ def time_words(t: dt.time, language: str) -> str:
             return f"{period} {hour} గంటకు" if hour12 == 1 else f"{period} {hour} గంటలకు"
         joint = "గంట" if hour12 == 1 else "గంటల"
         return f"{period} {hour} {joint} {_MINUTES['te'][t.minute]} నిమిషాలకు"
+    if language == "ml":
+        hour = _HOUR["ml"][hour12]
+        return f"{period} {hour} മണിക്ക്" if t.minute == 0 else f"{period} {hour} മണി {_MINUTES['ml'][t.minute]} മിനിറ്റിന്"
     if language == "kn":
         hour = _HOUR["kn"][hour12]
         return f"{period} {hour} ಗಂಟೆಗೆ" if t.minute == 0 else f"{period} {hour} ಗಂಟೆ {_MINUTES['kn'][t.minute]} ನಿಮಿಷಕ್ಕೆ"

@@ -83,7 +83,7 @@ def test_indian_language_times_say_quarter_hours():
     assert fu.when_words(dt.date(2026, 12, 18), dt.time(16, 30), "ta") == (
         "வெள்ளிக்கிழமை, டிசம்பர் பதினெட்டாம் தேதி, மாலை நான்கு மணி முப்பது நிமிடத்திற்கு"
     )
-    for language in ("hi", "kn", "ta", "bn", "mr", "te"):
+    for language in ("hi", "kn", "ta", "bn", "mr", "te", "ml"):
         with pytest.raises(fu.NotSayable):
             fu.time_words(dt.time(10, 10), language)
 
@@ -119,8 +119,23 @@ def test_bengali_marathi_telugu_follow_up_calls():
         assert "Dr. Meera Rao" in req.custom_args["message"] and tuple(req.custom_args) == THIN_SCRIPT_VARIABLES
 
 
+def test_malayalam_dates_and_times():
+    friday = dt.date(2026, 12, 18)
+    assert fu.when_words(friday, dt.time(10, 0), "ml") == "വെള്ളിയാഴ്ച, ഡിസംബർ പതിനെട്ടാം തീയതി, രാവിലെ പത്ത് മണിക്ക്"
+    assert fu.time_words(dt.time(13, 0), "ml") == "ഉച്ചയ്ക്ക് ഒരു മണിക്ക്"
+    assert fu.time_words(dt.time(16, 30), "ml") == "വൈകുന്നേരം നാല് മണി മുപ്പത് മിനിറ്റിന്"
+    assert fu.time_words(dt.time(20, 15), "ml") == "രാത്രി എട്ട് മണി പതിനഞ്ച് മിനിറ്റിന്"
+    assert fu.date_words(dt.date(2027, 1, 1), "ml") == "വെള്ളിയാഴ്ച, ജനുവരി ഒന്നാം തീയതി"
+
+
+def test_malayalam_follow_up_call():
+    [req] = plan(FollowUpStore("ml", appointments=[appointment()]), at(10))
+    assert req.source_problem is None and "ഫോളോ-അപ്പ് സന്ദർശനം" in req.custom_args["message"]
+    assert "Dr. Meera Rao" in req.custom_args["message"] and tuple(req.custom_args) == THIN_SCRIPT_VARIABLES
+
+
 def test_every_day_of_the_month_has_words():
-    for language in ("en", "hi", "kn", "ta", "bn", "mr", "te"):
+    for language in ("en", "hi", "kn", "ta", "bn", "mr", "te", "ml"):
         for n in range(1, 32):
             assert fu.date_words(dt.date(2026, 1, n), language)
 
@@ -168,7 +183,7 @@ def test_a_time_the_language_cannot_say_goes_to_staff():
 
 
 def test_language_without_follow_up_wording_goes_to_staff():
-    [req] = plan(FollowUpStore("ml", appointments=[appointment()]), at(10))
+    [req] = plan(FollowUpStore("gu", appointments=[appointment()]), at(10))
     assert "No follow-up wording" in req.source_problem
 
 

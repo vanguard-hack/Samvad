@@ -15,7 +15,7 @@ course, never past the follow-up date for "until review", and never more than VO
 
 Medicine names and dosages are read as the doctor wrote them; frequency and route come from the fixed,
 reviewed wording in prescription_wording.py. Free text (instructions, notes, 'other') is never read.
-The sentence templates below for hi/kn/ta/bn/mr/te are unreviewed DRAFTS and reach patients as they are (the
+The sentence templates below for hi/kn/ta/bn/mr/te/ml are unreviewed DRAFTS and reach patients as they are (the
 wording_reviewed gate was removed at the user's request).
 """
 
@@ -88,6 +88,13 @@ _REMINDER: dict[str, dict[str, str]] = {
         "tail": "దయచేసి డాక్టర్ చెప్పినట్లు వాటిని తీసుకోండి.",
         "question": "మీరు ఈ మందులను డాక్టర్ చెప్పినట్లు తీసుకుంటున్నారా?",
         "closing": "ధన్యవాదాలు. ఏవైనా ప్రశ్నలు ఉంటే దయచేసి క్లినిక్‌కు కాల్ చేయండి. నమస్కారం.",
+    },
+    "ml": {
+        "purpose_label": "മരുന്ന് ഓർമ്മപ്പെടുത്തൽ",
+        "head": "ഇന്ന് നിങ്ങൾ ഈ മരുന്നുകൾ കഴിക്കണം.",
+        "tail": "ദയവായി ഡോക്ടർ പറഞ്ഞതുപോലെ അവ കഴിക്കുക.",
+        "question": "ഡോക്ടർ പറഞ്ഞതുപോലെ നിങ്ങൾ ഈ മരുന്നുകൾ കഴിക്കുന്നുണ്ടോ?",
+        "closing": "നന്ദി. എന്തെങ്കിലും സംശയമുണ്ടെങ്കിൽ ദയവായി ക്ലിനിക്കിലേക്ക് വിളിക്കുക. നമസ്കാരം.",
     },
 }
 REMINDER_LANGUAGES = frozenset(_REMINDER)

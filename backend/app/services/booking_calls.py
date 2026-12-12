@@ -17,7 +17,7 @@ appointment, or on a follow-up whose answer was "wants a different time"):
             had booked it on the Consultations page.
 
 Nothing is booked during the call, and the call carries no prescription or medical content: only the
-doctor's name, the times, and the fixed wording below. en is final; hi/kn/ta/bn/mr/te are unreviewed DRAFTS and
+doctor's name, the times, and the fixed wording below. en is final; hi/kn/ta/bn/mr/te/ml are unreviewed DRAFTS and
 reach patients as they are (the wording_reviewed gate was removed at the user's request).
 """
 
@@ -97,6 +97,14 @@ _WORDS: dict[str, dict[str, Any]] = {
         "question": {2: "వీటిలో ఏ సమయం మీకు సరిపోతుంది: మొదటిదా లేక రెండవదా? లేదా వీటిలో ఏదీ వద్దు అని చెప్పండి.",
                      3: "వీటిలో ఏ సమయం మీకు సరిపోతుంది: మొదటిదా, రెండవదా లేక మూడవదా? లేదా వీటిలో ఏదీ వద్దు అని చెప్పండి."},
         "closing": "ధన్యవాదాలు. క్లినిక్ ఈ సమయాన్ని మీతో నిర్ధారిస్తుంది. నమస్కారం.",
+    },
+    "ml": {
+        "purpose_label": "അപ്പോയിന്റ്മെന്റ് ബുക്കിംഗ്",
+        "head": "{doctor}-ന്റെ അടുത്ത് നിങ്ങൾക്കായി ഈ സമയങ്ങൾ ഒഴിവുണ്ട്.",
+        "options": ("ഒന്നാമത്തേത്", "രണ്ടാമത്തേത്", "മൂന്നാമത്തേത്"),
+        "question": {2: "ഇവയിൽ ഏത് സമയമാണ് നിങ്ങൾക്ക് സൗകര്യം: ഒന്നാമത്തേതോ രണ്ടാമത്തേതോ? അല്ലെങ്കിൽ ഇവയൊന്നും വേണ്ട എന്ന് പറയുക.",
+                     3: "ഇവയിൽ ഏത് സമയമാണ് നിങ്ങൾക്ക് സൗകര്യം: ഒന്നാമത്തേതോ, രണ്ടാമത്തേതോ, മൂന്നാമത്തേതോ? അല്ലെങ്കിൽ ഇവയൊന്നും വേണ്ട എന്ന് പറയുക."},
+        "closing": "നന്ദി. ക്ലിനിക്ക് ഈ സമയം നിങ്ങളുമായി ഉറപ്പിക്കും. നമസ്കാരം.",
     },
 }
 BOOKING_LANGUAGES = frozenset(_WORDS)

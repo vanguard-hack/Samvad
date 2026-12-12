@@ -123,6 +123,12 @@ def test_bengali_marathi_telugu_booking_calls():
         assert tuple(args) == THIN_SCRIPT_VARIABLES
 
 
+def test_malayalam_booking_call():
+    ml = bc.booking_args("ml", doctor="Dr. Kavita Menon", slots=slots(), clinic_name="Asha", patient_name="L")
+    assert "ഒന്നാമത്തേത്: വ്യാഴാഴ്ച, ഡിസംബർ പതിനേഴാം തീയതി, രാവിലെ ഒൻപത് മണി മുപ്പത് മിനിറ്റിന്." in ml["message"]
+    assert "ഒന്നാമത്തേതോ, രണ്ടാമത്തേതോ, മൂന്നാമത്തേതോ" in ml["question"] and tuple(ml) == THIN_SCRIPT_VARIABLES
+
+
 # ---------------------------------------------------------------------------
 # Planning a call
 # ---------------------------------------------------------------------------
@@ -252,7 +258,7 @@ def test_from_a_follow_up_answer_slots_start_at_the_follow_up_date(no_bookings):
 @pytest.mark.parametrize(("prefs", "problem"), [
     ({}, "not opted in"),
     ({**PREFS, "purposes": ["follow_up"]}, "not agreed to booking calls"),
-    ({**PREFS, "call_language": "ml", "purposes": ["booking"]}, "No booking-call wording"),
+    ({**PREFS, "call_language": "gu", "purposes": ["booking"]}, "No booking-call wording"),
 ])
 def test_patients_who_cannot_be_called_are_left_to_staff(no_bookings, prefs, problem):
     p = plan(staff=StaffRepo(prefs=prefs))

@@ -115,7 +115,7 @@ def test_english_message_uses_fixed_wording_and_skips_free_text_route():
     assert args["identity_question"] == args["identity_answer_hint"] == "-"
 
 
-@pytest.mark.parametrize("language", ["hi", "kn", "ta", "bn", "mr", "te"])
+@pytest.mark.parametrize("language", ["hi", "kn", "ta", "bn", "mr", "te", "ml"])
 def test_other_languages_use_the_reviewed_medicine_wording(language):
     args = mr.reminder_args(language, [med()], clinic_name="Asha", patient_name="X")
     assert mr.pw.FREQUENCY["twiceDaily"][language] in args["message"]
@@ -206,7 +206,7 @@ def test_no_call_without_an_approved_prescription_or_without_doses_today():
 
 def test_a_language_without_wording_is_planned_blocked_not_dialled():
     store = ReminderStore()
-    store.patients[0]["call_language"] = "ml"
+    store.patients[0]["call_language"] = "gu"
     [req] = plan(store, ist(11))
     assert req.source_problem and "wording" in req.source_problem and req.custom_args == {}
 
