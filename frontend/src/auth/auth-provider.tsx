@@ -20,8 +20,10 @@ const AuthContext = createContext<AuthState | null>(null)
 
 /** Doctor accounts only — patients never sign in. */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null)
-  const [isLoaded, setIsLoaded] = useState(false)
+  // The sign-in saved on this device opens the app at once (offline with an expired token, supabase-js's
+  // getSession first retries refreshing it for 30 s); getSession below confirms or clears it.
+  const [session, setSession] = useState<Session | null>(() => storedSession())
+  const [isLoaded, setIsLoaded] = useState(() => storedSession() !== null)
 
   useEffect(() => {
     if (!supabase) return

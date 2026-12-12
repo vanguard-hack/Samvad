@@ -2,7 +2,7 @@
 // saves a session straight to Supabase as the signed-in staff member (RLS); the backend writes the
 // AI summary and the PDF from the saved row.
 import { api } from "@/lib/api"
-import { isNetworkError } from "@/lib/offline/outbox"
+import { isNetworkError, readCopy, saveCopy } from "@/lib/offline/outbox"
 import { supabase } from "@/lib/supabase"
 import type { Engine } from "./interpreter-api"
 import type { Role } from "./speaker"
@@ -42,6 +42,24 @@ export async function listPatientOptions(): Promise<PatientOption[]> {
   if (error) throw error
   return data as PatientOption[]
 }
+
+export interface InterpreterLists {
+  doctors: DoctorOption[]
+  patients: PatientOption[]
+}
+
+const LISTS_KEY = "interpreter.lists"
+
+/** Loads both lists from Supabase and keeps a copy on this device, so the Interpreter can start offline. */
+export async function refreshInterpreterLists(): Promise<InterpreterLists> {
+  const [doctors, patients] = await Promise.all([listDoctorOptions(), listPatientOptions()])
+  const lists = { doctors, patients }
+  await saveCopy(LISTS_KEY, lists).catch(() => {}) // the lists still show if the device can't keep them
+  return lists
+}
+
+/** The lists as last loaded online on this device (undefined if they never were). */
+export const savedInterpreterLists = () => readCopy<InterpreterLists>(LISTS_KEY).catch(() => undefined)
 
 /** One turn as it is stored: what was said, verbatim, and its translation. */
 export interface SavedTurn {
@@ -122,7 +140,14 @@ export type SaveStep = "recording" | "conversation"
 
 export async function saveSession(
   setup: SessionSetup,
-  { turns, startedAt, endedAt, audio }: { turns: Turn[]; startedAt: number; endedAt: number; audio: Blob | null },
+  {
+    turns,
+    startedAt,
+    endedAt,
+    audio,
+    summary = null,
+    findings = null,
+  }: { turns: Turn[]; startedAt: number; endedAt: number; audio: Blob | null } & OfflineSummary,
   { onStep, id }: { onStep?: (step: SaveStep) => void; id?: string } = {},
 ): Promise<{ id: string; audioSaved: boolean }> {
   const db = client()
@@ -163,7 +188,11 @@ export async function saveSession(
       turns: turns.filter((t) => t.text.trim()).map(toSaved),
       audio_path: audioPath,
       audio_type: audioType,
-      summary_status: "pending",
+      // Saved offline: the clinic box's summary shows until Claude's replaces it (replaySession).
+      summary,
+      findings,
+      summary_status: summary ? "ready" : "pending",
+      summary_at: summary ? new Date(endedAt).toISOString() : null,
     })
     .select("id")
     .single()
@@ -177,8 +206,14 @@ export async function saveSession(
   return { id: (data as { id: string }).id, audioSaved: !!audio && audio.size > 0 ? audioPath !== null : true }
 }
 
-/** A finished session as the page saves it (kept whole on this device while offline). */
-export interface FinishedSession {
+/** The clinic box's summary and prescribed medicines of a session saved offline (none online). */
+export interface OfflineSummary {
+  summary?: string | null
+  findings?: SessionFindings | null
+}
+
+/** A finished session as the page saves it (kept on this device while offline, without its recording). */
+export interface FinishedSession extends OfflineSummary {
   id: string
   setup: SessionSetup
   turns: Turn[]

@@ -242,3 +242,16 @@ def test_summary_endpoint(signed_in, monkeypatch):
 def test_endpoints_need_sign_in():
     assert client.post(f"/api/interpreter/sessions/{SESSION_ID}/summary").status_code == 401
     assert client.get(f"/api/interpreter/sessions/{SESSION_ID}/pdf").status_code == 401
+
+
+def test_claude_unavailable_keeps_the_offline_summary(repo, monkeypatch):
+    box = {"medicines": [{"text": "Paracetamol, 650 mg", "turn": 0, "at": None}], "remarks": []}
+    repo["repo"] = FakeRepo({**SESSION, "turns": SURE, "summary": "Reason for visit\nFever", "summary_status": "ready", "findings": box})
+
+    async def claude(session, text):
+        return None
+
+    monkeypatch.setattr(svc, "_ask_claude", claude)
+    out = run(svc.write_summary(SESSION_ID, "token"))
+    assert out == {"summary": "Reason for visit\nFever", "summaryStatus": "ready", "findings": box}
+    assert repo["repo"].saved is None  # the box's summary is not overwritten

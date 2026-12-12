@@ -1,6 +1,8 @@
 // Offline outbox: changes saved while Samvad can't reach Supabase, kept in IndexedDB until they
 // sync. One database per signed-in user, so another account on this browser never sees or sends
 // them. An item is removed only after the server confirms it (lib/offline/sync.ts).
+// The same database also keeps copies of data loaded online that Samvad needs offline (the
+// Interpreter's doctor and patient lists), refreshed while online and deleted on sign-out.
 import { isUnreachable } from "@/features/speech/box/connectivity"
 import { storedSession, supabase } from "@/lib/supabase"
 
@@ -25,6 +27,7 @@ export type NewOutboxItem = Pick<OutboxItem, "kind" | "key" | "label" | "payload
 export const OUTBOX_EVENT = "samvad:outbox"
 
 const STORE = "outbox"
+const COPIES = "copies"
 let opened: { userId: string; db: Promise<IDBDatabase> } | null = null
 
 const dbName = (userId: string) => `samvad-offline-${userId}`
@@ -32,9 +35,20 @@ const dbName = (userId: string) => `samvad-offline-${userId}`
 function open(userId: string): Promise<IDBDatabase> {
   if (opened?.userId === userId) return opened.db
   const db = new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(dbName(userId), 1)
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: "id", autoIncrement: true })
-    req.onsuccess = () => resolve(req.result)
+    const req = indexedDB.open(dbName(userId), 2)
+    req.onupgradeneeded = () => {
+      const d = req.result
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: "id", autoIncrement: true })
+      if (!d.objectStoreNames.contains(COPIES)) d.createObjectStore(COPIES)
+    }
+    req.onsuccess = () => {
+      // A newer version opened in another tab: let it upgrade, and reopen here next time.
+      req.result.onversionchange = () => {
+        req.result.close()
+        if (opened?.db === db) opened = null
+      }
+      resolve(req.result)
+    }
     req.onerror = () => reject(req.error)
   })
   opened = { userId, db }
@@ -42,19 +56,29 @@ function open(userId: string): Promise<IDBDatabase> {
   return db
 }
 
-/** The signed-in user's id. Works offline, also after the hour-long token has expired. */
+/**
+ * The signed-in user's id, from the sign-in saved on this device: instant, also offline after the
+ * hour-long token has expired (supabase-js's getSession would first retry refreshing it for 30 s).
+ * It only picks this user's database on the device; the server checks every real request.
+ */
 export async function currentUserId(): Promise<string | null> {
+  const saved = storedSession()?.user.id
+  if (saved) return saved
   const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } }
-  return data.session?.user.id ?? storedSession()?.user.id ?? null
+  return data.session?.user.id ?? null
 }
 
-async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+async function run<T>(
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<T>,
+  store = STORE,
+): Promise<T | undefined> {
   const userId = await currentUserId()
   if (!userId) return undefined
   const db = await open(userId)
   return new Promise<T>((resolve, reject) => {
-    const tx = db.transaction(STORE, mode)
-    const req = fn(tx.objectStore(STORE))
+    const tx = db.transaction(store, mode)
+    const req = fn(tx.objectStore(store))
     tx.oncomplete = () => resolve(req.result)
     tx.onerror = () => reject(tx.error)
     tx.onabort = () => reject(tx.error)
@@ -62,6 +86,16 @@ async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => I
 }
 
 const changed = () => window.dispatchEvent(new Event(OUTBOX_EVENT))
+
+/** Keeps a copy of data loaded online for use offline, replacing the previous copy. */
+export async function saveCopy(key: string, value: unknown): Promise<void> {
+  await run("readwrite", (s) => s.put(value, key), COPIES)
+}
+
+/** The copy last saved under this key, if any. */
+export async function readCopy<T>(key: string): Promise<T | undefined> {
+  return run("readonly", (s) => s.get(key) as IDBRequest<T>, COPIES)
+}
 
 /** Saves a change for later. Throws if there is no signed-in user, so the caller never thinks it was kept. */
 export async function enqueue(item: NewOutboxItem): Promise<void> {

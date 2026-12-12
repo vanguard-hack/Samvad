@@ -14,20 +14,41 @@ import { supabase } from "@/lib/supabase"
  * friendly screen: the database (RLS) and the API enforce it either way. If the check itself
  * fails (offline, or the database not migrated yet) the app opens and those layers decide.
  */
+// The last answer for an account on this device, so the app opens at once (offline, the check can
+// take 30 s or more to fail); it is checked again each time. Not patient data.
+const STAFF_KEY = "samvad.isStaff."
+function rememberedStaff(userId: string | undefined): { userId: string; staff: boolean } | null {
+  try {
+    const v = userId ? localStorage.getItem(STAFF_KEY + userId) : null
+    return v === null || !userId ? null : { userId, staff: v === "1" }
+  } catch {
+    return null
+  }
+}
+
 function useIsStaff(userId: string | undefined): boolean | null {
-  const [result, setResult] = useState<{ userId: string; staff: boolean } | null>(null)
+  const [result, setResult] = useState<{ userId: string; staff: boolean } | null>(() => rememberedStaff(userId))
   useEffect(() => {
     if (!userId || !supabase) return
     let cancelled = false
     void supabase.rpc("is_clinic_staff").then(({ data, error }) => {
-      if (!cancelled) setResult({ userId, staff: error ? true : data === true })
+      if (cancelled) return
+      if (!error) {
+        try {
+          localStorage.setItem(STAFF_KEY + userId, data === true ? "1" : "0")
+        } catch {
+          /* private mode: asked again next time */
+        }
+      }
+      setResult({ userId, staff: error ? (rememberedStaff(userId)?.staff ?? true) : data === true })
     })
     return () => {
       cancelled = true
     }
   }, [userId])
   if (!supabase) return true // no auth configured: nothing to check against
-  return result && result.userId === userId ? result.staff : null
+  const known = result && result.userId === userId ? result : rememberedStaff(userId)
+  return known ? known.staff : null
 }
 
 function NotStaff({ email }: { email: string }) {

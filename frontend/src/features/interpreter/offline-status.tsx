@@ -22,7 +22,13 @@ export function OfflineStatus({ languages, className }: { languages: string[]; c
   if (!status || (status.speech === "cloud" && status.internet)) return null
 
   const kind = status.speech === "local" ? (status.internet ? "forced" : "local") : status.speech === "none" ? "none" : null
-  if (!kind) return null
+  // Offline, a session lives only in this page until End session stores it on the device.
+  const warning = !status.internet && (
+    <p role="alert" className="rounded-md border border-caution/40 bg-caution/10 px-3 py-2 text-sm font-medium text-caution">
+      {t("offline.notes.dontRefresh")}
+    </p>
+  )
+  if (!kind) return warning ? <div className={cn("flex w-full flex-col gap-1", className)}>{warning}</div> : null
   const name = (code: string) => getLanguage(code).englishName
   const notes: string[] = []
   if (!status.internet) notes.push(t("offline.notes.translation"))
@@ -37,6 +43,7 @@ export function OfflineStatus({ languages, className }: { languages: string[]; c
 
   return (
     <div className={cn("flex w-full flex-col gap-1", className)}>
+      {warning}
       <Badge
         variant={kind === "none" ? "destructive" : "secondary"}
         className="h-6 gap-1.5 px-2.5"

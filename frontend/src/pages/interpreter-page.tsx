@@ -16,7 +16,9 @@ import { OfflineDrafts } from "@/features/interpreter/offline-drafts"
 import { SessionRecorder } from "@/features/interpreter/session-recorder"
 import { SessionSetupDialog } from "@/features/interpreter/session-setup-dialog"
 import { requestSummary, saveSession, type FinishedSession, type SessionSetup } from "@/features/interpreter/sessions-api"
-import { QUEUED, sendOrQueue } from "@/lib/offline/outbox"
+import { draftSessionSummary } from "@/features/speech/box/inference"
+import { backendOnline, boxAllowed, internetOnline } from "@/features/speech/box/connectivity"
+import { enqueue, QUEUED, sendOrQueue } from "@/lib/offline/outbox"
 import { IDLE_MINUTES, useInterpreter } from "@/features/interpreter/use-interpreter"
 import { pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
 import { MicControl } from "@/features/speech/mic-control"
@@ -112,10 +114,21 @@ export function InterpreterPage() {
       setSaving(true)
       const id = toastId ?? toast.loading(t("interpreter.session.saving"))
       try {
-        // Offline (or the patient is still waiting to sync): kept whole on this device, as heard and spoken.
-        const result = await sendOrQueue(
-          { kind: "interpreter.session", key: done.setup.patient.id, label: done.setup.patient.full_name, payload: done },
-          () =>
+        // Offline: the clinic box writes the summary and prescription now, and the session waits on this
+        // device as text (no recording) until it syncs; Claude then rewrites the summary as online.
+        const offline = !((await internetOnline()) && (await backendOnline()))
+        let payload: FinishedSession = { ...done, audio: null }
+        if (offline && boxAllowed()) {
+          toast.update(id, { description: t("interpreter.session.step.boxSummary") })
+          const { summary, medicines } = await draftSessionSummary(done.turns).catch(() => ({ summary: null, medicines: [] }))
+          const findings = medicines.length ? { medicines: medicines.map((text) => ({ text, turn: 0, at: null })), remarks: [] } : null
+          payload = { ...payload, summary, findings }
+        }
+        const item = { kind: "interpreter.session", key: done.setup.patient.id, label: done.setup.patient.full_name, payload }
+        // Also queued online while the patient is still waiting to sync.
+        const result = offline
+          ? (await enqueue(item), QUEUED)
+          : await sendOrQueue(item, () =>
             saveSession(done.setup, done, {
               id: done.id,
               onStep: (step) => toast.update(id, { description: t(`interpreter.session.step.${step}`) }),
@@ -124,7 +137,9 @@ export function InterpreterPage() {
         if (result === QUEUED) {
           toast.update(id, {
             status: "success",
-            title: t("sync.sessionSavedOffline", { name: done.setup.patient.full_name }),
+            title: t(payload.summary ? "sync.sessionSavedOfflineSummary" : "sync.sessionSavedOffline", {
+              name: done.setup.patient.full_name,
+            }),
             description: undefined,
             duration: 6000,
           })

@@ -385,7 +385,8 @@
       "step": {
         "translations": "Finishing the last translations…",
         "recording": "Uploading the recording…",
-        "conversation": "Saving the conversation…"
+        "conversation": "Saving the conversation…",
+        "boxSummary": "Writing the summary and prescription on the clinic box…"
       }
     },
     "leave": {
@@ -1573,7 +1574,8 @@
       "translation": "No internet: Samvad shows what it hears, but can't translate until the internet is back (press Retry then).",
       "cantHear": "Offline, Samvad can't hear {{language}}.",
       "noVoice": "No offline voice for {{language}}: translations are shown on screen.",
-      "turns": "Offline, Samvad can't tell the languages apart: it assumes you take turns, so check who spoke on each message."
+      "turns": "Offline, Samvad can't tell the languages apart: it assumes you take turns, so check who spoke on each message.",
+      "dontRefresh": "You’re offline: don’t refresh or close this page until you press End session. The conversation is kept on this device only after that."
     },
     "try": {
       "label": "Try it",
@@ -1674,6 +1676,7 @@
     "savedOffline": "Saved on this device. It will sync when you're back online.",
     "deleteQueued": "{{name}} will be deleted when you're back online.",
     "offlineList": "You're offline. Showing only patients added or changed on this device.",
-    "sessionSavedOffline": "Session saved on this device. It syncs to {{name}}’s record when you’re back online."
+    "sessionSavedOffline": "Session saved on this device. It syncs to {{name}}’s record when you’re back online.",
+    "sessionSavedOfflineSummary": "Session saved on this device with its summary and prescription. It syncs to {{name}}’s record when you’re back online."
   }
 }

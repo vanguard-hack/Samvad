@@ -1,8 +1,9 @@
 // Offline report and prescription drafts: the clinic box's small language model (qwen2.5 1.5B,
 // POST /inference on the gateway, port 8010) writes them from the interpreter's conversation when
 // Samvad's server can't be reached. The prompts are kept short and literal for a 1.5B model: one
-// job each, a fixed plain-text layout, and "only what was said". Nothing is stored; the doctor
-// reviews, edits and copies the draft.
+// job each, a fixed plain-text layout, and "only what was said". These drafts aren't stored: the doctor
+// reviews, edits and copies the draft. A session saved offline also gets its summary from here
+// (draftSessionSummary), kept with it until it syncs.
 import { getLanguage } from "@/i18n/languages"
 import { ApiError } from "@/lib/api"
 import { getOfflineSettings } from "@/features/settings/offline-settings"
@@ -191,4 +192,112 @@ export async function translateDraft(text: string, target: string, signal?: Abor
   const done = Array.isArray(out) ? out.map(String) : typeof out === "string" ? [out] : []
   if (done.length !== pieces.length) throw new ApiError(502, "The clinic box's translation came back incomplete")
   return layout.map(({ bullet, cells }) => bullet + cells.map((c) => ("keep" in c ? c.keep : done[c.at])).join(" | ")).join("\n")
+}
+
+// ── A session's summary for the patient's record, when it is saved offline ──────────────────────
+// The same sections and layout as Claude's summary online (backend interpreter_session_service.py),
+// so the patient's record shows it as usual; Claude rewrites it after the session syncs.
+
+export const SUMMARY_SECTIONS = [
+  "Reason for visit",
+  "What the patient said",
+  "What the doctor said or advised",
+  "Medicines, doses and numbers mentioned",
+  "Follow-up",
+  "To check",
+] as const
+
+export const SUMMARY_SYSTEM = `You are a medical scribe. You summarise a conversation between a doctor and a patient for the patient's record, in English.
+Rules:
+- Use only what was said in the conversation.
+- Never invent symptoms, findings, diagnoses, medicines, doses, tests or dates.
+- Short points. Plain text only, no markdown, no bold.`
+
+export const summaryPrompt = (conversation: string) => `Conversation:
+"""
+${conversation}
+"""
+
+Write the summary under exactly these headings, in this order. Put each heading on its own line, then its points, one per line, each starting with "- ". If nothing was said for a heading, write "- none".
+Reason for visit
+- (why the patient came, in one sentence)
+What the patient said
+- (symptoms, history and concerns the patient described)
+What the doctor said or advised
+- (what the doctor asked, explained, advised or decided)
+Medicines, doses and numbers mentioned
+- (every medicine, dose, number, duration or test, exactly as said)
+Follow-up
+- (next steps and when to come back)
+To check
+- (unclear points, or where a translation may be wrong)
+
+Write only the headings and the points, without the words in brackets.`
+
+const EMPTY_POINT = /^(none|nil|not recorded|not said|not mentioned|n\/?a|-)\.?$/i
+const headingKey = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "")
+const SECTION_BY_KEY = new Map<string, string>(SUMMARY_SECTIONS.map((h) => [headingKey(h), h]))
+
+/** The model's answer in the record's layout: a heading, then the reason or "- " points; empty sections left out. */
+export function formatSummary(answer: string): string {
+  const points = new Map<string, string[]>()
+  let current: string[] | null = null
+  const add = (line: string) => {
+    const point = line.replace(/^([-*•]|\d+[.)])\s*/, "").trim()
+    if (current && point && !EMPTY_POINT.test(point)) current.push(point)
+  }
+  for (const raw of answer.split("\n")) {
+    const line = raw.trim()
+    if (!line) continue
+    const colon = line.indexOf(":")
+    const heading = SECTION_BY_KEY.get(headingKey(colon > 0 ? line.slice(0, colon) : line))
+    if (heading) {
+      current = []
+      points.set(heading, current)
+      if (colon > 0) add(line.slice(colon + 1)) // "Reason for visit: fever"
+    } else add(line)
+  }
+  return SUMMARY_SECTIONS.flatMap((h) => {
+    const ps = points.get(h) ?? []
+    if (!ps.length) return []
+    return [h === "Reason for visit" ? `${h}\n${ps.join(" ")}` : `${h}\n${ps.map((p) => `- ${p}`).join("\n")}`]
+  })
+    .join("\n\n")
+    .slice(0, 12000) // interpreter_sessions.summary check
+}
+
+/** The prescription draft's medicine lines, as the record's "Medicines prescribed": "Paracetamol, 500 mg, twice a day". */
+export function prescribedMedicines(prescription: string): string[] {
+  const out: string[] = []
+  let inMedicines = false
+  for (const raw of prescription.split("\n")) {
+    const line = raw.trim()
+    if (/^medicines\s*:/i.test(line)) inMedicines = true
+    else if (/^(advice|follow-up)\s*:/i.test(line)) inMedicines = false
+    else if (inMedicines && /^[-*•]/.test(line)) {
+      const cells = line
+        .replace(/^[-*•]\s*/, "")
+        .split("|")
+        .map((c) => c.trim())
+        .filter((c) => c && !EMPTY_POINT.test(c))
+      if (cells.length && !/no medicines prescribed/i.test(cells[0])) out.push(cells.join(", ").slice(0, 300))
+    }
+  }
+  return out.slice(0, 12)
+}
+
+/**
+ * The summary and prescribed medicines of a session saved offline, from the clinic box's model
+ * (two calls: about 10 s). Null parts when the box can't write them; the session is saved anyway.
+ */
+export async function draftSessionSummary(lines: ConversationLine[]): Promise<{ summary: string | null; medicines: string[] }> {
+  const conversation = conversationText(lines)
+  const [summary, prescription] = await Promise.allSettled([
+    boxInference({ system: SUMMARY_SYSTEM, prompt: summaryPrompt(conversation), maxTokens: 800 }),
+    boxInference({ system: PRESCRIPTION_SYSTEM, prompt: prescriptionPrompt(conversation), maxTokens: 500 }),
+  ])
+  return {
+    summary: summary.status === "fulfilled" ? formatSummary(summary.value.text) || null : null,
+    medicines: prescription.status === "fulfilled" ? prescribedMedicines(prescription.value.text) : [],
+  }
 }
