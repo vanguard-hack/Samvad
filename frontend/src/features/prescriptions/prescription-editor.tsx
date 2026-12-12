@@ -35,6 +35,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
 import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { FloatingLabelTextarea } from "@/components/ui/floating-label-textarea"
+import { ViewOnlyNote } from "@/features/reports/view-only-note"
 
 /** A medicine while it is typed: everything is text, choices may still be empty. */
 interface Row {
@@ -113,11 +114,13 @@ type Props = {
   appointmentId: string
   onStatus?: (status: "draft" | "approved" | null) => void
   onDirty?: (dirty: boolean) => void
+  /** Another doctor's visit: shown, never changed (only the doctor who booked it writes it). */
+  readOnly?: boolean
 }
 type Busy = "save" | "generate" | "reopen" | null
 
 /** Loads an appointment's prescription and lets the doctor write, review and approve it. */
-export function PrescriptionEditor({ appointmentId, onStatus, onDirty }: Props) {
+export function PrescriptionEditor({ appointmentId, onStatus, onDirty, readOnly = false }: Props) {
   const { t } = useTranslation()
   const [view, setView] = useState<PrescriptionView | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -151,6 +154,12 @@ export function PrescriptionEditor({ appointmentId, onStatus, onDirty }: Props) 
     return (
       <SkeletonList rows={4} className="py-4" />
     )
+  if (readOnly && !view.prescription)
+    return (
+      <p className="rounded-sm border border-dashed px-3 py-2 text-sm text-muted-foreground">
+        {t("patientHistory.noPrescriptionOther", { doctor: view.doctor.name })}
+      </p>
+    )
   return (
     <Editor
       // A reload starts again from what is saved.
@@ -163,6 +172,7 @@ export function PrescriptionEditor({ appointmentId, onStatus, onDirty }: Props) 
       }}
       onDirty={onDirty}
       onReload={reload}
+      readOnly={readOnly}
     />
   )
 }
@@ -173,9 +183,10 @@ type EditorProps = {
   onView: (view: PrescriptionView) => void
   onDirty?: (dirty: boolean) => void
   onReload: () => void
+  readOnly: boolean
 }
 
-function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps) {
+function Editor({ appointmentId, view, onView, onDirty, onReload, readOnly }: EditorProps) {
   const { t, i18n } = useTranslation()
   const p = view.prescription
   const [form, setForm] = useState<Form>(() => toForm(view))
@@ -186,7 +197,7 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
 
   const approved = p?.status === "approved"
   const cancelled = view.appointment.status === "cancelled"
-  const locked = approved || cancelled || busy !== null
+  const locked = approved || cancelled || readOnly || busy !== null
   const dirty = contentOf(form) !== saved
   const language = view.language === "en" ? null : getLanguage(view.language)
   const incomplete = form.medicines.some((m) => problems(m).length > 0)
@@ -276,6 +287,7 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
 
   return (
     <div className="flex flex-col gap-4">
+      {readOnly && <ViewOnlyNote doctor={view.doctor.name} />}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <PrescriptionStatusBadge status={p?.status} />
         {approved && p.approvedAt && (
@@ -328,7 +340,7 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
           />
         ))}
         {form.medicines.length === 0 && <p className="rounded-sm border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">{t("prescription.empty")}</p>}
-        {!approved && !cancelled && (
+        {!approved && !cancelled && !readOnly && (
           <Button
             variant="outline"
             size="sm"
@@ -369,13 +381,13 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
       </fieldset>
 
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {(approved || ready) && (
+        {(approved || (ready && !readOnly)) && (
           <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => setPreview(true)}>
             <Eye />
             {t(approved ? "prescription.view" : "prescription.review")}
           </Button>
         )}
-        {approved && p && !cancelled && (
+        {approved && p && !cancelled && !readOnly && (
           <Button
             variant="outline"
             size="sm"
@@ -386,7 +398,7 @@ function Editor({ appointmentId, view, onView, onDirty, onReload }: EditorProps)
             {t("prescription.reopen")}
           </Button>
         )}
-        {!approved && !cancelled && (
+        {!approved && !cancelled && !readOnly && (
           <>
             <Button variant="outline" size="sm" disabled={busy !== null || (!!p && !dirty)} onClick={save}>
               {busy === "save" ? <Spinner size={null} className="text-current" /> : <Save />}

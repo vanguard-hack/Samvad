@@ -105,7 +105,7 @@ async def get_appointment(
     repo: AppointmentRepository = Depends(appointment_repository),
     calendar: Callable[[], GoogleCalendar] = Depends(calendar_factory),
 ) -> Appointment:
-    """One of the signed-in user's appointments (404 for anyone else's)."""
+    """One appointment: any clinic doctor can read it, only the doctor who booked it changes it."""
     return await appointment_service.get_appointment(appointment_id, calendar=calendar, repo=repo)
 
 
@@ -115,9 +115,10 @@ async def update_appointment_status(
     appointment_id: str = Path(pattern=r"^APT-\d{4,}$"),
     repo: AppointmentRepository = Depends(appointment_repository),  # first, so sign-in is checked first
     calendar: GoogleCalendar = Depends(google_calendar),
+    session: tuple[str, str] = Depends(current_session),
 ) -> Appointment:
-    """Change an appointment's status, in its calendar event and in the database."""
-    return await appointment_service.update_status(appointment_id, body.status, calendar=calendar, repo=repo)
+    """Change an appointment's status, in its calendar event and in the database (its own doctor only)."""
+    return await appointment_service.update_status(appointment_id, body.status, calendar=calendar, repo=repo, user_id=session[0])
 
 
 @router.patch("/appointments/{appointment_id}/severity", response_model=AppointmentSeverityOut)
@@ -125,10 +126,13 @@ async def update_appointment_severity(
     body: AppointmentSeverityIn,
     appointment_id: str = Path(pattern=r"^APT-\d{4,}$"),
     repo: AppointmentRepository = Depends(appointment_repository),
+    session: tuple[str, str] = Depends(current_session),
 ) -> AppointmentSeverityOut:
     """Set (or clear) how severe the case was. Stored in Supabase only; the calendar event is unchanged."""
-    if await repo.get(appointment_id) is None:
+    row = await repo.get(appointment_id)
+    if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Appointment not found")
+    appointment_service.ensure_owner(row, session[0])
     await repo.update(appointment_id, {"severity": body.severity})
     return AppointmentSeverityOut(id=appointment_id, severity=body.severity)
 

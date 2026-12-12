@@ -928,7 +928,11 @@
   },
   "patientHistory": {
     "title": "Patient history",
-    "hint": "Every appointment of this patient with you, newest first. Click one to open its consultation report.",
+    "hint": "Every appointment of this patient, with any doctor, newest first. Click one to open its consultation report. Only the doctor who booked a visit can change it.",
+    "viewOnly": "View only: {{doctor}} saw the patient at this visit, so only they can change it.",
+    "viewOnlyShort": "View only",
+    "noReportOther": "{{doctor}} hasn't written a report for this visit yet.",
+    "noPrescriptionOther": "{{doctor}} hasn't written a prescription for this visit yet.",
     "loading": "Loading appointments…",
     "empty": "No appointments yet.",
     "error": "Couldn’t load the appointments: {{message}}",

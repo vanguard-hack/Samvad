@@ -200,12 +200,25 @@ async def get_appointment(
         return appointment
 
 
+NOT_YOURS = "Only the doctor who booked this appointment can change it"
+
+
+def ensure_owner(row: dict[str, Any], user_id: str | None) -> None:
+    """Every clinic doctor can read every appointment (a patient's whole history); only the
+    doctor who booked one changes it. The database refuses it too; this says why, and stops
+    the calendar event being changed for a row the database would not update."""
+    if user_id is not None and row.get("doctor_id") != user_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, NOT_YOURS)
+
+
 async def update_status(
-    appointment_id: str, new_status: AppointmentStatus, *, calendar: GoogleCalendar, repo: AppointmentRepository
+    appointment_id: str, new_status: AppointmentStatus, *, calendar: GoogleCalendar, repo: AppointmentRepository,
+    user_id: str | None = None,
 ) -> Appointment:
     row = await repo.get(appointment_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Appointment not found")
+    ensure_owner(row, user_id)
 
     appointment = from_row(row)
     if appointment.calendar_event_id:

@@ -60,6 +60,7 @@ from app.schemas.reports import (
 )
 from app.core import metrics
 from app.services import report_format
+from app.services.appointment_service import ensure_owner
 from app.services.prompts import UseCase
 from app.services.prompts import translation as translation_prompt
 from app.services.prompts.guardrails import fence
@@ -105,10 +106,13 @@ class ReportStore:
     storage: ReportStorage
     translations: ReportTranslationRepository
     prescriptions: PrescriptionRepository
+    # Who is signed in: they read every doctor's appointments, but write only their own.
+    user_id: str | None = None
 
     @classmethod
-    def for_token(cls, token: str) -> "ReportStore":
+    def for_token(cls, token: str, user_id: str | None = None) -> "ReportStore":
         return cls(
+            user_id=user_id,
             reports=ReportRepository(token),
             links=ReportLinkRepository(token),
             files=ReportFileRepository(token),
@@ -131,7 +135,8 @@ async def get_report(appointment_id: str, store: ReportStore) -> ReportOut:
 
 
 async def patient_history(patient_id: uuid.UUID, store: ReportStore) -> PatientHistoryOut:
-    """The patient's appointments with this doctor, newest first, each with its report's state."""
+    """All the patient's appointments, every doctor's, newest first, each with its report's state
+    and whether the signed-in doctor booked it (only they can change it)."""
     if await store.patients.get(str(patient_id)) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Patient not found")
     rows = await store.appointments.for_patient(str(patient_id))
@@ -139,6 +144,7 @@ async def patient_history(patient_id: uuid.UUID, store: ReportStore) -> PatientH
     prescriptions = await _prescription_statuses([r["id"] for r in rows], store)
     for row, appointment in zip(rows, appointments):
         appointment.prescription_status = prescriptions.get(row["id"])
+        appointment.mine = store.user_id is None or row.get("doctor_id") == store.user_id
     return PatientHistoryOut(patient_id=patient_id, appointments=appointments)
 
 
@@ -158,7 +164,7 @@ async def _prescription_statuses(appointment_uuids: list[str], store: ReportStor
 async def generate(
     appointment_id: str, body: GenerateReportIn, *, user_id: str, store: ReportStore, agent: Drafter
 ) -> ReportOut:
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     if appointment["status"] == "cancelled":
         raise HTTPException(status.HTTP_409_CONFLICT, "This appointment was cancelled, so there is no consultation to report")
     report = await store.reports.get_by_appointment(appointment["id"])
@@ -198,7 +204,7 @@ async def generate(
 
 async def translate(appointment_id: str, *, store: ReportStore, agent: Drafter) -> ReportOut:
     """Translate the saved English report again (e.g. after a translation failed)."""
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     report = await _existing(appointment, store)
     _ensure_editable(report)
     language = report_language(await _patient_record(appointment, store))
@@ -213,7 +219,7 @@ async def translate(appointment_id: str, *, store: ReportStore, agent: Drafter) 
 async def edit(appointment_id: str, body: ReportEditIn, *, store: ReportStore, agent: Drafter) -> ReportOut:
     """Change sections, follow-up or linked visits; creates an empty draft if there is no report yet.
     For a bilingual report, saved text changes are then translated by the Samvad agent."""
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     report = await store.reports.get_by_appointment(appointment["id"])
     _ensure_editable(report)
 
@@ -248,7 +254,7 @@ async def edit(appointment_id: str, body: ReportEditIn, *, store: ReportStore, a
 
 
 async def approve(appointment_id: str, *, user_id: str, store: ReportStore) -> ReportOut:
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     report = await _existing(appointment, store)
     _ensure_editable(report)
     if report["status"] != "approved":
@@ -269,7 +275,7 @@ async def approve(appointment_id: str, *, user_id: str, store: ReportStore) -> R
 async def freeze(appointment_id: str, body: FreezeIn, *, user_id: str, store: ReportStore) -> ReportOut:
     if not body.acknowledge_disclaimer:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Accept the disclaimer to freeze the report")
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     report = await _existing(appointment, store)
     _ensure_editable(report)
     if report["status"] != "approved":
@@ -284,7 +290,7 @@ async def freeze(appointment_id: str, body: FreezeIn, *, user_id: str, store: Re
 # ---- files ----
 
 async def add_file(appointment_id: str, upload: UploadFile, *, user_id: str, store: ReportStore) -> ReportFile:
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     report = await store.reports.get_by_appointment(appointment["id"])
     _ensure_editable(report)
     if report is None:
@@ -322,7 +328,7 @@ async def add_file(appointment_id: str, upload: UploadFile, *, user_id: str, sto
 
 
 async def remove_file(appointment_id: str, file_id: uuid.UUID, *, store: ReportStore) -> None:
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     report = await _existing(appointment, store)
     _ensure_editable(report)
     row = await store.files.get(report["id"], str(file_id))
@@ -444,10 +450,12 @@ async def _sync_translation(report: dict[str, Any], language: str, agent: Drafte
 
 # ---- helpers ----
 
-async def _appointment(appointment_id: str, store: ReportStore) -> dict[str, Any]:
+async def _appointment(appointment_id: str, store: ReportStore, *, write: bool = False) -> dict[str, Any]:
     rows = await store.appointments.by_codes([appointment_id])
     if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Appointment not found")
+    if write:
+        ensure_owner(rows[0], store.user_id)  # other doctors read the report; only its own doctor writes it
     return rows[0]
 
 
@@ -510,11 +518,15 @@ def _same_patient(row: dict[str, Any], appointment: dict[str, Any]) -> bool:
 
 
 async def _earlier(appointment: dict[str, Any], store: ReportStore) -> list[dict[str, Any]]:
-    """The patient's earlier appointments with this doctor, newest first."""
+    """The patient's earlier appointments with this doctor, newest first (other doctors' are readable
+    in the history, but a report links only its own doctor's)."""
     if not appointment.get("patient_id"):
         return []
     rows = await store.appointments.for_patient(appointment["patient_id"])
-    return [r for r in rows if r["id"] != appointment["id"] and _is_earlier(r, appointment)]
+    return [
+        r for r in rows
+        if r["id"] != appointment["id"] and _is_earlier(r, appointment) and r.get("doctor_id") == appointment.get("doctor_id")
+    ]
 
 
 async def _related(appointment: dict[str, Any], codes: list[str], store: ReportStore) -> list[dict[str, Any]]:
@@ -531,11 +543,15 @@ async def _related(appointment: dict[str, Any], codes: list[str], store: ReportS
     missing = [c for c in codes if c not in rows]
     if missing:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Appointment not found: {', '.join(missing)}")
-    wrong = [c for c in codes if not _same_patient(rows[c], appointment) or not _is_earlier(rows[c], appointment)]
+    wrong = [
+        c for c in codes
+        if not _same_patient(rows[c], appointment) or not _is_earlier(rows[c], appointment)
+        or rows[c].get("doctor_id") != appointment.get("doctor_id")
+    ]
     if wrong:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"Only earlier appointments of the same patient can be linked: {', '.join(wrong)}",
+            f"Only your own earlier appointments of the same patient can be linked: {', '.join(wrong)}",
         )
     return sorted(rows.values(), key=lambda r: (r["appointment_date"], r["start_time"]), reverse=True)
 

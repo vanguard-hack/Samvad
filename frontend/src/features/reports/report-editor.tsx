@@ -38,6 +38,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
 import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { FloatingLabelTextarea } from "@/components/ui/floating-label-textarea"
+import { ViewOnlyNote } from "@/features/reports/view-only-note"
 
 type Props = {
   appointment: PatientAppointment
@@ -46,6 +47,8 @@ type Props = {
   /** The patient's other appointments (for linking earlier visits). */
   history: PatientAppointment[]
   onChange: (report: Report) => void
+  /** Another doctor's visit: shown, never changed (only the doctor who booked it writes its report). */
+  readOnly?: boolean
 }
 
 type Busy = "save" | "approve" | "freeze" | "generate" | "translate" | "pdf" | "upload" | null
@@ -61,7 +64,7 @@ const linksOf = (r: Report | null) => (r?.relatedAppointments ?? []).map((a) => 
 const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
 
 /** One appointment's clinical report: AI draft, editing, approval, freezing, PDF and documents. */
-export function ReportEditor({ appointment, report, history, onChange }: Props) {
+export function ReportEditor({ appointment, report, history, onChange, readOnly = false }: Props) {
   const { t, i18n } = useTranslation()
   const lng = i18n.language
   const [content, setContent] = useState<ReportContent>(() => contentOf(report))
@@ -80,6 +83,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
   }, [report])
 
   const frozen = report?.status === "frozen"
+  const locked = frozen || readOnly
   const cancelled = appointment.status === "cancelled"
   const baseline = contentOf(report)
   // Bilingual report: the patient's language (Hindi, Kannada or Tamil) next to English.
@@ -179,6 +183,10 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
     setContent((c) => ({ ...c, [key]: value }))
   }
 
+  if (readOnly && !report) {
+    return <p className="rounded-sm border border-dashed px-3 py-2 text-sm text-muted-foreground">{t("patientHistory.noReportOther", { doctor: appointment.doctor.name })}</p>
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {/* Header: what this report is about and where it stands. */}
@@ -192,6 +200,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
         {report?.aiSources && <span className="text-xs text-muted-foreground">· {t("report.sources", { sources: report.aiSources })}</span>}
       </div>
 
+      {readOnly && <ViewOnlyNote doctor={appointment.doctor.name} />}
       {frozen && (
         <p className="flex items-start gap-2 rounded-sm border border-success/30 bg-success/5 px-3 py-2 text-xs">
           <Lock className="mt-0.5 size-3.5 shrink-0 text-success" />
@@ -214,7 +223,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
               : t("report.translation.missing", { language: nativeLang.englishName })}
             {dirty && report?.translation && ` ${t("report.translation.pending", { language: nativeLang.englishName })}`}
           </span>
-          {!frozen && !report?.translation && (
+          {!locked && !report?.translation && (
             <Button variant="outline" size="sm" disabled={busy !== null || dirty} onClick={() => void retranslate()}>
               {busy === "translate" ? <Spinner size={null} className="text-current" /> : <Languages />}
               {t("report.translation.retry", { language: nativeLang.englishName })}
@@ -263,7 +272,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
               value={content[s] ?? ""}
               onChange={(e) => set(s, e.target.value)}
               maxLength={SECTION_MAX[s]}
-              readOnly={frozen || busy !== null}
+              readOnly={locked || busy !== null}
               rows={3}
             />
             {nativeText(s)}
@@ -277,7 +286,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
         <RadioGroup
           value={content.followUpNeeded ? "yes" : "no"}
           onValueChange={(v) => set("followUpNeeded", v === "yes")}
-          disabled={frozen || busy !== null}
+          disabled={locked || busy !== null}
           className="flex gap-4"
           aria-label={t("report.followUp.required")}
         >
@@ -297,7 +306,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
                 min={appointment.date}
                 value={content.followUpDate ?? ""}
                 onChange={(e) => set("followUpDate", e.target.value)}
-                readOnly={frozen}
+                readOnly={locked}
               />
             </div>
             <div className="flex flex-col gap-1">
@@ -308,7 +317,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
                 maxLength={FOLLOW_UP_MAX}
                 value={content.followUpInstructions ?? ""}
                 onChange={(e) => set("followUpInstructions", e.target.value)}
-                readOnly={frozen}
+                readOnly={locked}
               />
               {nativeText("followUpInstructions")}
             </div>
@@ -328,7 +337,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
                 <Label className="flex items-start gap-2 font-normal">
                   <Checkbox
                     checked={links.includes(a.id)}
-                    disabled={frozen || busy !== null || (!links.includes(a.id) && links.length >= 10)}
+                    disabled={locked || busy !== null || (!links.includes(a.id) && links.length >= 10)}
                     onCheckedChange={(on) => {
                       setLinks((l) => (on ? [...l, a.id] : l.filter((x) => x !== a.id)))
                     }}
@@ -360,7 +369,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
                   {f.fileName}
                 </button>
                 <span className="shrink-0 text-xs text-muted-foreground">{Math.max(1, Math.round(f.sizeBytes / 1024))} KB</span>
-                {!frozen && (
+                {!locked && (
                   <Button
                     variant="ghost"
                     size="icon-xs"
@@ -378,7 +387,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
         ) : (
           <p className="text-xs text-muted-foreground">{t("report.files.none")}</p>
         )}
-        {!frozen && !cancelled && (
+        {!locked && !cancelled && (
           <div>
             <input ref={fileInput} type="file" accept={FILE_ACCEPT} className="sr-only" id={`report-file-${appointment.id}`} onChange={(e) => upload(e.target.files?.[0])} />
             <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => fileInput.current?.click()}>
@@ -395,7 +404,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
 
       {/* Actions. */}
       <div className="flex flex-wrap items-center gap-2">
-        {!frozen && !cancelled && (
+        {!locked && !cancelled && (
           <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => (report && (hasText || dirty) ? setRegenOpen(true) : void generate())}>
             {busy === "generate" ? <Spinner size={null} className="text-current" /> : <FileTextSparkles />}
             {report ? t("report.regenerate") : t("consultations.dialog.generateReport")}
@@ -407,7 +416,7 @@ export function ReportEditor({ appointment, report, history, onChange }: Props) 
             {t("report.downloadPdf")}
           </Button>
         )}
-        {!frozen && (
+        {!locked && (
           <div className="ms-auto flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={busy !== null || (!dirty && !!report) || (cancelled && !report)} onClick={save}>
               {busy === "save" ? <Spinner size={null} className="text-current" /> : <Save />}

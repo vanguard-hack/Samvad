@@ -53,6 +53,8 @@ export interface PatientAppointment {
   prescriptionStatus: "draft" | "approved" | null
   reportSummary: string | null
   followUpDate: string | null
+  /** Booked by the signed-in doctor. Every doctor sees the whole history; other doctors' visits are view-only. */
+  mine: boolean
 }
 
 export interface ReportFile {

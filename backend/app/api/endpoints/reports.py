@@ -40,7 +40,7 @@ AppointmentId = Path(pattern=APPOINTMENT_ID_PATTERN, description="APT-####")
 
 
 def report_store(session: tuple[str, str] = Depends(current_session)) -> ReportStore:
-    return ReportStore.for_token(session[1])
+    return ReportStore.for_token(session[1], session[0])
 
 
 def report_agent() -> report_service.Drafter:

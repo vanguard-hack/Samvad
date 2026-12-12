@@ -24,10 +24,12 @@ type Props = {
   onChanged?: (appointment: SampleAppointment) => void
   /** Extra rows, e.g. the report's and prescription's state. */
   children?: ReactNode
+  /** Another doctor's appointment: its details are shown, its status can't be changed here. */
+  readOnly?: boolean
 }
 
 /** Everything about one appointment, with its status to change: the same on Consultations and the patient page. */
-export function AppointmentDetails({ appointmentId, known, onChanged, children }: Props) {
+export function AppointmentDetails({ appointmentId, known, onChanged, children, readOnly = false }: Props) {
   const { t, i18n } = useTranslation()
   const [loaded, setLoaded] = useState<SampleAppointment | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -118,6 +120,7 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children }
       </dl>
       {loadError && <LoadError message={loadError} onRetry={() => setAttempt((n) => n + 1)} />}
 
+      {!readOnly && (
       <div className="flex flex-wrap items-end gap-3">
         <Field className="min-w-52 flex-1 gap-1.5">
           <FieldLabel htmlFor={`status-${a.id}`}>{t("consultations.dialog.setStatus")}</FieldLabel>
@@ -153,6 +156,7 @@ export function AppointmentDetails({ appointmentId, known, onChanged, children }
           </Button>
         )}
       </div>
+      )}
 
       <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
         <DialogContent className="sm:max-w-sm">

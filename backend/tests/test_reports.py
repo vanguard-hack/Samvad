@@ -579,3 +579,29 @@ def test_bilingual_pdf_renders_every_script(db, monkeypatch):
         client.post("/api/appointments/APT-2030/report/generate")
         r = client.get("/api/appointments/APT-2030/report/pdf")
         assert r.status_code == 200 and r.content.startswith(b"%PDF-"), language
+
+
+# ---- other doctors' appointments ----
+
+def test_history_shows_every_doctors_visits_but_only_your_own_are_editable(db):
+    db.store.user_id = USER
+    db.appointments.append(appointment_row("APT-2060", "2026-12-01", doctor_id="doctor-2", doctor_name="Dr. Arjun Rao"))
+    rows = {a["id"]: a for a in client.get(f"/api/patients/{PATIENT}/history").json()["appointments"]}
+    assert rows["APT-2060"]["mine"] is False and rows["APT-2030"]["mine"] is True
+    assert rows["APT-2060"]["doctor"]["name"] == "Dr. Arjun Rao"
+
+    # Reading another doctor's report works; writing it is refused before anything is drafted.
+    assert client.get("/api/appointments/APT-2060/report").status_code in (200, 404)
+    r = client.post("/api/appointments/APT-2060/report/generate")
+    assert r.status_code == 403 and "Only the doctor who booked" in r.json()["detail"]
+    assert db.agent.calls == [] and db.reports == {}
+
+
+def test_a_report_links_only_its_own_doctors_earlier_visits(db):
+    db.store.user_id = USER
+    db.appointments.append(appointment_row("APT-2015", "2026-11-01", status="closed", doctor_id="doctor-2"))
+    r = client.post("/api/appointments/APT-2030/report/generate", json={"relatedAppointmentIds": ["APT-2015"]})
+    assert r.status_code == 422 and "your own" in r.json()["detail"]
+    r = client.post("/api/appointments/APT-2030/report/generate")  # the default picks skip it too
+    assert r.status_code == 200, r.text
+    assert "APT-2015" not in db.agent.prompts[-1]

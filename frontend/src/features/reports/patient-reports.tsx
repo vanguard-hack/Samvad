@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileText, History, RefreshCw, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, FileText, History, Lock, RefreshCw, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
@@ -26,7 +26,7 @@ import { SeveritySelect, StatusSelect } from "@/features/reports/history-selects
 const PAGE_SIZE = 10
 
 /**
- * The patient's history: every appointment with this doctor, newest first, 10 per page, with
+ * The patient's history: every appointment with any doctor of the clinic, newest first, 10 per page, with
  * search by appointment id and a date filter. Each row shows its report's state (not
  * generated, draft, approved, frozen) and prescription; clicking it opens that appointment in a
  * dialog: its details and status, report and prescription. ?report=APT-####&tab=report (from
@@ -202,6 +202,9 @@ export function PatientReports({ patientId }: { patientId: string }) {
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatTimeSlot(a.start, a.end, lng)}</span>
                     <span className="font-mono text-xs">{a.id}</span>
                     <span className="min-w-0 flex-1 truncate">
+                      {a.mine === false && (
+                        <Lock className="me-1 inline size-3 align-[-1px] text-muted-foreground" aria-label={t("patientHistory.viewOnlyShort")} />
+                      )}
                       {a.doctor.name} · {t(`consultations.department.${a.doctor.department}`)}
                       {a.reportSummary && <span className="block truncate text-xs text-muted-foreground">{a.reportSummary}</span>}
                     </span>
@@ -219,8 +222,9 @@ export function PatientReports({ patientId }: { patientId: string }) {
                       </span>
                     )}
                   </button>
-                  <SeveritySelect id={a.id} value={a.severity ?? null} onChange={(s) => void changeSeverity(a, s)} />
-                  <StatusSelect id={a.id} value={a.status} onChange={(s) => void changeStatus(a, s)} />
+                  {/* Other doctors' visits are shown, not changed: only the doctor who booked one changes it. */}
+                  <SeveritySelect id={a.id} value={a.severity ?? null} disabled={a.mine === false} onChange={(s) => void changeSeverity(a, s)} />
+                  <StatusSelect id={a.id} value={a.status} disabled={a.mine === false} onChange={(s) => void changeStatus(a, s)} />
                 </li>
               ))}
             </ol>
@@ -269,6 +273,7 @@ export function PatientReports({ patientId }: { patientId: string }) {
                   <AppointmentDetails
                     appointmentId={opened.id}
                     known={null}
+                    readOnly={opened.mine === false}
                     onChanged={(a) => update(a.id, { status: a.status, date: a.date, start: a.start, end: a.end })}
                   >
                     <Row label={t("report.title")}>
@@ -280,13 +285,14 @@ export function PatientReports({ patientId }: { patientId: string }) {
                   </AppointmentDetails>
                 </TabsPanel>
                 <TabsPanel value="report">
-                  <DialogReport appointment={opened} history={history} onChange={changed} />
+                  <DialogReport appointment={opened} history={history} onChange={changed} readOnly={opened.mine === false} />
                 </TabsPanel>
                 <TabsPanel value="prescription">
                   <PrescriptionEditor
                     // Cancelling or reinstating the appointment changes what may be written.
                     key={String(opened.status === "cancelled")}
                     appointmentId={opened.id}
+                    readOnly={opened.mine === false}
                     onDirty={setDirty}
                     onStatus={(prescriptionStatus) => update(opened.id, { prescriptionStatus })}
                   />
@@ -325,10 +331,12 @@ function DialogReport({
   appointment,
   history,
   onChange,
+  readOnly,
 }: {
   appointment: PatientAppointment
   history: PatientAppointment[]
   onChange: (report: Report) => void
+  readOnly: boolean
 }) {
   const { t } = useTranslation()
   const [report, setReport] = useState<Report | null | undefined>(undefined)
@@ -370,7 +378,9 @@ function DialogReport({
     <ReportEditor
       appointment={appointment}
       report={report}
-      history={history}
+      // A report links only its own doctor's earlier visits.
+      history={history.filter((a) => a.mine !== false)}
+      readOnly={readOnly}
       onChange={(next) => {
         setReport(next)
         onChange(next)
