@@ -2,7 +2,7 @@
 // sync. One database per signed-in user, so another account on this browser never sees or sends
 // them. An item is removed only after the server confirms it (lib/offline/sync.ts).
 import { isUnreachable } from "@/features/speech/box/connectivity"
-import { supabase } from "@/lib/supabase"
+import { storedSession, supabase } from "@/lib/supabase"
 
 export interface OutboxItem {
   id: number
@@ -42,10 +42,10 @@ function open(userId: string): Promise<IDBDatabase> {
   return db
 }
 
-/** The signed-in user's id, read from the stored session (works offline). */
+/** The signed-in user's id. Works offline, also after the hour-long token has expired. */
 export async function currentUserId(): Promise<string | null> {
   const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } }
-  return data.session?.user.id ?? null
+  return data.session?.user.id ?? storedSession()?.user.id ?? null
 }
 
 async function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {

@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { applyPreferredLanguageOnSignIn } from "@/features/settings/app-language"
 import i18n from "@/i18n"
 import { listItems, wipe } from "@/lib/offline/outbox"
-import { supabase } from "@/lib/supabase"
+import { storedSession, supabase } from "@/lib/supabase"
 import { toast } from "@/lib/toast"
 
 interface AuthState {
@@ -26,14 +26,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase) return
     let cancelled = false
+    // Offline with an expired token supabase-js reports no session; the one stored here still counts.
     void supabase.auth.getSession().then(({ data }) => {
       if (cancelled) return
-      setSession(data.session)
+      const current = data.session ?? storedSession()
+      setSession(current)
       setIsLoaded(true)
-      applyPreferredLanguageOnSignIn(data.session?.user ?? null)
+      applyPreferredLanguageOnSignIn(current?.user ?? null)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next)
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      setSession(next ?? (event === "SIGNED_OUT" ? null : storedSession()))
       setIsLoaded(true)
       // Each sign-in opens the app in the doctor's preferred language (Settings).
       applyPreferredLanguageOnSignIn(next?.user ?? null)

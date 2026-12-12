@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase"
+import { storedSession, supabase } from "@/lib/supabase"
 import { voiceParams } from "@/features/settings/speech-settings"
 import { offlineParams } from "@/features/settings/offline-settings"
 import { boxSpeak } from "@/features/speech/box/client"
@@ -7,7 +7,8 @@ import { boxAllowed, isUnreachable, reportOffline, boxActive } from "@/features/
 /** The signed-in doctor's Supabase access token (refreshed by supabase-js). */
 export async function accessToken(): Promise<string> {
   const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } }
-  const token = data.session?.access_token
+  // Offline with an expired token: the stored one, so the call fails as offline (and is kept), not as signed out.
+  const token = data.session?.access_token ?? storedSession()?.access_token
   if (!token) throw new ApiError(401, "Sign in required")
   return token
 }

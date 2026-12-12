@@ -25,7 +25,7 @@ function useOnline() {
 export function SyncButton({ compact = false, className }: { compact?: boolean; className?: string }) {
   const { t } = useTranslation()
   const s = useSyncState()
-  const online = useOnline()
+  const online = useOnline() && !s.offline
   // Phones float this over the page: show it only when there is something to say.
   if (compact && online && !s.running && !s.failed && !s.pending) return null
 

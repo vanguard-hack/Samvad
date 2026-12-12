@@ -1,5 +1,5 @@
 // Sends the offline outbox to Supabase when Samvad is back online: automatically (back online, tab
-// shown again, app opened, something queued, every 15 s while items wait) or from the Sync button.
+// shown again, app opened, something queued, every 15 s) or from the Sync button.
 // Items go oldest first; each is deleted from the device only after the server confirms it.
 import { useSyncExternalStore } from "react"
 
@@ -27,6 +27,8 @@ export interface SyncState {
   /** The overlay lists the failed items. */
   reviewing: boolean
   lastSyncedAt: number | null
+  /** The last check found the internet or Samvad's server unreachable (navigator.onLine misses this). */
+  offline: boolean
 }
 
 /** Fired on window after a sync that sent something, so open pages reload from Supabase. */
@@ -46,6 +48,7 @@ let state: SyncState = {
   outcome: null,
   reviewing: false,
   lastSyncedAt: null,
+  offline: false,
 }
 const listeners = new Set<() => void>()
 
@@ -92,12 +95,13 @@ const warnBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault()
 
 async function work() {
   await refreshCounts()
+  // Quiet checks first: while offline the overlay never flashes up.
+  const reachable = (await internetOnline()) && (await backendOnline())
+  set({ offline: !reachable })
   const items = await listItems()
   const blocked = new Set(items.filter((i) => i.error).map((i) => i.key))
   const queue = items.filter((i) => !i.error && !blocked.has(i.key))
-  if (!queue.length) return
-  // Quiet checks first: while offline the overlay never flashes up.
-  if (!(await internetOnline()) || !(await backendOnline()) || !supabase) return
+  if (!queue.length || !reachable || !supabase) return
   const { error: authError } = await supabase.auth.refreshSession()
   if (authError) {
     if (!isNetworkError(authError)) set({ outcome: "signin" })
@@ -118,6 +122,7 @@ async function work() {
         set({ done: ++done })
       } catch (err) {
         if (isNetworkError(err)) {
+          set({ offline: true })
           outcome = "paused"
           break
         }
@@ -194,8 +199,9 @@ export function startSync() {
     void refreshCounts()
     if (!state.running) void syncNow()
   })
+  // Also keeps the button's Offline state current when nothing is waiting (cheap: the checks are cached).
   setInterval(() => {
-    if (state.pending > 0 && !state.running) void syncNow()
+    if (!state.running) void syncNow()
   }, RETRY_MS)
   void syncNow()
 }

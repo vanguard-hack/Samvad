@@ -59,6 +59,7 @@ export function PatientsPage() {
   const [patients, setPatients] = useState<PatientRow[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
+  const [loadOffline, setLoadOffline] = useState(false)
   // Consultations → Book → "New patient": after registering, go back to the booking with them selected.
   const location = useLocation()
   const navigate = useNavigate()
@@ -89,8 +90,9 @@ export function PatientsPage() {
     setLoadError(false)
     try {
       setPatients(withSession(await applyOutbox(await listPatients())))
-    } catch {
+    } catch (err) {
       setLoadError(true)
+      setLoadOffline(isNetworkError(err))
       // Offline: the patients registered or changed on this device are still shown.
       setPatients(withSession(await applyOutbox([])))
     } finally {
@@ -338,7 +340,7 @@ export function PatientsPage() {
 
       {loadError && (
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-          {navigator.onLine ? t("patients.loadError") : t("sync.offlineList")}
+          {loadOffline ? t("sync.offlineList") : t("patients.loadError")}
           <Button variant="outline" size="xs" onClick={() => void load()}>
             {t("patients.retry")}
           </Button>
