@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, History, PhoneCall, UserRound } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, History, Languages, PhoneCall, UserRound } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
@@ -13,6 +13,7 @@ import { EditPatientButton } from "@/features/patients/edit-patient-dialog"
 import { RECORDS_CHANGED } from "@/features/assistant/assistant-bus"
 import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
+import { PatientInterpreterSessions } from "@/features/interpreter/patient-interpreter-sessions"
 import { PatientReports } from "@/features/reports/patient-reports"
 import { CallPatientButton } from "@/features/voice/call-patient-dialog"
 import { PatientCallHistory } from "@/features/voice/patient-call-history"
@@ -22,6 +23,9 @@ import { cn } from "@/lib/utils"
 import { SkeletonDetails } from "@/components/loading-skeletons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/underline-tabs"
+
+/** The record's tabs, which ?tab= can open. */
+const TABS = new Set(["details", "history", "interpreter", "calls"])
 
 /** Everything recorded for one patient in the New patient form. */
 export function PatientDetailPage() {
@@ -34,14 +38,14 @@ export function PatientDetailPage() {
   const [showPhone, setShowPhone] = useState(false)
   const [callsKey, setCallsKey] = useState(0)  // bumped when a call is placed, to reload Call history
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({})
-  // ?tab=history|calls and ?call=1: where the voice assistant asked to open this record.
+  // ?tab=history|interpreter|calls and ?call=1: where the voice assistant asked to open this record.
   const [params] = useSearchParams()
   const asked = params.get("tab")
-  const [tab, setTab] = useState(asked === "history" || asked === "calls" ? asked : "details")
+  const [tab, setTab] = useState(asked && TABS.has(asked) ? asked : "details")
   const [lastAsked, setLastAsked] = useState(asked)
   if (asked !== lastAsked) {
     setLastAsked(asked)
-    if (asked === "details" || asked === "history" || asked === "calls") setTab(asked)
+    if (asked && TABS.has(asked)) setTab(asked)
   }
   const [reloads, setReloads] = useState(0)
   // The voice assistant saved a change (or placed a call): show it.
@@ -152,6 +156,9 @@ export function PatientDetailPage() {
           </Tab>
           <Tab value="history" icon={History}>
             {t("patientDetail.tabs.history")}
+          </Tab>
+          <Tab value="interpreter" icon={Languages}>
+            {t("patientDetail.tabs.interpreter")}
           </Tab>
           <Tab value="calls" icon={PhoneCall}>
             {t("patientDetail.tabs.calls")}
@@ -282,6 +289,11 @@ export function PatientDetailPage() {
         <TabPanel value="history">
           {/* Saved patients only: an unsaved (declined consent) patient has no appointments or reports. */}
           {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noHistoryUnsaved")}</p> : <PatientReports patientId={patient.id} />}
+        </TabPanel>
+
+        <TabPanel value="interpreter">
+          {/* Interpreter sessions saved under the patient: conversation, recording, AI summary and PDF. */}
+          {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noHistoryUnsaved")}</p> : <PatientInterpreterSessions patientId={patient.id} />}
         </TabPanel>
 
         <TabPanel value="calls">

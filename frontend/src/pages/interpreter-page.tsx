@@ -1,117 +1,290 @@
-import { ArrowLeftRight, Trash2, VolumeX } from "lucide-react"
-import { lazy, Suspense, useEffect, useMemo, useState } from "react"
+import { LoaderCircle, VolumeX } from "lucide-react"
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useLocation, useNavigate } from "react-router"
 import { VoiceBeam } from "voice-glow"
 
-import { useAuth } from "@/auth/auth-provider"
 import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Switch } from "@/components/ui/switch"
 import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
 import { registerInterpreterControl } from "@/features/interpreter/interpreter-control"
-import { LanguageSelect } from "@/features/interpreter/language-select"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
-import { HEARD_AS, soundAlike } from "@/features/interpreter/speaker"
-import { demoKeepFor, IDLE_MINUTES, saveDemoKeep, useInterpreter } from "@/features/interpreter/use-interpreter"
-import { getSpeechSettings, pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
-import { useIsMobile } from "@/hooks/use-mobile"
-import { cn } from "@/lib/utils"
-import { getLanguage } from "@/i18n/languages"
-import { toast } from "@/lib/toast"
-import { MicControl } from "@/features/speech/mic-control"
 import { OfflineStatus } from "@/features/interpreter/offline-status"
+import { SessionRecorder } from "@/features/interpreter/session-recorder"
+import { SessionSetupDialog } from "@/features/interpreter/session-setup-dialog"
+import { requestSummary, saveSession, type SessionSetup } from "@/features/interpreter/sessions-api"
+import { IDLE_MINUTES, useInterpreter, type Turn } from "@/features/interpreter/use-interpreter"
+import { pauseSeconds, useSpeechSettings } from "@/features/settings/speech-settings"
+import { MicControl } from "@/features/speech/mic-control"
 import { useDeviceAudioChosen } from "@/features/speech/audio-input"
+import { useIsMobile } from "@/hooks/use-mobile"
+import { toast } from "@/lib/toast"
+import { cn } from "@/lib/utils"
 
-function LanguagePicker({
-  id,
-  label,
-  value,
-  onChange,
-  disabled,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (code: string) => void
-  disabled: boolean
-}) {
-  return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-none">
-      <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
-        {label}
-      </Label>
-      {/* On a phone the two pickers share one row, so they stretch to fit and show only the English name. */}
-      <LanguageSelect
-        id={id}
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        className="w-full min-w-0 md:w-52 max-md:[&_[data-slot=select-value]_span]:hidden"
-      />
-    </div>
-  )
-}
-
-/**
- * Live interpreter for a doctor and a patient who don't share a language: each picks a
- * language, then Samvad listens to both, works out who spoke from the language, says each
- * sentence aloud in the other person's language and shows the conversation as a chat.
- */
-// The signing avatar brings three.js (about 600 KB): loaded only when the Deaf patient toggle is on.
-const SignAvatarPanel = lazy(() => import("@/features/interpreter/sign-avatar/sign-avatar-panel").then((m) => ({ default: m.SignAvatarPanel })))
+// The signing avatar brings three.js (about 600 KB): loaded only for a deaf patient.
+const SignAvatarPanel = lazy(() =>
+  import("@/features/interpreter/sign-avatar/sign-avatar-panel").then((m) => ({
+    default: m.SignAvatarPanel,
+  })),
+)
 
 /** The avatar signs from English, so a deaf patient's sentences are translated into it. */
 const SIGN_SOURCE = "en"
 /** Right of the conversation on wide screens; above it on smaller ones. */
 const AVATAR_PANEL = "mx-4 mt-4 h-[42%] shrink-0 rounded-xl md:mx-6 md:mt-6 lg:order-last lg:my-6 lg:ms-0 lg:h-auto lg:w-[40%] lg:max-w-xl"
+/** Translations still on their way when the session ends are waited for this long before saving. */
+const SETTLE_MS = 10_000
 
+/** Resolves once `ready()` is true, or after `maxMs` at the latest. */
+function waitUntil(ready: () => boolean, maxMs: number) {
+  return new Promise<void>((resolve) => {
+    const until = Date.now() + maxMs
+    const check = () => (ready() || Date.now() > until ? resolve() : window.setTimeout(check, 150))
+    check()
+  })
+}
+
+type Finished = {
+  setup: SessionSetup
+  turns: Turn[]
+  startedAt: number
+  endedAt: number
+  audio: Blob | null
+}
+
+/**
+ * Live interpreter for a doctor and a patient who don't share a language. Each visit starts by
+ * asking for both languages, whether the patient is deaf, the doctor and the patient. Samvad then
+ * listens to both, says each sentence aloud in the other person's language and shows the
+ * conversation as a chat. When the doctor stops, the whole session (conversation and recording)
+ * is saved under the patient and Claude writes a summary of it.
+ */
 export function InterpreterPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const isMobile = useIsMobile()
   const { theme } = useTheme()
-  // Opens with the doctor's language from Settings (else the interface language); a change here
-  // lasts for this visit only. The patient's language is chosen for each patient.
-  const [doctorLang, setDoctorLang] = useState(() => getLanguage(getSpeechSettings().doctorLanguage || i18n.language).code)
-  // TEMPORARY (demo): the patient's language is kept with this account's conversation. Remove after the demo.
-  const { user } = useAuth()
-  const [patientLang, setPatientLangState] = useState(() => demoKeepFor(user?.id).patientLanguage)
-  const setPatientLang = (code: string) => {
-    demoKeepFor(user?.id).patientLanguage = code
-    saveDemoKeep()
-    setPatientLangState(code)
-  }
-  // A deaf patient: Samvad listens only to the doctor, and a 3D avatar beside the conversation signs
-  // each sentence in Indian Sign Language (from its English translation) instead of Samvad speaking
-  // it. Kept with the conversation, like the patient's language.
-  const [deaf, setDeafState] = useState(() => demoKeepFor(user?.id).deafPatient)
-  const setDeaf = (on: boolean) => {
-    demoKeepFor(user?.id).deafPatient = on
-    saveDemoKeep()
-    setDeafState(on)
-  }
-  const pair = useMemo(() => ({ doctor: doctorLang, patient: deaf ? SIGN_SOURCE : patientLang }), [deaf, doctorLang, patientLang])
-  const interp = useInterpreter(pair, { deafPatient: deaf })
-  // How long a pause Samvad waits for before speaking (Settings), for the hint.
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const [setup, setSetup] = useState<SessionSetup | null>(null)
+  const [asking, setAsking] = useState(true)
+  // A fresh dialog each time it opens, starting from the last answers.
+  const [askCount, setAskCount] = useState(0)
+  const [saving, setSaving] = useState(false)
+
+  const deaf = setup?.deaf ?? false
+  const pair = useMemo(
+    () => ({
+      doctor: setup?.doctorLanguage ?? "",
+      patient: setup ? (setup.deaf ? SIGN_SOURCE : (setup.patientLanguage ?? "")) : "",
+    }),
+    [setup],
+  )
+
+  // The whole session is recorded: the room, mixed with Samvad's spoken translations.
+  const [recorder] = useState(() => new SessionRecorder())
+  const onVoice = useCallback((blob: Blob) => void recorder.addClip(blob), [recorder])
+  const onVoiceStop = useCallback(() => recorder.stopClips(), [recorder])
+  const interp = useInterpreter(pair, {
+    deafPatient: deaf,
+    onVoice,
+    onVoiceStop,
+  })
   const speechSettings = useSpeechSettings()
 
-  const same = !deaf && !!doctorLang && doctorLang === patientLang
-  const ready = !!doctorLang && (deaf || (!!patientLang && !same))
+  const { active, start, end, clear, stream, startedAt, turns } = interp
+  const turnsRef = useRef(turns)
+  const setupRef = useRef(setup)
+  useEffect(() => {
+    turnsRef.current = turns
+    setupRef.current = setup
+  }, [turns, setup])
 
-  // What this pair of languages can't do, said up front (any pair works, within these limits).
-  const name = (code: string) => getLanguage(code).englishName
-  const notes: string[] = []
-  // With a deaf patient only the doctor is heard and nothing is spoken to the patient, so only the
-  // doctor's side can fall short.
-  if (ready) {
-    if (!deaf && !getLanguage(patientLang).voice) notes.push(t("interpreter.textOnlyPatient", { language: name(patientLang) }))
-    if (!deaf && !getLanguage(doctorLang).voice) notes.push(t("interpreter.textOnlyDoctor", { language: name(doctorLang) }))
-    for (const code of deaf ? [doctorLang] : [doctorLang, patientLang]) {
-      if (HEARD_AS[code]) notes.push(t("interpreter.heardAs", { language: name(code), via: name(HEARD_AS[code]) }))
+  // Recording starts with the microphone (a new stream each session).
+  useEffect(() => {
+    if (stream) recorder.start(stream)
+  }, [stream, recorder])
+
+  /**
+   * Saves a finished session under the patient, step by step in a progress toast, then asks
+   * Claude for its summary. `toastId` continues the toast the session's end opened.
+   */
+  const save = useCallback(
+    async function saveIt(done: Finished, toastId?: string) {
+      setSaving(true)
+      const id = toastId ?? toast.loading(t("interpreter.session.saving"))
+      try {
+        const { id: sessionId, audioSaved } = await saveSession(done.setup, done, {
+          onStep: (step) => toast.update(id, { description: t(`interpreter.session.step.${step}`) }),
+        })
+        toast.update(id, {
+          status: "success",
+          title: t("interpreter.session.saved", { name: done.setup.patient.full_name }),
+          description: audioSaved ? t("interpreter.session.summaryComing") : t("interpreter.session.audioNotSaved"),
+          duration: 6000,
+          action: {
+            label: t("interpreter.session.open"),
+            onClick: () => navigate(`/patients/${done.setup.patient.id}?tab=interpreter`),
+          },
+        })
+        // In the background: the patient's record shows it when it is ready, and can ask again.
+        void requestSummary(sessionId).catch(() => {})
+      } catch {
+        toast.update(id, {
+          status: "error",
+          title: t("interpreter.session.saveFailed"),
+          description: undefined,
+          duration: 0,
+          action: {
+            label: t("interpreter.retry"),
+            onClick: () => {
+              toast.dismiss(id)
+              void saveIt(done)
+            },
+          },
+        })
+      } finally {
+        setSaving(false)
+      }
+    },
+    [navigate, t],
+  )
+
+  const sessionStart = useRef<number | null>(null)
+  /**
+   * Ends the session's recording and gathers it, once the last translations are in (`settle`).
+   * Null when there is no session to save, or nothing was said.
+   */
+  const collect = useCallback(
+    async (settle: boolean): Promise<{ done: Finished; toastId: string } | null> => {
+      const began = sessionStart.current
+      sessionStart.current = null
+      const current = setupRef.current
+      if (began === null || !current) return null
+      const endedAt = Date.now()
+      setSaving(true)
+      const toastId = toast.loading(t("interpreter.session.saving"), {
+        description: settle ? t("interpreter.session.step.translations") : undefined,
+      })
+      const audio = recorder.finish()
+      if (settle) await waitUntil(() => !turnsRef.current.some((x) => x.status === "translating"), SETTLE_MS)
+      const said = turnsRef.current.filter((x) => x.at >= began && x.text.trim())
+      const recording = await audio
+      if (!said.length) {
+        setSaving(false)
+        toast.update(toastId, { status: "info", title: t("interpreter.session.nothingSaid"), description: undefined, duration: 4000 })
+        return null
+      }
+      return { done: { setup: current, turns: said, startedAt: began, endedAt, audio: recording }, toastId }
+    },
+    [recorder, t],
+  )
+
+  // The session ended (Stop, the idle pause or a lost connection): save it.
+  const finishSession = useCallback(
+    async (settle: boolean) => {
+      const gathered = await collect(settle)
+      if (gathered) await save(gathered.done, gathered.toastId)
+    },
+    [collect, save],
+  )
+
+  useEffect(() => {
+    if (active) {
+      sessionStart.current = startedAt ?? Date.now()
+      return
     }
-    if (!deaf && soundAlike(doctorLang, patientLang)) notes.push(t("interpreter.soundAlike", { a: name(doctorLang), b: name(patientLang) }))
+    if (sessionStart.current !== null) void finishSession(true)
+  }, [active, startedAt, finishSession])
+
+  // Moving to another section mid-session: ask whether to save the conversation first.
+  const [leavingTo, setLeavingTo] = useState<string | null>(null)
+  const [leavingBusy, setLeavingBusy] = useState(false)
+  useEffect(() => {
+    if (!active) return
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const link = (e.target as Element | null)?.closest?.("a[href]")
+      if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== "_self") || link.hasAttribute("download")) return
+      const url = new URL(link.href, window.location.href)
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return
+      // Before React Router's own handler (capture, on the document): the link waits for the answer.
+      e.preventDefault()
+      e.stopPropagation()
+      setLeavingTo(url.pathname + url.search + url.hash)
+    }
+    document.addEventListener("click", onClick, true)
+    return () => document.removeEventListener("click", onClick, true)
+  }, [active])
+  // Closing or reloading the tab mid-session or mid-save: the browser asks first.
+  useEffect(() => {
+    if (!active && !saving) return
+    const onUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ""
+    }
+    window.addEventListener("beforeunload", onUnload)
+    return () => window.removeEventListener("beforeunload", onUnload)
+  }, [active, saving])
+
+  /** Saves the conversation and goes: the save finishes in the background, in its progress toast. */
+  const saveAndLeave = async () => {
+    const to = leavingTo
+    if (!to) return
+    setLeavingBusy(true)
+    end()
+    const gathered = await collect(true) // already saved if the session ended meanwhile: null
+    setLeavingBusy(false)
+    setLeavingTo(null)
+    navigate(to)
+    if (gathered) void save(gathered.done, gathered.toastId)
   }
+  /** Goes without saving: the conversation and its recording are dropped. */
+  const discardAndLeave = () => {
+    const to = leavingTo
+    if (!to) return
+    sessionStart.current = null // nothing to save when the session ends
+    recorder.stop()
+    end()
+    setLeavingTo(null)
+    navigate(to)
+  }
+
+  // Leaving the page mid-session still saves what was said.
+  const finishRef = useRef(finishSession)
+  useEffect(() => {
+    finishRef.current = finishSession
+  }, [finishSession])
+  useEffect(() => () => void finishRef.current(false), [])
+
+  // Clicking Interpreter in the menu again asks again (between sessions).
+  const [lastKey, setLastKey] = useState(location.key)
+  if (location.key !== lastKey) {
+    setLastKey(location.key)
+    if (!active && !saving) {
+      setAsking(true)
+      setAskCount((n) => n + 1)
+    }
+  }
+
+  const onSetupDone = (next: SessionSetup) => {
+    clear() // a new visit starts with an empty conversation
+    setSetup(next)
+    setAsking(false)
+  }
+  const onSetupCancel = () => {
+    setAsking(false)
+    if (!setup) navigate("/")
+  }
+
+  // Each session's conversation is saved under the patient: the next one starts empty.
+  const begin = useCallback(async () => {
+    if (turnsRef.current.length) clear()
+    await start()
+  }, [clear, start])
+
   // Samvad couldn't speak a translation: say so once each time it happens.
   const { voiceError } = interp
   useEffect(() => {
@@ -119,21 +292,20 @@ export function InterpreterPage() {
   }, [voiceError, t])
 
   // On phones the tab bar's middle button starts and ends the session (no mic button here).
-  const canStart = ready && interp.micSupported
-  const { active, start, end } = interp
+  const canStart = !!setup && !asking && !saving && interp.micSupported
   useEffect(
-    () => registerInterpreterControl({ active, canStart, start: () => void start(), end: () => end() }),
-    [active, canStart, start, end],
+    () =>
+      registerInterpreterControl({
+        active,
+        canStart,
+        start: () => void begin(),
+        end: () => end(),
+      }),
+    [active, canStart, begin, end],
   )
 
   const micFailed = interp.micState === "denied" || interp.micState === "unsupported" || interp.micState === "error" || interp.micState === "noAudio"
   const deviceAudio = useDeviceAudioChosen()
-
-  // Like Google Translate's swap button: the two languages change places.
-  const swapLanguages = () => {
-    setDoctorLang(patientLang)
-    setPatientLang(doctorLang)
-  }
 
   const orbState: VoiceOrbState = interp.phase === "listening" && interp.translating ? "thinking" : interp.phase
   const statusText =
@@ -142,9 +314,11 @@ export function InterpreterPage() {
         ? t(`interpreter.mic.${interp.micState}`)
         : t("interpreter.sttUnavailable")
       : interp.phase === "idle"
-        ? interp.pausedIdle
-          ? t("interpreter.idlePaused", { minutes: IDLE_MINUTES })
-          : t("interpreter.phase.idle")
+        ? saving
+          ? t("interpreter.session.saving")
+          : interp.pausedIdle
+            ? t("interpreter.idlePaused", { minutes: IDLE_MINUTES })
+            : t("interpreter.phase.idle")
         : orbState === "thinking"
           ? t("interpreter.phase.translating")
           : t(`interpreter.phase.${interp.phase}`)
@@ -161,104 +335,42 @@ export function InterpreterPage() {
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
       <LiveOrb level={interp.level} state={orbState} label={statusText} className="w-36 lg:w-44" />
       <div className="max-w-md space-y-1 max-md:space-y-2">
-        {/* Phones: a big title and one short line. */}
         <p className="text-sm font-medium max-md:text-2xl max-md:font-semibold">{t("interpreter.emptyTitle")}</p>
         <p className="text-xs text-muted-foreground max-md:text-base max-md:text-balance">
-          {t(deaf ? (isMobile ? "interpreter.emptyBodyDeafShort" : "interpreter.emptyBodyDeaf") : isMobile ? "interpreter.emptyBodyShort" : "interpreter.emptyBody")}
+          {t(
+            deaf
+              ? isMobile
+                ? "interpreter.emptyBodyDeafShort"
+                : "interpreter.emptyBodyDeaf"
+              : isMobile
+                ? "interpreter.emptyBodyShort"
+                : "interpreter.emptyBody",
+          )}
         </p>
       </div>
     </div>
   )
 
+  const languages = setup ? (deaf ? [setup.doctorLanguage] : [setup.doctorLanguage, setup.patientLanguage ?? ""].filter(Boolean)) : []
+
   const conversation = (
     // Phones: room at the bottom for the tab bar's raised button, which starts the interpreter here.
     <div className={cn("flex flex-col gap-3 p-4 pb-6 md:p-6 md:pb-3", deaf ? "min-h-0 min-w-0 flex-1" : "h-full")}>
-      <header className="flex flex-wrap items-end gap-3">
-        <div className="flex w-full items-end gap-2 md:w-auto md:gap-3">
-          <LanguagePicker
-            id="interp-doctor"
-            label={t("interpreter.doctorSpeaks")}
-            value={doctorLang}
-            onChange={setDoctorLang}
-            disabled={interp.active}
-          />
-          {/* A deaf patient's language is Indian Sign Language: the avatar, not a picker. */}
-          {!deaf && (
-            <>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="shrink-0 text-muted-foreground"
-                onClick={swapLanguages}
-                disabled={interp.active || !doctorLang || !patientLang}
-                aria-label={t("interpreter.swapLanguages")}
-                title={t("interpreter.swapLanguages")}
-              >
-                <ArrowLeftRight />
-              </Button>
-              <LanguagePicker
-                id="interp-patient"
-                label={t("interpreter.patientSpeaks")}
-                value={patientLang}
-                onChange={setPatientLang}
-                disabled={interp.active}
-              />
-            </>
-          )}
-        </div>
-        {/* Set before a session, like the languages. */}
-        <div className="flex h-8 items-center gap-2 md:mb-0.5" title={t("interpreter.deafPatientHint")}>
-          <Switch id="interp-deaf" checked={deaf} onCheckedChange={setDeaf} disabled={interp.active} aria-describedby="interp-deaf-hint" />
-          <Label htmlFor="interp-deaf" className="text-sm font-normal">
-            {t("interpreter.deafPatient")}
-          </Label>
-          <span id="interp-deaf-hint" className="sr-only">
-            {t("interpreter.deafPatientHint")}
-          </span>
-        </div>
-        {same && <p className="pb-1.5 text-xs text-caution">{t("interpreter.sameLanguage")}</p>}
-        {!interp.active && interp.turns.length > 0 && (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="ms-auto mb-1 text-muted-foreground max-md:size-8 max-md:px-0 max-md:[&_svg:not([class*='size-'])]:size-4"
-            onClick={interp.clear}
-            title={t("interpreter.clear")}
-          >
-            <Trash2 />
-            {/* Phones: just the bin. */}
-            <span className="max-md:sr-only">{t("interpreter.clear")}</span>
-          </Button>
-        )}
-        {/* Offline mode: the clinic's speech box stands in for the online services (Settings → Offline mode). */}
-        <OfflineStatus languages={deaf ? [doctorLang] : [doctorLang, patientLang].filter(Boolean)} />
-        {notes.length > 0 && (
-          <ul role="note" className="w-full space-y-0.5 text-xs text-caution">
-            {notes.map((note) => (
-              <li key={note}>{note}</li>
-            ))}
-          </ul>
-        )}
-      </header>
+      {/* Offline mode: the clinic's speech box stands in for the online services (Settings → Offline mode). */}
+      <OfflineStatus languages={languages} className="self-start" />
 
       <section aria-label={t("interpreter.emptyTitle")} className="flex min-h-0 flex-1 flex-col">
-        <InterpreterChat
-          turns={interp.turns}
-          speakingId={interp.speakingId}
-          empty={empty}
-          onReplay={interp.replay}
-          onRetry={interp.retry}
-        />
+        <InterpreterChat turns={turns} speakingId={interp.speakingId} empty={empty} onReplay={interp.replay} onRetry={interp.retry} />
       </section>
 
       <footer className="-mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
         <div className="flex min-w-0 items-center gap-3">
           {/* Recording indicator: orb-ui bars, live while the session runs. */}
-          {interp.active && <LiveBars level={interp.level} state={orbState} label={statusText} />}
+          {active && <LiveBars level={interp.level} state={orbState} label={statusText} />}
           <div className="flex min-w-0 flex-col">
             {/* Nothing to say while idle; the round button speaks for itself. Phones show no
                 status or hint (still announced to screen readers), except when something went wrong. */}
-            {(interp.phase !== "idle" || interp.pausedIdle) && (
+            {(interp.phase !== "idle" || interp.pausedIdle || saving) && (
               <p role="status" aria-live="polite" className={cn("text-sm font-medium", isMobile && interp.phase !== "error" && "sr-only")}>
                 {statusText}
               </p>
@@ -269,16 +381,10 @@ export function InterpreterPage() {
         {isMobile ? (
           <span />
         ) : (
-          <MicControl
-            active={interp.active}
-            deviceAudio={deviceAudio}
-            startDisabled={!canStart}
-            onStart={() => void interp.start()}
-            onEnd={interp.end}
-          />
+          <MicControl active={active} deviceAudio={deviceAudio} startDisabled={!canStart} onStart={() => void begin()} onEnd={end} />
         )}
         <div className="flex items-center justify-end gap-2">
-          {interp.active && <VoiceSessionChips state={orbState} startedAt={interp.startedAt} className="max-sm:hidden" />}
+          {active && <VoiceSessionChips state={orbState} startedAt={startedAt} className="max-sm:hidden" />}
           {interp.speakingId !== null && (
             <Button variant="outline" size="sm" onClick={interp.stopVoice}>
               <VolumeX />
@@ -295,7 +401,7 @@ export function InterpreterPage() {
   const page = deaf ? (
     <div className="flex h-full flex-col lg:flex-row">
       <Suspense fallback={<Skeleton className={AVATAR_PANEL} />}>
-        <SignAvatarPanel turns={interp.turns} className={AVATAR_PANEL} />
+        <SignAvatarPanel turns={turns} className={AVATAR_PANEL} />
       </Suspense>
       {conversation}
     </div>
@@ -303,13 +409,49 @@ export function InterpreterPage() {
     conversation
   )
 
+  const dialog = (
+    <>
+      <SessionSetupDialog key={askCount} open={asking} initial={setup} onDone={onSetupDone} onCancel={onSetupCancel} />
+      <Dialog open={leavingTo !== null} onOpenChange={(open) => !open && !leavingBusy && setLeavingTo(null)}>
+        <DialogContent showCloseButton={false} className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("interpreter.leave.title")}</DialogTitle>
+            <DialogDescription>{t("interpreter.leave.description", { name: setup?.patient.full_name ?? "" })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button variant="ghost" className="text-danger hover:text-danger" onClick={discardAndLeave} disabled={leavingBusy}>
+              {t("interpreter.leave.discard")}
+            </Button>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button variant="outline" onClick={() => setLeavingTo(null)} disabled={leavingBusy}>
+                {t("interpreter.leave.stay")}
+              </Button>
+              <Button onClick={() => void saveAndLeave()} disabled={leavingBusy} autoFocus>
+                {leavingBusy && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                {t("interpreter.leave.save")}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+
   // Phone: the Voice Glow rises from the bottom edge while the microphone is live.
   if (isMobile) {
     return (
-      <VoiceBeam type="mobile" stream={interp.stream} theme={theme === "system" ? "auto" : theme} className="h-full">
-        {page}
-      </VoiceBeam>
+      <>
+        <VoiceBeam type="mobile" stream={stream} theme={theme === "system" ? "auto" : theme} className="h-full">
+          {page}
+        </VoiceBeam>
+        {dialog}
+      </>
     )
   }
-  return page
+  return (
+    <>
+      {page}
+      {dialog}
+    </>
+  )
 }

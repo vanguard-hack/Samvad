@@ -291,8 +291,8 @@
     "doctor": "Doctor",
     "patient": "Patient",
     "emptyTitle": "Live interpreter",
-    "emptyBody": "Choose both languages and press Start. Samvad listens to you both, says each sentence aloud in the other person’s language and shows the conversation here.",
-    "emptyBodyShort": "Pick both languages, tap the mic and talk. Samvad translates aloud.",
+    "emptyBody": "Press Start. Samvad listens to you both, says each sentence aloud in the other person’s language and shows the conversation here. Press Stop to save it to the patient’s record.",
+    "emptyBodyShort": "Tap the mic and talk. Samvad translates aloud and saves the visit to the patient’s record.",
     "phase": {
       "idle": "Ready",
       "connecting": "Connecting…",
@@ -327,8 +327,8 @@
     "ttsError": "Couldn’t play the voice. Try again.",
     "deafPatient": "Deaf patient",
     "deafPatientHint": "The patient can’t hear: Samvad listens only to you, and an avatar on screen signs what you say in Indian Sign Language.",
-    "emptyBodyDeaf": "Choose your language and press Start. Samvad listens to you, and the avatar signs each sentence in Indian Sign Language.",
-    "emptyBodyDeafShort": "Pick your language, tap the mic and talk. The avatar signs what you say.",
+    "emptyBodyDeaf": "Press Start. Samvad listens to you, and the avatar signs each sentence in Indian Sign Language. Press Stop to save it to the patient’s record.",
+    "emptyBodyDeafShort": "Tap the mic and talk. The avatar signs what you say.",
     "avatar": {
       "title": "Indian Sign Language",
       "again": "Sign again",
@@ -336,6 +336,43 @@
       "loadError": "Couldn’t load the avatar.",
       "noSigns": "No signs are added yet, so the avatar can’t sign. It will once Sign-Kit’s signs are added.",
       "cantSign": "Can’t sign: {{words}}"
+    },
+    "setup": {
+      "title": "Start an interpreter session",
+      "description": "Choose the languages, the doctor and the patient. The conversation is saved to the patient’s record when you press Stop.",
+      "doctorLanguage": "Doctor’s language",
+      "patientLanguage": "Patient’s language",
+      "doctor": "Doctor",
+      "chooseDoctor": "Choose the doctor",
+      "loading": "Loading…",
+      "patient": "Patient",
+      "choosePatient": "Choose the patient",
+      "searchPatient": "Search by name or SMV number",
+      "noPatient": "No patient found.",
+      "savedUnder": "The conversation, its recording and an AI summary are saved under this patient.",
+      "loadFailed": "Couldn’t load the doctors and patients. Check your connection and try again.",
+      "done": "Done"
+    },
+    "session": {
+      "saving": "Saving to the patient’s record…",
+      "saved": "Conversation saved to {{name}}’s record",
+      "summaryComing": "The AI summary will appear there in a moment.",
+      "audioNotSaved": "The conversation was saved, but the recording couldn’t be.",
+      "open": "Open record",
+      "saveFailed": "Couldn’t save the session to the patient’s record.",
+      "nothingSaid": "Nothing was said, so nothing was saved.",
+      "step": {
+        "translations": "Finishing the last translations…",
+        "recording": "Uploading the recording…",
+        "conversation": "Saving the conversation…"
+      }
+    },
+    "leave": {
+      "title": "Save this conversation?",
+      "description": "You’re still interpreting for {{name}}. Save the conversation and its recording to their record before you go?",
+      "save": "Save and leave",
+      "stay": "Keep interpreting",
+      "discard": "Leave without saving"
     }
   },
   "auth": {
@@ -537,7 +574,8 @@
     "tabs": {
       "details": "Patient details",
       "history": "Patient history",
-      "calls": "Call history"
+      "calls": "Call history",
+      "interpreter": "Interpreter"
     },
     "noHistoryUnsaved": "This patient wasn't saved (consent declined), so there is no history.",
     "noCallsUnsaved": "This patient wasn't saved (consent declined), so there are no calls.",
@@ -1580,6 +1618,30 @@
         "speaking": "Speaking…",
         "error": "Something went wrong"
       }
+    }
+  },
+  "patientSessions": {
+    "title": "Interpreter sessions",
+    "empty": "No interpreter sessions yet. A session is saved here when the doctor presses Stop in the Interpreter.",
+    "loadError": "Couldn’t load the interpreter sessions.",
+    "detailTitle": "Interpreter session",
+    "exportPdf": "Export PDF",
+    "exportFailed": "Couldn’t make the PDF. Try again.",
+    "recording": "Session recording",
+    "recordingGone": "The recording is no longer available.",
+    "summary": "AI summary",
+    "notChecked": "Not checked by a doctor",
+    "summaryPending": "Writing the summary…",
+    "summaryFailed": "Couldn’t write the summary.",
+    "summaryNone": "Nothing was said to summarise.",
+    "retrySummary": "Write the summary again",
+    "conversation": "Conversation",
+    "noTurns": "Nothing was said in this session.",
+    "deafNote": "The patient is deaf: only the doctor spoke, and the avatar signed each sentence.",
+    "status": {
+      "pending": "Summarising…",
+      "ready": "Summary",
+      "none": "No summary"
     }
   }
 }

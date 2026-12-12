@@ -1,7 +1,6 @@
 import { useTransform } from "motion/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { useAuth } from "@/auth/auth-provider"
 import { useLiveTranscription } from "@/features/speech/use-live-transcription"
 import { usePlayback } from "@/features/speech/use-playback"
 import { getLanguage } from "@/i18n/languages"
@@ -18,67 +17,15 @@ import { useMicLevel } from "./use-mic-level"
  * silent = translated but not (fully) heard: voice stopped, session ended or voice failed.
  * shown = translated into a language Samvad has no voice for: the listener reads it.
  */
-/**
- * TEMPORARY (demo only; remove after the demo): keeps the interpreter's chat, and the patient's
- * language, in this browser's localStorage, so it survives other sections, sign-out, sign-in and
- * reloads. Only "Clear" empties it. It is kept per account (the key ends in the user id), so
- * another doctor signing in on this browser never sees it. It still stores patient conversation
- * text on the device: never ship this for real patients. To remove: delete DEMO_KEEP,
- * demoKeepFor(), saveDemoKeep(), settle() and the lines that use them, and the
- * "samvad.demo.interpreter.*" localStorage entries.
- */
-const DEMO_KEY = "samvad.demo.interpreter"
-const DEMO_KEEP: { userId: string | null; turns: Turn[]; patientLanguage: string; deafPatient: boolean } = {
-  userId: null,
-  turns: [],
-  patientLanguage: "",
-  deafPatient: false,
-}
+// The demo build kept the conversation in this browser's storage; sessions are now saved under the
+// patient instead, so remove what it left behind (it held patient conversation text).
 try {
-  localStorage.removeItem(DEMO_KEY) // the old entry shared by every account on this browser
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i)
+    if (key?.startsWith("samvad.demo.interpreter")) localStorage.removeItem(key)
+  }
 } catch {
   // storage blocked
-}
-
-/** The kept chat of this account (loaded from storage when the account changes). */
-export function demoKeepFor(userId: string | null | undefined) {
-  const id = userId ?? null
-  if (DEMO_KEEP.userId !== id) {
-    DEMO_KEEP.userId = id
-    DEMO_KEEP.turns = []
-    DEMO_KEEP.patientLanguage = ""
-    DEMO_KEEP.deafPatient = false
-    if (id) {
-      try {
-        const saved = JSON.parse(localStorage.getItem(`${DEMO_KEY}.${id}`) ?? "null")
-        if (saved && Array.isArray(saved.turns)) {
-          DEMO_KEEP.turns = saved.turns
-          DEMO_KEEP.patientLanguage = String(saved.patientLanguage ?? "")
-          DEMO_KEEP.deafPatient = saved.deafPatient === true
-        }
-      } catch {
-        // nothing saved, or storage blocked
-      }
-    }
-  }
-  return DEMO_KEEP
-}
-
-export function saveDemoKeep() {
-  if (!DEMO_KEEP.userId) return
-  try {
-    const { turns, patientLanguage, deafPatient } = DEMO_KEEP
-    localStorage.setItem(`${DEMO_KEY}.${DEMO_KEEP.userId}`, JSON.stringify({ turns, patientLanguage, deafPatient }))
-  } catch {
-    // storage full or blocked: the chat still lasts until a reload
-  }
-}
-
-/** A turn caught mid-way when the page closed is shown as finished, never stuck "translating". */
-function settle(t: Turn): Turn {
-  if (t.status === "translating") return { ...t, status: "failed" }
-  if (t.status === "queued" || t.status === "speaking") return { ...t, status: "silent" }
-  return t
 }
 
 export type TurnStatus = "translating" | "queued" | "speaking" | "spoken" | "silent" | "shown" | "failed"
@@ -150,7 +97,20 @@ function waitUntil(ready: () => boolean, maxMs: number) {
  * With `deafPatient`, the patient can't hear and doesn't speak: everything heard is the doctor,
  * and each translation is shown to the patient (in large text, on the page) instead of spoken.
  */
-export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { deafPatient?: boolean } = {}) {
+export function useInterpreter(
+  pair: LanguagePair,
+  {
+    deafPatient = false,
+    onVoice,
+    onVoiceStop,
+  }: {
+    deafPatient?: boolean
+    /** Each of Samvad's spoken translations as it starts playing (the session recording adds it). */
+    onVoice?: (blob: Blob) => void
+    /** Samvad's voice was stopped early. */
+    onVoiceStop?: () => void
+  } = {},
+) {
   // The chosen microphone, or this device's audio (a shared tab/screen); when it ends, so does the session.
   const endRef = useRef<(reason?: "idle" | "failed") => void>(() => {})
   const onInputEnded = useCallback(() => endRef.current(), [])
@@ -158,15 +118,12 @@ export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { de
   const playback = usePlayback()
   const [active, setActive] = useState(false)
   const [startedAt, setStartedAt] = useState<number | null>(null)
-  // TEMPORARY (demo): the conversation survives leaving the page; see DEMO_KEEP above. Remove after the demo.
-  const userId = useAuth().user?.id ?? null
-  const [owner] = useState(userId) // the account these turns were loaded for
-  const [turns, setTurns] = useState<Turn[]>(() => demoKeepFor(owner).turns.map(settle))
+  // Memory only: a finished session is saved under the patient by the page.
+  const [turns, setTurns] = useState<Turn[]>([])
+  const voiceHooks = useRef({ onVoice, onVoiceStop })
   useEffect(() => {
-    if (userId !== owner) return // another account signed in: never save these turns under it
-    demoKeepFor(owner).turns = turns
-    saveDemoKeep()
-  }, [turns, userId, owner])
+    voiceHooks.current = { onVoice, onVoiceStop }
+  }, [onVoice, onVoiceStop])
   const [speakingId, setSpeakingId] = useState<number | null>(null)
   const [voiceError, setVoiceError] = useState(false)
   const [pausedIdle, setPausedIdle] = useState(false)
@@ -189,7 +146,7 @@ export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { de
     speakingIdRef.current = speakingId
   }, [speakingId])
 
-  const nextId = useRef(DEMO_KEEP.turns.reduce((max, t) => Math.max(max, t.id), 0) + 1)
+  const nextId = useRef(1)
   const lastSpeaker = useRef<Role | null>(null)
   /** Which playback owns the microphone mute right now, and when the echo tail ends. */
   const voiceOwner = useRef<symbol | null>(null)
@@ -237,6 +194,7 @@ export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { de
       setSpeakingId(id)
       setStatusIf(id, ["queued", "spoken", "silent"], "speaking")
       let heard = true
+      voiceHooks.current.onVoice?.(blob)
       try {
         await play(blob) // returns early when the voice is stopped
       } catch {
@@ -260,6 +218,7 @@ export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { de
     epoch.current += 1
     queue.current = Promise.resolve()
     stopPlayback()
+    voiceHooks.current.onVoiceStop?.()
   }, [stopPlayback])
 
   /**

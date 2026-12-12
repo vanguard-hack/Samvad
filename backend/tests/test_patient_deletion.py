@@ -80,7 +80,7 @@ def delete(supabase, calendar=None):
 def test_rows_files_and_events_all_go():
     sb = Supabase()
     out, cal = delete(sb)
-    assert out == {"appointments": 2, "calls": 1, "files_removed": 3, "files_left": 0, "events_removed": 2, "events_left": 0}
+    assert out == {"appointments": 2, "calls": 1, "interpreter_sessions": 0, "files_removed": 3, "files_left": 0, "events_removed": 2, "events_left": 0}
     rpc, audio, reports = sb.requests
     # The rows go as the signed-in staff member, so the database checks they are clinic staff.
     assert rpc.headers["authorization"] == "Bearer staff-jwt" and json.loads(rpc.content) == {"p_patient_id": PATIENT}
@@ -143,6 +143,6 @@ def test_the_endpoint(monkeypatch):
     finally:
         app.dependency_overrides.clear()
     assert r.status_code == 200 and r.json() == {
-        "appointments": 2, "calls": 1, "filesRemoved": 3, "filesLeft": 0, "eventsRemoved": 2, "eventsLeft": 0,
+        "appointments": 2, "calls": 1, "interpreterSessions": 0, "filesRemoved": 3, "filesLeft": 0, "eventsRemoved": 2, "eventsLeft": 0,
     }
     assert TestClient(app).delete("/api/patients/not-a-uuid").status_code in (401, 422)
