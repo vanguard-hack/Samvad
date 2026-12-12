@@ -3,7 +3,7 @@
 // Items go oldest first; each is deleted from the device only after the server confirms it.
 import { useSyncExternalStore } from "react"
 
-import { replaySession, type FinishedSession } from "@/features/interpreter/sessions-api"
+import { refreshInterpreterLists, replaySession, type FinishedSession } from "@/features/interpreter/sessions-api"
 import { replayPatient } from "@/features/patients/offline-patients"
 import { backendOnline, internetOnline } from "@/features/speech/box/connectivity"
 import { supabase } from "@/lib/supabase"
@@ -93,6 +93,16 @@ function isSignInError(err: unknown) {
 
 const warnBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault()
 
+const LISTS_EVERY_MS = 5 * 60_000
+let listsAt = 0
+
+/** Keeps the Interpreter's saved doctor and patient lists current while online. */
+function refreshLists(force = false) {
+  if (!force && Date.now() - listsAt < LISTS_EVERY_MS) return
+  listsAt = Date.now()
+  void refreshInterpreterLists().catch(() => (listsAt = 0)) // retried on the next check
+}
+
 async function work() {
   await refreshCounts()
   // Quiet checks first: while offline the overlay never flashes up.
@@ -101,6 +111,7 @@ async function work() {
   const items = await listItems()
   const blocked = new Set(items.filter((i) => i.error).map((i) => i.key))
   const queue = items.filter((i) => !i.error && !blocked.has(i.key))
+  if (reachable && !queue.length) refreshLists()
   if (!queue.length || !reachable || !supabase) return
   const { error: authError } = await supabase.auth.refreshSession()
   if (authError) {
@@ -146,7 +157,10 @@ async function work() {
       outcome: quiet ? null : outcome,
       lastSyncedAt: outcome === "synced" ? Date.now() : state.lastSyncedAt,
     })
-    if (done) window.dispatchEvent(new Event(SYNCED_EVENT))
+    if (done) {
+      window.dispatchEvent(new Event(SYNCED_EVENT))
+      refreshLists(true) // synced patients now have their SMV numbers
+    }
   }
 }
 

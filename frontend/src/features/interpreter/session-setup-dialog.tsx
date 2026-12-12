@@ -13,13 +13,10 @@ import { getSpeechSettings } from "@/features/settings/speech-settings"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { LanguageSelect } from "./language-select"
-import { listDoctorOptions, listPatientOptions, type DoctorOption, type PatientOption, type SessionSetup } from "./sessions-api"
+import { refreshInterpreterLists, savedInterpreterLists, type DoctorOption, type PatientOption, type SessionSetup } from "./sessions-api"
 import { HEARD_AS, soundAlike } from "./speaker"
 import { applyOutbox } from "@/features/patients/offline-patients"
 import { isNetworkError } from "@/lib/offline/outbox"
-
-/** The last doctor and patient lists loaded in this tab: memory only, never stored on the device. */
-let lastLists: { doctors: DoctorOption[]; patients: PatientOption[] } | null = null
 
 /** "SMV-1042", or `pending` for a patient registered offline (no number until it syncs). */
 const patientCodeOr = (n: number, pending: string) => (n ? `SMV-${n}` : pending)
@@ -68,11 +65,11 @@ export function SessionSetupDialog({
   useEffect(() => {
     if (!open) return
     let gone = false
-    Promise.all([listDoctorOptions(), listPatientOptions()])
-      .then(([doctors, patients]) => (lastLists = { doctors, patients }))
-      // Offline: the lists from the last time they loaded in this tab.
-      .catch((err) => {
-        if (lastLists && isNetworkError(err)) return lastLists
+    refreshInterpreterLists()
+      // Offline: the lists as last loaded online on this device.
+      .catch(async (err) => {
+        const saved = isNetworkError(err) ? await savedInterpreterLists() : undefined
+        if (saved) return saved
         throw err
       })
       .then(async ({ doctors: d, patients: p }) => {
