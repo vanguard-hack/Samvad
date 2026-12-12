@@ -1,5 +1,8 @@
 import { supabase } from "@/lib/supabase"
 import { voiceParams } from "@/features/settings/speech-settings"
+import { offlineParams } from "@/features/settings/offline-settings"
+import { boxSpeak } from "@/features/speech/box/client"
+import { boxAllowed, isUnreachable, reportOffline, boxActive } from "@/features/speech/box/connectivity"
 
 /** The signed-in doctor's Supabase access token (refreshed by supabase-js). */
 export async function accessToken(): Promise<string> {
@@ -67,13 +70,23 @@ export async function speak(
   language: string,
   { preprocess = false, speaker, signal }: { preprocess?: boolean; speaker?: string; signal?: AbortSignal } = {},
 ): Promise<Blob> {
+  // Offline voice mode: the clinic's speech box, straight from the browser (no backend, no internet).
+  if (await boxActive()) return boxSpeak(text, language, signal)
   // `speaker` previews another voice (Settings); speed and volume still come from Settings.
   const voice = voiceParams()
-  const res = await api("/tts", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, language, preprocess, ...voice, ...(speaker ? { speaker } : {}) }),
-    signal,
-  })
+  let res: Response
+  try {
+    res = await api("/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, language, preprocess, ...voice, ...(speaker ? { speaker } : {}), offline: offlineParams() }),
+      signal,
+    })
+  } catch (err) {
+    // The online voice can't be reached (internet or backend down): the box speaks instead.
+    if (signal?.aborted || !isUnreachable(err) || !boxAllowed()) throw err
+    reportOffline()
+    return boxSpeak(text, language, signal)
+  }
   return res.blob()
 }

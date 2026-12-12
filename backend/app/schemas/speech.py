@@ -11,6 +11,20 @@ Voice = Literal[
 ]
 
 
+class OfflinePrefs(BaseModel):
+    """Settings → Offline mode: where the clinic's local speech hardware is and how to use it.
+
+    Empty host: the server's LOCAL_STT_URL / LOCAL_TTS_URL. See core/local_speech.py.
+    """
+
+    mode: Literal["auto", "cloud", "local"] = "auto"
+    host: str = Field(default="", max_length=253)
+    sttPort: int = Field(default=8001, ge=1, le=65535)
+    ttsPort: int = Field(default=8006, ge=1, le=65535)
+    voice: Literal["female", "male"] = "female"
+    decoder: Literal["ctc", "rnnt"] = "ctc"
+
+
 class VoiceSettings(BaseModel):
     """The doctor's voice choices from Settings; no voice means the server default."""
 
@@ -24,6 +38,7 @@ class TtsIn(VoiceSettings):
     language: str
     # Sarvam reads English words and numbers more reliably with this (the interpreter turns it on).
     preprocess: bool = False
+    offline: OfflinePrefs | None = None
 
 
 class TranslateIn(BaseModel):

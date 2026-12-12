@@ -11,9 +11,11 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from sarvamai import RealtimeAudioInput, RealtimeConfigUpdate, RealtimeEnd
 
-from app.core import languages, metrics
+from app.core import connectivity, languages, local_speech, metrics
+from app.core.local_speech import LocalOptions
 from app.core.sarvam import sarvam, settings
 from app.core.security import verify_token
+from app.services.local_stream import relay_local
 
 log = logging.getLogger("samvad")
 
@@ -57,9 +59,20 @@ async def run_live_transcription(ws: WebSocket) -> None:
     except (asyncio.TimeoutError, ValueError, WebSocketDisconnect, KeyError, TypeError):
         return await fail("Bad start message", 4400)
 
-    if not settings.sarvam_api_key:
-        return await fail("Speech service is not configured")
-    if _streams.locked():
+    # Offline mode (Settings → Offline mode, or the server's LOCAL_STT_URL): the clinic's local STT
+    # when the internet is down. The start message may carry "offline" (schemas.speech.OfflinePrefs)
+    # and "languages" (the two people's languages, see local_stream).
+    try:
+        prefs = first.get("offline") if isinstance(first.get("offline"), dict) else None
+        local = await local_speech.resolve(prefs)
+        go_local = await local_speech.use_local(local)
+    except HTTPException as exc:
+        return await fail(str(exc.detail), 4400)
+    if not go_local and not settings.sarvam_api_key:
+        if not local.configured or local.mode == "cloud":
+            return await fail("Speech service is not configured")
+        go_local = True  # no Sarvam key at all: the local services are the only speech there is
+    if not go_local and _streams.locked():
         return await fail("Too many live sessions, try again shortly", 4429)
     if _per_user.get(user_id, 0) >= MAX_STREAMS_PER_USER:
         return await fail("Too many live sessions open in your account; close one and try again", 4429)
@@ -68,15 +81,22 @@ async def run_live_transcription(ws: WebSocket) -> None:
         # A WebSocket bypasses the HTTP middleware: give the session its own performance context.
         with metrics.new_context("stt_stream", "session"):
             metrics.bind_user(user_id, str(first.get("token", "")))
-            await _relay(ws, first)
+            if go_local:
+                await relay_local(ws, first, local)
+            else:
+                await _relay(ws, first, local)
     finally:
         _per_user[user_id] -= 1
         if _per_user[user_id] <= 0:
             del _per_user[user_id]
 
 
-async def _relay(ws: WebSocket, first: dict) -> None:
-    """Relays one authenticated live session to Sarvam (see run_live_transcription)."""
+async def _relay(ws: WebSocket, first: dict, local: LocalOptions | None = None) -> None:
+    """Relays one authenticated live session to Sarvam (see run_live_transcription).
+
+    If Sarvam can't be reached before the session is ready, it continues on the local STT
+    (offline mode); if the connection drops later, the page reconnects and gets the local STT then.
+    """
 
     mode = first.get("mode") if first.get("mode") in ("transcribe", "codemix") else "transcribe"
     language_code = languages.stt_stream_code(first.get("language"))
@@ -92,6 +112,8 @@ async def _relay(ws: WebSocket, first: dict) -> None:
     started, t_session = datetime.now(UTC), time.perf_counter()
     speech_end: float | None = None
     outcome, error_type = "ok", None
+    ready = False
+    fallback = False
     async with _streams:
         t_connect = time.perf_counter()
         try:
@@ -108,6 +130,7 @@ async def _relay(ws: WebSocket, first: dict) -> None:
                                duration_ms=(time.perf_counter() - t_connect) * 1000, source_language=language_code,
                                tags=["live_stt", "cold_start"])
                 await ws.send_json({"type": "ready"})
+                ready = True
                 ending = asyncio.Event()
 
                 async def pump_audio() -> None:
@@ -174,6 +197,9 @@ async def _relay(ws: WebSocket, first: dict) -> None:
                 done, pending = await asyncio.wait(
                     {audio_task, results_task}, return_when=asyncio.FIRST_COMPLETED, timeout=MAX_SESSION_S
                 )
+                if results_task in done and results_task.exception() is not None:
+                    if connectivity.is_network_error(results_task.exception()):
+                        connectivity.report_failure()  # the reconnect goes to the local STT
                 if audio_task in done and audio_task.exception() is None:
                     # Client said "end": wait (briefly) for Sarvam's final transcript.
                     with contextlib.suppress(asyncio.TimeoutError):
@@ -190,8 +216,16 @@ async def _relay(ws: WebSocket, first: dict) -> None:
             return
         except Exception as exc:  # noqa: BLE001 — upstream connect failures, bad key, rate limit
             outcome, error_type = "error", type(exc).__name__
-            log.exception("Live transcription failed")
-            await fail("Speech service unavailable")
+            if connectivity.is_network_error(exc):
+                connectivity.report_failure()
+                if not ready and local is not None and local.configured and local.mode != "cloud":
+                    log.warning("Sarvam unreachable (%s): live transcription on the local STT", error_type)
+                    outcome, fallback = "fallback", True
+            if not fallback:
+                log.exception("Live transcription failed")
+                with contextlib.suppress(Exception):
+                    await ws.send_json({"type": "error", "message": "Speech service unavailable"})
+                    await ws.close(1011)
         finally:
             metrics.record(
                 event_type="stage", operation="session", provider="sarvam", started=started,
@@ -201,3 +235,5 @@ async def _relay(ws: WebSocket, first: dict) -> None:
                 meta={"mode": mode, "partials": counts["partials"], "finals": counts["finals"],
                       "audio_s": round(counts["audio_bytes"] / 32000, 1)},
             )
+    if fallback and local is not None:
+        await relay_local(ws, first, local)

@@ -74,6 +74,23 @@ class Settings:
     google_oauth_refresh_token: str = ""
     google_calendar_id: str = ""
     google_calendar_timezone: str = "Asia/Kolkata"
+    # Offline mode: speech on hardware in the clinic's own network (AI4Bharat IndicConformer STT and
+    # Indic-TTS, see core/local_speech.py), used when the internet (Sarvam) can't be reached.
+    # Empty URL: no local service, so offline speech is off. Settings → Offline mode can point a
+    # browser at another address on the local network (see local_speech.resolve_urls).
+    local_stt_url: str = ""
+    local_tts_url: str = ""
+    # auto: Sarvam while the internet works, the local services when it doesn't.
+    # cloud: never the local services. local: always them (demo the offline path while online).
+    speech_mode: str = "auto"
+    local_stt_decoder: str = "ctc"  # ctc (faster) or rnnt
+    local_tts_voice: str = "female"  # female or male
+    local_speech_timeout_s: float = 30.0
+    # The internet check sends a HEAD request here; any answer means online.
+    cloud_probe_url: str = "https://api.sarvam.ai"
+    # A browser may only point the server at local-network addresses (private, loopback, link-local)
+    # unless this is on: otherwise Settings could make the server fetch any URL.
+    local_speech_allow_public: bool = False
     # Supabase secret key (sb_secret_... or the legacy service_role JWT). Used ONLY by the voice
     # repository, for the scheduler tick and the Vyora webhook, which have no signed-in user.
     supabase_secret_key: str = ""
@@ -147,6 +164,14 @@ def get_settings() -> Settings:
         # Unset: the signed-in account's main calendar ("primary").
         google_calendar_id=env("GOOGLE_CALENDAR_ID", "").strip() or "primary",
         google_calendar_timezone=env("GOOGLE_CALENDAR_TIMEZONE", "Asia/Kolkata").strip(),
+        local_stt_url=env("LOCAL_STT_URL", "").strip().rstrip("/"),
+        local_tts_url=env("LOCAL_TTS_URL", "").strip().rstrip("/"),
+        speech_mode=_one_of(env("SPEECH_MODE", "auto"), ("auto", "cloud", "local"), "auto"),
+        local_stt_decoder=_one_of(env("LOCAL_STT_DECODER", "ctc"), ("ctc", "rnnt"), "ctc"),
+        local_tts_voice=_one_of(env("LOCAL_TTS_VOICE", "female"), ("female", "male"), "female"),
+        local_speech_timeout_s=float(env("LOCAL_SPEECH_TIMEOUT_S", "30")),
+        cloud_probe_url=env("CLOUD_PROBE_URL", "https://api.sarvam.ai").strip().rstrip("/"),
+        local_speech_allow_public=env("LOCAL_SPEECH_ALLOW_PUBLIC", "false").lower() == "true",
         supabase_secret_key=env("SUPABASE_SECRET_KEY", "").strip(),
         vyora_api_key=env("VYORA_API_KEY", "").strip(),
         vyora_base_url=env("VYORA_BASE_URL", "https://api.vyora.ai").strip().rstrip("/"),
@@ -189,3 +214,8 @@ def _int(value: str, default: int) -> int:
         return max(0, int(value))
     except ValueError:
         return default
+
+
+def _one_of(value: str, allowed: tuple[str, ...], default: str) -> str:
+    value = value.strip().lower()
+    return value if value in allowed else default

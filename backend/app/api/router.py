@@ -9,6 +9,7 @@ from app.api.endpoints import (
     health,
     intake,
     interpreter,
+    offline,
     patients,
     prescriptions,
     reports,
@@ -26,6 +27,7 @@ api_router.include_router(samvad_agent.router, prefix="/samvad-agent")
 api_router.include_router(health.router)
 api_router.include_router(stt.router)
 api_router.include_router(tts.router)
+api_router.include_router(offline.router)
 api_router.include_router(translate.router)
 api_router.include_router(interpreter.router, prefix="/interpreter")
 api_router.include_router(appointments.router)

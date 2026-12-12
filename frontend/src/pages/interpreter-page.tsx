@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils"
 import { getLanguage } from "@/i18n/languages"
 import { toast } from "@/lib/toast"
 import { MicControl } from "@/features/speech/mic-control"
+import { OfflineStatus } from "@/features/interpreter/offline-status"
 import { useDeviceAudioChosen } from "@/features/speech/audio-input"
 
 function LanguagePicker({
@@ -229,6 +230,8 @@ export function InterpreterPage() {
             <span className="max-md:sr-only">{t("interpreter.clear")}</span>
           </Button>
         )}
+        {/* Offline mode: the clinic's speech box stands in for the online services (Settings → Offline mode). */}
+        <OfflineStatus languages={deaf ? [doctorLang] : [doctorLang, patientLang].filter(Boolean)} />
         {notes.length > 0 && (
           <ul role="note" className="w-full space-y-0.5 text-xs text-caution">
             {notes.map((note) => (
