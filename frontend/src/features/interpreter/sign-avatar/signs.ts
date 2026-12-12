@@ -3,6 +3,7 @@ import { INCLUDE_WORDS } from "./include-words"
 import { ISLRTC_LETTERS } from "./islrtc-letters"
 import { ISLRTC_NUMBERS } from "./islrtc-numbers"
 import { SIGN_KIT_LETTERS, SIGN_KIT_WORDS } from "./sign-kit-signs"
+import { numbersToDigits } from "../numbers"
 
 /**
  * The signs the avatar knows. A sign is a run of poses; a pose turns some joints to set angles
@@ -71,7 +72,8 @@ export type Planned = { word: string; signs: AnySign[] | null }
  * point, a slash, a letter outside A to Z) isn't signed.
  */
 export function planSentence(text: string): Planned[] {
-  const words = text
+  // "one" is signed as the digit 1, never spelled O-N-E.
+  const words = numbersToDigits(text)
     .split(/\s+/)
     .map((raw) => raw.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""))
     .filter(Boolean)

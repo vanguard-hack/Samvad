@@ -9,6 +9,7 @@ import { speak } from "@/lib/api"
 import { quietMs } from "@/features/settings/speech-settings"
 import { useAudioInput, VOICE_CONSTRAINTS } from "@/features/speech/audio-input"
 import { interpret, type Engine } from "./interpreter-api"
+import { numbersToDigits } from "./numbers"
 import { attributeSpeaker, otherRole, swappedLanguage, type LanguagePair, type Role } from "./speaker"
 import { useMicLevel } from "./use-mic-level"
 
@@ -334,7 +335,10 @@ export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { de
           // Never spoken in a stand-in voice: without a voice for the listener's language, it is read.
           // A deaf patient reads it too.
           voiced = getLanguage(target).voice && !turn.forDeaf
-          update(turn.id, { ...moved, translation: out.text, spoken, engine: out.engine, status: voiced ? "queued" : "shown" })
+          // Claude writes digits; the backup translator may write an English number as a word.
+          const shown = target === "en" ? numbersToDigits(out.text) : out.text
+          if (target === "en") spoken = numbersToDigits(spoken)
+          update(turn.id, { ...moved, translation: shown, spoken, engine: out.engine, status: voiced ? "queued" : "shown" })
         } catch {
           if (current()) update(turn.id, { status: "failed" })
           return null
@@ -365,8 +369,10 @@ export function useInterpreter(pair: LanguagePair, { deafPatient = false }: { de
   }, [])
 
   const onFinal = useCallback(
-    (text: string, language: string | null, confidence: number | null) => {
+    (heard: string, language: string | null, confidence: number | null) => {
       if (!activeRef.current) return
+      // Numbers stay numbers: speech recognition writes "take one tablet" for "take 1 tablet".
+      const text = numbersToDigits(heard)
       resetIdle()
       floorBusy.current = false
       lastVoiceAt.current = Date.now()
