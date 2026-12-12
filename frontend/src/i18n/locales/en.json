@@ -329,7 +329,6 @@
     "deafPatientHint": "The patient can’t hear: Samvad listens only to you, and an avatar on screen signs what you say in Indian Sign Language.",
     "emptyBodyDeaf": "Choose your language and press Start. Samvad listens to you, and the avatar signs each sentence in Indian Sign Language.",
     "emptyBodyDeafShort": "Pick your language, tap the mic and talk. The avatar signs what you say.",
-    "shownToPatient": "for the signing avatar",
     "avatar": {
       "title": "Indian Sign Language",
       "again": "Sign again",

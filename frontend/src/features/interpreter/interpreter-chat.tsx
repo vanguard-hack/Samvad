@@ -102,7 +102,7 @@ function TurnBubble({ turn, speaking, onReplay, onRetry }: { turn: Turn; speakin
           <span>
             {who} · {time}
             {turn.status === "silent" && ` · ${t("interpreter.notPlayed")}`}
-            {turn.status === "shown" && ` · ${t(turn.forDeaf ? "interpreter.shownToPatient" : "interpreter.textOnly")}`}
+            {turn.status === "shown" && !turn.forDeaf && ` · ${t("interpreter.textOnly")}`}
           </span>
           {turn.engine === "sarvam" && (
             <Badge variant="outline" className={CHECK_BADGE} title={t("interpreter.basicHint")}>
