@@ -13,10 +13,9 @@ import { getSpeechSettings } from "@/features/settings/speech-settings"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { LanguageSelect } from "./language-select"
-import { refreshInterpreterLists, savedInterpreterLists, type DoctorOption, type PatientOption, type SessionSetup } from "./sessions-api"
+import { refreshInterpreterLists, savedInterpreterLists, type DoctorOption, type InterpreterLists, type PatientOption, type SessionSetup } from "./sessions-api"
 import { HEARD_AS, soundAlike } from "./speaker"
 import { applyOutbox } from "@/features/patients/offline-patients"
-import { isNetworkError } from "@/lib/offline/outbox"
 
 /** "SMV-1042", or `pending` for a patient registered offline (no number until it syncs). */
 const patientCodeOr = (n: number, pending: string) => (n ? `SMV-${n}` : pending)
@@ -65,24 +64,27 @@ export function SessionSetupDialog({
   useEffect(() => {
     if (!open) return
     let gone = false
-    refreshInterpreterLists()
-      // Offline: the lists as last loaded online on this device.
-      .catch(async (err) => {
-        const saved = isNetworkError(err) ? await savedInterpreterLists() : undefined
-        if (saved) return saved
-        throw err
-      })
-      .then(async ({ doctors: d, patients: p }) => {
-        // Patients registered on this device and not yet synced can have a session too.
-        const offline = (await applyOutbox([]))
-          .filter((r) => !p.some((x) => x.id === r.id))
-          .map(({ id, full_name, patient_number, language, age }) => ({ id, full_name, patient_number, language, age }))
-        if (gone) return
-        setDoctors(d)
-        setPatients([...offline, ...p])
-        setFailed(false)
-      })
-      .catch(() => !gone && setFailed(true))
+    const show = async ({ doctors: d, patients: p }: InterpreterLists) => {
+      // Patients registered on this device and not yet synced can have a session too.
+      const offline = (await applyOutbox([]))
+        .filter((r) => !p.some((x) => x.id === r.id))
+        .map(({ id, full_name, patient_number, language, age }) => ({ id, full_name, patient_number, language, age }))
+      if (gone) return
+      setDoctors(d)
+      setPatients([...offline, ...p])
+      setFailed(false)
+    }
+    void (async () => {
+      // The lists saved on this device show at once (offline, Supabase can take 30 s or more to give
+      // up); the fresh ones replace them when they arrive.
+      const saved = await savedInterpreterLists()
+      if (saved) await show(saved)
+      try {
+        await show(await refreshInterpreterLists())
+      } catch {
+        if (!saved && !gone) setFailed(true)
+      }
+    })()
     return () => {
       gone = true
     }
@@ -181,7 +183,7 @@ export function SessionSetupDialog({
           </div>
 
           <Field id="setup-doctor" label={t("interpreter.setup.doctor")}>
-            <Select value={doctorId} onValueChange={(v) => setDoctorId(v as string)} items={doctorItems} disabled={!doctors}>
+            <Select value={doctors ? doctorId : null} onValueChange={(v) => setDoctorId(v as string)} items={doctorItems} disabled={!doctors}>
               <SelectTrigger id="setup-doctor" className="w-full">
                 <SelectValue placeholder={doctors ? t("interpreter.setup.chooseDoctor") : t("interpreter.setup.loading")} />
               </SelectTrigger>

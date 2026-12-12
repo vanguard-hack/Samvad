@@ -56,10 +56,16 @@ function open(userId: string): Promise<IDBDatabase> {
   return db
 }
 
-/** The signed-in user's id. Works offline, also after the hour-long token has expired. */
+/**
+ * The signed-in user's id, from the sign-in saved on this device: instant, also offline after the
+ * hour-long token has expired (supabase-js's getSession would first retry refreshing it for 30 s).
+ * It only picks this user's database on the device; the server checks every real request.
+ */
 export async function currentUserId(): Promise<string | null> {
+  const saved = storedSession()?.user.id
+  if (saved) return saved
   const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } }
-  return data.session?.user.id ?? storedSession()?.user.id ?? null
+  return data.session?.user.id ?? null
 }
 
 async function run<T>(
