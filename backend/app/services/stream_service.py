@@ -11,8 +11,9 @@ from datetime import UTC, datetime
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from sarvamai import RealtimeAudioInput, RealtimeConfigUpdate, RealtimeEnd
 
-from app.core import connectivity, languages, local_speech, metrics
+from app.core import connectivity, languages, local_speech, metrics, noise_suppression
 from app.core.local_speech import LocalOptions
+from app.core.noise_suppression import NoiseStream
 from app.core.sarvam import sarvam, settings
 from app.core.security import verify_token
 from app.services.local_stream import relay_local
@@ -91,6 +92,28 @@ async def run_live_transcription(ws: WebSocket) -> None:
             del _per_user[user_id]
 
 
+async def _noise_ready(opening: asyncio.Task, since: float) -> NoiseStream | None:
+    """The session's noise suppression, if it connected within NOISE_CONNECT_TIMEOUT_S of `since`
+    (it connects while Sarvam does); otherwise None, and the session sends raw audio."""
+    left = noise_suppression.connect_timeout() - (time.perf_counter() - since)
+    done, _ = await asyncio.wait({opening}, timeout=max(0.0, left))
+    if opening in done and not opening.cancelled():
+        return opening.result()  # NoiseStream.open never raises; None when it didn't connect
+    opening.cancel()  # too slow: open() drops its connection when cancelled
+    return None
+
+
+async def _close_noise(opening: asyncio.Task | None, noise: NoiseStream | None) -> None:
+    """Session over: free the noise service's stream slot (never raises)."""
+    if opening is not None:
+        if not opening.done():
+            opening.cancel()  # still connecting: open() drops its connection when cancelled
+        elif not opening.cancelled() and (orphan := opening.result()) is not None and orphan is not noise:
+            await orphan.close()  # connected, but the session never took it (Sarvam failed first)
+    if noise is not None:
+        await noise.close()
+
+
 async def _relay(ws: WebSocket, first: dict, local: LocalOptions | None = None) -> None:
     """Relays one authenticated live session to Sarvam (see run_live_transcription).
 
@@ -114,8 +137,13 @@ async def _relay(ws: WebSocket, first: dict, local: LocalOptions | None = None) 
     outcome, error_type = "ok", None
     ready = False
     fallback = False
+    # Noise suppression (online only, this path): connects while Sarvam does; see pump_audio below.
+    noise: NoiseStream | None = None
+    noise_opening: asyncio.Task | None = None
     async with _streams:
         t_connect = time.perf_counter()
+        if noise_suppression.enabled():
+            noise_opening = asyncio.create_task(NoiseStream.open())
         try:
             async with sarvam().speech_to_text_realtime_streaming.connect(
                 language_code=language_code,
@@ -129,27 +157,64 @@ async def _relay(ws: WebSocket, first: dict, local: LocalOptions | None = None) 
                 metrics.record(event_type="stage", operation="connect", provider="sarvam",
                                duration_ms=(time.perf_counter() - t_connect) * 1000, source_language=language_code,
                                tags=["live_stt", "cold_start"])
+                if noise_opening is not None:
+                    noise = await _noise_ready(noise_opening, t_connect)
                 await ws.send_json({"type": "ready"})
                 ready = True
                 ending = asyncio.Event()
 
+                async def to_sarvam(chunk: bytes) -> None:
+                    # Sarvam rejects frames over 500 ms (16 000 bytes); split defensively.
+                    for i in range(0, len(chunk), 16000):
+                        await upstream.send_realtime_audio_input(
+                            RealtimeAudioInput(audio=base64.b64encode(chunk[i : i + 16000]).decode())
+                        )
+
+                async def forward_clean() -> None:
+                    # Noise suppression's cleaned audio on to Sarvam. A noise problem just ends this
+                    # (noise.alive turns False, pump_audio sends raw audio); a Sarvam error is raised.
+                    async for clean in noise.cleaned():
+                        await to_sarvam(clean)
+
                 async def pump_audio() -> None:
-                    while True:
-                        msg = await asyncio.wait_for(ws.receive(), timeout=IDLE_TIMEOUT_S)
-                        if msg["type"] == "websocket.disconnect":
-                            raise WebSocketDisconnect
-                        if msg.get("bytes"):
-                            chunk = msg["bytes"]
-                            counts["audio_bytes"] += len(chunk)
-                            # Sarvam rejects frames over 500 ms (16 000 bytes); split defensively.
-                            for i in range(0, len(chunk), 16000):
-                                await upstream.send_realtime_audio_input(
-                                    RealtimeAudioInput(audio=base64.b64encode(chunk[i : i + 16000]).decode())
-                                )
-                        elif msg.get("text") and json.loads(msg["text"]).get("type") == "end":
-                            ending.set()
-                            await upstream.send_realtime_end(RealtimeEnd())
-                            return
+                    # With noise suppression: browser audio → the service, forward_clean → Sarvam.
+                    # Without it (off, or it failed): browser audio → Sarvam, as before.
+                    forward = asyncio.create_task(forward_clean()) if noise is not None else None
+                    try:
+                        while True:
+                            msg = await asyncio.wait_for(ws.receive(), timeout=IDLE_TIMEOUT_S)
+                            if msg["type"] == "websocket.disconnect":
+                                raise WebSocketDisconnect
+                            if forward is not None and forward.done():
+                                forward.result()  # Sarvam failed taking cleaned audio: as if sent here
+                            if msg.get("bytes"):
+                                chunk = msg["bytes"]
+                                counts["audio_bytes"] += len(chunk)
+                                if noise is None or not await noise.send(chunk):
+                                    if noise is not None and (missed := noise.take_unanswered()):
+                                        await to_sarvam(missed)  # what the failed service still held
+                                    await to_sarvam(chunk)
+                            elif msg.get("text") and json.loads(msg["text"]).get("type") == "end":
+                                if forward is not None:
+                                    # The service's last cleaned audio reaches Sarvam before its end.
+                                    await noise.end()
+                                    done, _ = await asyncio.wait({forward}, timeout=noise_suppression.END_FLUSH_S)
+                                    if forward in done:
+                                        forward.result()
+                                    else:  # too slow: stop waiting, send what it still held raw
+                                        forward.cancel()
+                                        with contextlib.suppress(asyncio.CancelledError):
+                                            await forward
+                                    if missed := noise.take_unanswered():
+                                        await to_sarvam(missed)
+                                ending.set()
+                                await upstream.send_realtime_end(RealtimeEnd())
+                                return
+                    finally:
+                        if forward is not None:
+                            forward.cancel()
+                            with contextlib.suppress(BaseException):
+                                await forward
 
                 async def pump_results() -> None:
                     nonlocal speech_end
@@ -227,6 +292,7 @@ async def _relay(ws: WebSocket, first: dict, local: LocalOptions | None = None) 
                     await ws.send_json({"type": "error", "message": "Speech service unavailable"})
                     await ws.close(1011)
         finally:
+            await _close_noise(noise_opening, noise)
             metrics.record(
                 event_type="stage", operation="session", provider="sarvam", started=started,
                 duration_ms=(time.perf_counter() - t_session) * 1000, outcome=outcome, error_type=error_type,
