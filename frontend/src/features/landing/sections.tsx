@@ -1,4 +1,4 @@
-import { Check, FileText, Mic, TerminalIcon } from "lucide-react"
+import { Check, FileText, Hand, Mic, TerminalIcon, WifiOff } from "lucide-react"
 import { AnimatePresence, motion, useAnimationFrame, useInView, useMotionValue, useReducedMotion } from "motion/react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
@@ -21,8 +21,10 @@ import {
   ASSISTANT_ASKS,
   DEMO_TURNS,
   FAQ,
+  ISL_FACTS,
   LANDING_LANGUAGES,
   NEVER,
+  OFFLINE_FACTS,
   RUN_LOCALLY,
   SERVICES,
   SPEAKER_LABEL,
@@ -413,6 +415,50 @@ export function Languages() {
             <span className="inline-block size-4 rounded-[5px] ring-[1.5px] ring-white/70 ring-inset" aria-hidden="true" />
             Shown as text only
           </span>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/* ─────────────────────────────── Access ─────────────────────────────── */
+
+function AccessCard({ icon, title, facts, children }: { icon: ReactNode; title: string; facts: readonly string[]; children: ReactNode }) {
+  return (
+    <article className="flex flex-col rounded-[18px] bg-background/60 p-7 ring-1 ring-border sm:p-9">
+      <span className="inline-flex size-11 items-center justify-center rounded-[12px] bg-primary/10 text-link" aria-hidden="true">
+        {icon}
+      </span>
+      <h3 className="mt-6 text-[21px] leading-tight font-semibold tracking-[-0.02em]">{title}</h3>
+      <p className="mt-3 max-w-[52ch] text-[14.5px] leading-relaxed text-muted-foreground">{children}</p>
+      <ul className="mt-7 flex flex-col gap-2.5 border-t border-border pt-6">
+        {facts.map((fact) => (
+          <li key={fact} className="flex items-start gap-2.5 text-[13.5px] leading-snug">
+            <Check className="mt-0.5 size-4 shrink-0 text-link" aria-hidden="true" />
+            {fact}
+          </li>
+        ))}
+      </ul>
+    </article>
+  )
+}
+
+export function Access() {
+  return (
+    <section id="access" aria-labelledby="access-title" className="scroll-mt-16 bg-surface py-24 sm:py-32">
+      <div className={shell}>
+        <SectionTitle id="access-title" className="max-w-[20ch]">
+          For patients who sign, and clinics that lose the internet.
+        </SectionTitle>
+        <div className="mt-14 grid gap-5 lg:grid-cols-2">
+          <AccessCard icon={<Hand className="size-5" />} title="Indian Sign Language for deaf patients." facts={ISL_FACTS}>
+            Turn on Deaf patient mode and a 3D avatar beside the conversation signs what the doctor says in Indian Sign Language, so a deaf patient follows the visit
+            without an interpreter in the room.
+          </AccessCard>
+          <AccessCard icon={<WifiOff className="size-5" />} title="Keeps listening when the internet drops." facts={OFFLINE_FACTS}>
+            Run Samvad on the clinic’s network with a speech box beside it. If the internet goes, listening and speaking switch to AI4Bharat’s IndicConformer and
+            Indic-TTS, running in the clinic. Translation still needs the internet: offline, Samvad shows what each person said and offers Retry.
+          </AccessCard>
         </div>
       </div>
     </section>
