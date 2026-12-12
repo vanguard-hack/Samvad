@@ -209,6 +209,9 @@ async def write_summary(session_id: str, token: str) -> dict[str, Any]:
             if findings:
                 metrics.annotate(medicines=len(findings["medicines"]), remarks=len(findings["remarks"]))
         state = "ready" if summary else "failed"
+    if state == "failed" and session.get("summary"):
+        # Saved offline with the clinic box's summary: it stays until Claude can write one.
+        return {"summary": session["summary"], "summaryStatus": session.get("summary_status") or "ready", "findings": session.get("findings")}
     saved = await repo.save_summary(
         session_id, summary=summary, summary_status=state, findings=findings, at=dt.datetime.now(dt.UTC).isoformat()
     )

@@ -140,7 +140,14 @@ export type SaveStep = "recording" | "conversation"
 
 export async function saveSession(
   setup: SessionSetup,
-  { turns, startedAt, endedAt, audio }: { turns: Turn[]; startedAt: number; endedAt: number; audio: Blob | null },
+  {
+    turns,
+    startedAt,
+    endedAt,
+    audio,
+    summary = null,
+    findings = null,
+  }: { turns: Turn[]; startedAt: number; endedAt: number; audio: Blob | null } & OfflineSummary,
   { onStep, id }: { onStep?: (step: SaveStep) => void; id?: string } = {},
 ): Promise<{ id: string; audioSaved: boolean }> {
   const db = client()
@@ -181,7 +188,11 @@ export async function saveSession(
       turns: turns.filter((t) => t.text.trim()).map(toSaved),
       audio_path: audioPath,
       audio_type: audioType,
-      summary_status: "pending",
+      // Saved offline: the clinic box's summary shows until Claude's replaces it (replaySession).
+      summary,
+      findings,
+      summary_status: summary ? "ready" : "pending",
+      summary_at: summary ? new Date(endedAt).toISOString() : null,
     })
     .select("id")
     .single()
@@ -195,8 +206,14 @@ export async function saveSession(
   return { id: (data as { id: string }).id, audioSaved: !!audio && audio.size > 0 ? audioPath !== null : true }
 }
 
-/** A finished session as the page saves it (kept whole on this device while offline). */
-export interface FinishedSession {
+/** The clinic box's summary and prescribed medicines of a session saved offline (none online). */
+export interface OfflineSummary {
+  summary?: string | null
+  findings?: SessionFindings | null
+}
+
+/** A finished session as the page saves it (kept on this device while offline, without its recording). */
+export interface FinishedSession extends OfflineSummary {
   id: string
   setup: SessionSetup
   turns: Turn[]
