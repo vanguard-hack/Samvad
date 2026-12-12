@@ -12,7 +12,9 @@ by voice, even when the patient has low literacy.**
 Samvad interprets live between a doctor and a patient in any pair of Indian languages, registers
 patients by voice in their own language, keeps a prioritized patient work queue, books
 consultations, drafts reports and prescriptions in the patient's language, and gives the doctor a
-voice assistant that can use the whole app.
+voice assistant that can use the whole app. For a Deaf patient, an on-screen avatar signs the
+doctor's words in Indian Sign Language, and an automated phone agent can call patients in their
+own language to offer appointment times or read back their prescription.
 
 **Powered by [Wispr Flow](https://wisprflow.ai).** The doctor's recorded consultations, meetings and
 notes in Wispr Flow feed straight into Samvad's consultation reports and its assistant.
@@ -24,6 +26,7 @@ notes in Wispr Flow feed straight into Samvad's consultation reports and its ass
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.12-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Auth%20%2B%20DB-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)
 ![Sarvam](https://img.shields.io/badge/Speech-Sarvam%20AI-ff6b35?style=for-the-badge)
+![Vyora](https://img.shields.io/badge/Phone%20calls-Vyora.ai-6d28d9?style=for-the-badge)
 ![Claude](https://img.shields.io/badge/AI-Claude%20on%20Bedrock-d97757?style=for-the-badge)
 ![Languages](https://img.shields.io/badge/Languages-22%20Indian%20%2B%20English-0f9d58?style=for-the-badge)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=for-the-badge)](LICENSE)
@@ -91,8 +94,10 @@ Setup details: [backend/README.md](backend/README.md#samvad-agent-wispr-flow-mcp
 
 > **Prototype.** Speech, interpretation, the assistant, appointments, reports and prescriptions are
 > connected and working, but Samvad has not been clinically validated. Patient audio and text are
-> processed by Sarvam AI and by Claude on Amazon Bedrock (EU). Review data-protection requirements
-> (India's DPDP Act) before using it with real patients.
+> processed by Sarvam AI and by Claude on Amazon Bedrock (EU); phone calls are placed and recorded
+> by Vyora.ai. The phone-call wording in languages other than English, and the sign-language
+> avatar's signs, have not yet been checked by native speakers or an ISL signer. Review
+> data-protection requirements (India's DPDP Act) before using it with real patients.
 
 ## Table of Contents
 
@@ -115,18 +120,22 @@ Setup details: [backend/README.md](backend/README.md#samvad-agent-wispr-flow-mcp
 | Area | What it does |
 | --- | --- |
 | **Live interpreter** | The doctor and the patient each pick a language: any pair of 22 Indian languages, English and Bhojpuri. Samvad listens to both, tells who spoke from the language, translates each sentence with Claude and says it aloud in the listener's language. The conversation shows as a chat, with each person's own words above the translation. Samvad waits for a short pause (about 2 seconds, adjustable) so it never cuts in mid-thought. A listener whose language has no Sarvam voice gets the text only. |
-| **Patient work queue** | The home page. Tabs for Needs action, In progress, Waiting and Completed; search; filters for priority and clinic; sort by urgency, due time or last event. Shows reason, risk, last event and due or overdue time. Patients are shared by the whole clinic. |
-| **Queue editing** | Per-row menu to change status or priority, or edit reason, clinic and due time. The doctor sets risk; Samvad never does it automatically. |
-| **New patient by voice** | Pick the patient's language, then press **Ctrl+Space**: Samvad asks every question aloud in that language (name, age, sex, phone, allergies, conditions, medicines, consent). Claude reads each answer and corrects speech-recognition slips (e.g. "Doro 650" becomes Dolo 650) before filling the field. An answer is read back only when Claude isn't sure. The patient's exact words are kept beside the answers. |
-| **Patient record** | Every detail from the form, the queue fields, the patient's own words, the full voice-intake recording with playback, and the reports from earlier consultations. |
+| **Deaf patient mode** | One switch in the interpreter. Samvad then listens only to the doctor, and a 3D avatar on the right of the screen signs each sentence in Indian Sign Language: the ISLRTC alphabet and digits 0–9, plus 172 word signs from the INCLUDE dataset. A word with no sign is fingerspelled; numbers are signed digit by digit. The avatar loads only when the switch is on. |
+| **Patient work queue** | The home page. Tabs for Needs action, In progress, Waiting and Completed; search; filters for priority and clinic; sort by urgency, appointment or last event. Shows reason, risk, last event and the next appointment. Patients are shared by the whole clinic. |
+| **Queue editing** | Per-row menu to change status or priority, or edit reason and clinic. The doctor sets risk; Samvad never does it automatically. |
+| **New patient by voice** | Pick the patient's language (English unless you choose another), then press **Ctrl+Space**: Samvad asks every question aloud in that language (name, age, sex, phone, allergies, conditions, medicines, consent). Claude reads each answer and corrects speech-recognition slips (e.g. "Doro 650" becomes Dolo 650) before filling the field. An answer is read back only when Claude isn't sure. The patient's exact words are kept beside the answers. |
+| **Patient record** | Every detail from the form, the queue fields, the patient's own words, the full voice-intake recording with playback, the reports from earlier consultations, and a **Call history** tab. Any staff member can delete a patient together with everything about them (appointments, reports, prescriptions, files, calls and recordings), after confirming. |
+| **Phone calls** | **Call patient** on the patient page has Samvad's phone agent (Vyora.ai) ring the patient in their language: English, Hindi, Tamil, Kannada, Marathi, Telugu or Malayalam. Two kinds of call: a **booking call** offers free slots with the patient's doctor from the calendar, and the staff confirm the patient's choice afterwards; a **prescription read-back** reads the approved prescription aloud (English only) after checking the patient's age. The patient agrees to each kind of call the first time. The Call history tab lists every call with what was said, a recording to play, booking requests to confirm, and the patient's questions word for word for the doctor. Daily medicine reminders and follow-up visit reminders are built on the same agent and run on a schedule. |
 | **Consultations** | An event calendar (Month, Week, Day, Agenda) of the doctor's appointments, kept on Google Calendar and mirrored in Supabase. Booking picks a slot, a patient and a free doctor, and creates a Google Meet call. Each appointment opens its details, report and prescription. |
 | **Consultation reports** | Samvad drafts the report from the consultation's **Wispr Flow** meeting transcript, the appointment, the patient record and earlier visits. The doctor edits, approves, then freezes it as final, and can attach lab reports and scans. For patients registered in Hindi, Kannada or Tamil the report is bilingual. Download as PDF. |
 | **Prescriptions** | Written by the doctor, never by AI. For Hindi, Kannada or Tamil patients only the doctor's free text is translated; medicine names and doses are never translated, and a translation that changes a number is refused. Approving locks it. Download as PDF. |
 | **Voice assistant** | **Ctrl+Space** on any page opens a draggable voice orb. Ask in any Indian language to open a patient, filter the queue, look up or update details, register a new patient, or find an appointment. The reply is spoken back. |
 | **Assistant chat** | Ask about the schedule, patients and your **Wispr Flow** meetings and notes in plain words; answers come with appointment cards and follow-up suggestions. Chats are saved in a collapsible history panel. On this page Ctrl+Space dictates into the prompt bar. |
-| **Conversations** | Every voice-assistant session (from Ctrl+Space until you close it) and every voice registration, shown as a chat. |
+| **Conversations** | Every voice-assistant session (from Ctrl+Space until you close it) and every voice registration, shown as a chat. Each can be exported as a PDF transcript or deleted. |
+| **First-run tour** | On the first sign-in a short tour points out each section of the app. |
+| **Phones** | Every page works on a phone: full-page lists and records, a bottom tab bar with the voice button in the middle, and filters that open from the bottom. |
 | **Settings** | The doctor's language for the interpreter, the pause before Samvad speaks (presets or a custom 1–10 seconds), Samvad's voice (with a sample), speaking speed, volume, and a noisy-room mode for the microphone. Saved on each device. |
-| **Doctor sign-in** | Supabase Auth: email and password (with a strength meter), Google sign-in, or an 8-digit email code. Password reset and a Profile page. Only doctors have accounts. |
+| **Doctor sign-in** | Supabase Auth: email and password (with a strength meter), Google sign-in, or an 8-digit email code. Password reset and a Profile page. Only clinic staff have accounts. Signed-out visitors see a landing page about Samvad. |
 | **Languages** | Speech-to-text covers 22 scheduled languages plus English (Bhojpuri is heard as Hindi); text-to-speech covers 11. Right-to-left scripts are supported. The doctor interface is in English, with Hindi, Kannada and Tamil translations. |
 | **Themes** | Light (default) and dark. Content loads behind skeleton placeholders. |
 
@@ -146,11 +155,26 @@ Setup details: [backend/README.md](backend/README.md#samvad-agent-wispr-flow-mcp
 
 The interpreter translates what was said and never answers or follows it. Numbers are written as
 digits and also spelled out for speech, so doses are spoken correctly. Translations from Sarvam's
-fallback translator are marked for checking.
+fallback translator are marked for checking. The sign-language avatar only uses signs taken from
+the ISLRTC charts or from INCLUDE recordings; it never makes a sign up, and spells out any word it
+has no sign for.
+
+**Phone calls**
+
+- **Off until set up.** Without a Vyora key there are no calls at all; with one, calls stay in dry
+  run (recorded, never dialled) until dry run is switched off. Daily call and credit caps apply.
+- **Separate agreement.** Agreeing to phone calls is asked for separately from agreeing to the
+  consultation recording, because Vyora records the call.
+- **Only what the doctor approved.** Read-back calls and medicine reminders use only approved
+  prescriptions, and the agent reads its script word for word. It never answers medical questions:
+  the patient's questions are saved verbatim for the doctor, and anything the agent says off script
+  is flagged.
+- **Staff confirm bookings.** A booking call never books anything; the slot is checked again when a
+  staff member confirms it.
 
 Supabase row-level security and storage policies limit each user to their own appointments,
-reports, prescriptions and recordings. Patients are shared by the clinic, but only the user who
-registered a patient can delete them. The service worker never caches API responses or audio.
+reports, prescriptions and recordings. Patients are shared by the clinic, and any staff member can
+delete a patient with everything about them. The service worker never caches API responses or audio.
 
 ---
 
@@ -173,8 +197,16 @@ Browser (React PWA)
                  ├─ Assistant chat and report drafting: Claude with Samvad's data tools
                  │    and the read-only Wispr Flow MCP tools (meetings and notes)
                  ├─ Appointments: Google Calendar events with Google Meet links
-                 └─ Reports and prescriptions: drafts, translation, approval, PDF
+                 ├─ Reports and prescriptions: drafts, translation, approval, PDF
+                 └─ Phone calls: Vyora.ai agents, one per language
+                      - staff calls from the patient page; reminders planned by a scheduler
+                        (Supabase pg_cron calls /api/voice/tick every few minutes)
+                      - Vyora's signed webhook returns the transcript and recording;
+                        Claude reads the patient's answers from the transcript
 ```
+
+In Deaf patient mode the doctor's words are translated to English, and the browser signs them
+with a three.js avatar; no extra server is involved.
 
 The backend holds every API key. The browser only ever sends the doctor's Supabase session token,
 which the backend checks on each request.
@@ -193,6 +225,8 @@ which the backend checks on each request.
 | **AI** | Claude Sonnet 4.6 on Amazon Bedrock (`anthropic[bedrock]`) |
 | **Meetings, transcripts and notes** | **Wispr Flow**, through its MCP server (read-only, OAuth sign-in) |
 | **Calendar** | Google Calendar API with Google Meet |
+| **Phone calls** | Vyora.ai outbound voice agents (REST API and signed webhooks), Supabase pg_cron |
+| **Sign language** | three.js avatar (Avaturn model), ISLRTC alphabet and number charts, INCLUDE word signs (pose data extracted with MediaPipe) |
 | **Localisation** | react-i18next, Noto Sans fonts per script |
 | **Deployment** | Docker (Caddy + uvicorn in one image) on Railway, GitHub Actions CI |
 
@@ -205,12 +239,16 @@ frontend/src/
 ├── pages/              Patients queue, patient record, interpreter, conversations, consultations,
 │                       assistant, settings, profile, sign-in, reset password
 ├── features/
-│   ├── interpreter/    Live interpreter session, speaker detection, chat, language picker, orb
-│   ├── patients/       Queue columns, New patient dialog, voice intake, Supabase data layer
+│   ├── interpreter/    Live interpreter session, speaker detection, chat, language picker, orb;
+│   │                   sign-avatar/ holds the ISL avatar engine and its signs
+│   ├── patients/       Queue columns, New patient dialog, voice intake, delete, Supabase data layer
+│   ├── voice/          Call patient dialogs, call history, booking requests, patient questions
 │   ├── consultations/  Event calendar, appointment details, booking
 │   ├── reports/        Consultation reports and patient report history
 │   ├── prescriptions/  Prescription editor and preview
 │   ├── assistant/      Ctrl+Space voice assistant, assistant chat and its history
+│   ├── onboarding/     First-run tour
+│   ├── landing/        Landing page for signed-out visitors
 │   ├── settings/       Voice and interpreter settings (saved per device)
 │   └── speech/         Live transcription, 16 kHz capture, playback
 ├── components/         shadcn/ui, layout (sidebar, top bar), loading skeletons, vendored components
@@ -220,16 +258,20 @@ frontend/src/
 backend/app/
 ├── main.py             FastAPI app, CORS, mounts the API router
 ├── api/endpoints/      health, stt (+ WebSocket stream), tts, translate, interpreter, intake,
-│                       assistant, samvad_agent, appointments, reports, prescriptions
-├── core/               Settings, Supabase token check, Sarvam and Bedrock clients, Wispr Flow
-│                       sign-in, Google Calendar, language codes
+│                       assistant, samvad_agent, appointments, reports, prescriptions,
+│                       conversations (PDF export), patients (delete), voice (phone calls)
+├── core/               Settings, Supabase token check, Sarvam, Bedrock and Vyora clients,
+│                       Wispr Flow sign-in, Google Calendar, language codes
 ├── schemas/            Pydantic request and response models
 ├── services/           Speech, live stream relay, interpreter, voice intake, assistants and their
-│                       tools, appointments, reports, prescriptions, PDFs; prompts/ holds the
-│                       Claude system prompts
+│                       tools, appointments, reports, prescriptions, PDFs, patient deletion,
+│                       phone calls (reminders, booking, read-back, call wording per language);
+│                       prompts/ holds the Claude system prompts
 └── repositories/       Supabase REST as the signed-in user (RLS)
 
-supabase/migrations/    Database schema, storage buckets and policies
+supabase/migrations/    Database schema, storage buckets and policies, phone-call tables and cron
+docs/voice-agent/       Phone-call plan, decisions and setup steps
+tools/isl-words/        Pipeline that turns INCLUDE sign videos into avatar word signs
 deploy/                 Caddyfile and container start script
 Dockerfile              One image: built frontend + API
 ```
@@ -279,6 +321,10 @@ cp .env.example .env                                    # then fill it in (see b
 | `ADMIN_EMAILS` | Comma-separated operator emails allowed to manage the shared Wispr Flow sign-in (`/api/samvad-agent/auth/*`). Unset: nobody can |
 | `PUBLIC_BASE_URL` | The app's public address, for the Wispr Flow sign-in callback |
 | `SARVAM_TTS_SPEAKER` | Optional: default voice (`ishita`); doctors can pick another in Settings |
+| `VYORA_API_KEY`, `VYORA_WEBHOOK_SECRET`, `VYORA_FROM_NUMBER_ID` | Optional: phone calls through Vyora.ai. Without the key, phone calls are off |
+| `VOICE_ENABLED`, `VYORA_DRY_RUN`, `VYORA_TEST_NUMBERS` | Phone-call switches: off, dry run, and (while set) only these numbers may be dialled |
+| `SUPABASE_SECRET_KEY`, `VOICE_TICK_SECRET` | Server-only keys for the call scheduler and webhook, which have no signed-in user |
+| `CLINIC_NAME`, `VOICE_*` | Clinic name spoken on calls; caps, calling hours, reminder and booking settings. All listed with defaults in `backend/.env.example` |
 
 Check it at http://localhost:8000/api/health (`"speech": true` means Sarvam is configured).
 Run the tests with `.venv/Scripts/python -m pytest -q`.
@@ -321,6 +367,8 @@ Railway service variables:
   (optional: `INTERPRETER_MODEL_ID`, `INTERPRETER_AWS_REGION`), `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`
   (optional: `GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_TIMEZONE`), `WISPR_OAUTH_JSON`, `WISPR_TOKEN_FILE`,
   `PUBLIC_BASE_URL`, `ADMIN_EMAILS`
+- **Phone calls (optional, off by default):** `SUPABASE_SECRET_KEY`, `VYORA_*`, `VOICE_*`, `CLINIC_NAME`.
+  Setup steps (Vyora agents, webhook, pg_cron secrets) are in [docs/voice-agent/PLAN.md](docs/voice-agent/PLAN.md).
 
 Who can use the app: only accounts on the clinic staff list (`public.clinic_staff`, created by
 `supabase/migrations/20261205090000_security_hardening.sql`). Anyone can create an account, but it
@@ -349,8 +397,17 @@ and checks that the site and `/api/health` respond.
 
 ## Credits
 
-**[Wispr Flow](https://wisprflow.ai)**, this hackathon's sponsor, powers Samvad's meeting intelligence:
-every consultation report and every assistant answer about a meeting starts from Wispr Flow.
+**[Wispr Flow](https://wisprflow.ai)** powers Samvad's meeting intelligence: every consultation
+report and every assistant answer about a meeting starts from Wispr Flow.
+
+Sign language:
+
+- Letters and digits follow the official charts of the
+  [Indian Sign Language Research and Training Centre (ISLRTC)](https://islrtc.nic.in).
+- Word signs come from [INCLUDE](https://zenodo.org/records/4010759) by AI4Bharat (CC BY 4.0).
+- The letter G and the original pose format come from
+  [Sign-Kit](https://github.com/spectre900/Sign-Kit-An-Avatar-based-ISL-Toolkit).
+- The avatar is an [Avaturn](https://avaturn.me) model.
 
 Third-party UI components included in the source:
 
@@ -362,7 +419,8 @@ Third-party UI components included in the source:
 - [shadcn/ui](https://ui.shadcn.com) (MIT)
 
 Speech by [Sarvam AI](https://www.sarvam.ai). AI by [Claude](https://www.anthropic.com/claude) on
-Amazon Bedrock. Meetings, transcripts and notes by [Wispr Flow](https://wisprflow.ai). Calendar by Google Calendar.
+Amazon Bedrock. Meetings, transcripts and notes by [Wispr Flow](https://wisprflow.ai). Phone calls by
+[Vyora.ai](https://www.vyora.ai). Calendar by Google Calendar.
 
 ---
 
