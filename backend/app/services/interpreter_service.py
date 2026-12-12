@@ -25,7 +25,7 @@ from typing import Literal
 
 from fastapi import HTTPException, status
 
-from app.core import languages, metrics
+from app.core import connectivity, languages, metrics
 from app.core.config import get_settings
 from app.services import speech_service
 from app.services.prompts import UseCase, system_prompt
@@ -149,6 +149,11 @@ async def interpret(*, text: str, source: str, target: str, speaker: Speaker, de
     metrics.annotate(source_language=source, target_language=target, input_chars=len(text), detect=detect, speaker=speaker)
     if source == target:
         result = {"text": text, "spoken": text, "engine": "same"}
+    elif not await connectivity.cloud_online():
+        # Offline: Claude and Sarvam's translator are both on the internet. Fail at once (the page
+        # offers Retry) instead of waiting out Claude's timeout on every turn.
+        metrics.add_tags("offline")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, speech_service.OFFLINE_TRANSLATION)
     elif detect:
         found = await _claude_detect(text, source, target, speaker)
         if found is not None:

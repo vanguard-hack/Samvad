@@ -2,7 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import { accessToken } from "@/lib/api"
 import { noiseParams } from "@/features/settings/speech-settings"
+import { offlineParams } from "@/features/settings/offline-settings"
 import { startPcmCapture } from "./pcm-capture"
+import { boxAllowed, boxActive, reportOffline } from "./box/connectivity"
+import { startBoxLive, type BoxSession } from "./box/live"
 
 export type LiveState = "idle" | "connecting" | "listening" | "finishing" | "error"
 
@@ -24,6 +27,11 @@ type Options = {
   reconnect?: boolean
   /** Transcription stopped for good with an error (after any reconnect tries). */
   onError?: (error: string) => void
+  /**
+   * The languages that may be spoken (Samvad codes, the doctor's first), read at each (re)connect.
+   * Offline, the local speech recognition can't detect the language, so with "auto" it uses these.
+   */
+  languages?: () => string[]
 }
 
 type ServerMessage = {
@@ -41,25 +49,38 @@ const MAX_RETRIES = 3
  * `start(stream)` streams the microphone; `stop()` flushes the last utterance.
  * Transcripts only live in React state: nothing is stored.
  */
-export function useLiveTranscription({ language = "auto", mode = "codemix", onFinal, onSpeech, muted, reconnect = false, onError }: Options = {}) {
+export function useLiveTranscription({
+  language = "auto",
+  mode = "codemix",
+  onFinal,
+  onSpeech,
+  muted,
+  reconnect = false,
+  onError,
+  languages,
+}: Options = {}) {
   const [state, setState] = useState<LiveState>("idle")
   const [partial, setPartial] = useState("")
   const [partialLanguage, setPartialLanguage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const ws = useRef<WebSocket | null>(null)
   const stopCapture = useRef<(() => void) | null>(null)
+  // Offline voice mode: the session on the clinic's speech box (no backend, no internet).
+  const box = useRef<BoxSession | null>(null)
   // The stream to keep transcribing until stop(), so a dropped connection can reconnect.
   const wanted = useRef<MediaStream | null>(null)
   const retryTimer = useRef(0)
-  const callbacks = useRef({ onFinal, onSpeech, muted, onError })
+  const callbacks = useRef({ onFinal, onSpeech, muted, onError, languages })
   useEffect(() => {
-    callbacks.current = { onFinal, onSpeech, muted, onError }
-  }, [onFinal, onSpeech, muted, onError])
+    callbacks.current = { onFinal, onSpeech, muted, onError, languages }
+  }, [onFinal, onSpeech, muted, onError, languages])
 
   const cleanup = useCallback(() => {
     window.clearTimeout(retryTimer.current)
     stopCapture.current?.()
     stopCapture.current = null
+    box.current?.cancel()
+    box.current = null
     const socket = ws.current
     ws.current = null
     if (socket && socket.readyState <= WebSocket.OPEN) socket.close()
@@ -82,10 +103,50 @@ export function useLiveTranscription({ language = "auto", mode = "codemix", onFi
         setPartialLanguage(null)
       }
 
+      /** Offline: listen in the browser and transcribe each utterance on the speech box. */
+      const connectBox = async () => {
+        let session: BoxSession | null = null
+        try {
+          session = await startBoxLive({
+            stream,
+            language,
+            hints: callbacks.current.languages?.() ?? [],
+            noisy: noiseParams().threshold !== undefined,
+            muted: () => callbacks.current.muted?.() ?? false,
+            onSpeech: (speaking) => callbacks.current.onSpeech?.(speaking),
+            onFinal: (text, lang) => callbacks.current.onFinal?.(text, lang, null),
+            onError: (err) => {
+              if (box.current !== session) return
+              box.current = null
+              session?.cancel()
+              callbacks.current.onSpeech?.(false)
+              if (wanted.current !== stream) return
+              // The box went away: try again (maybe the internet is back), a few times.
+              if (reconnect && retries < MAX_RETRIES) {
+                retries += 1
+                setState("connecting")
+                retryTimer.current = window.setTimeout(() => void connect(), 700 * retries)
+              } else fail(err.message)
+            },
+          })
+        } catch (err) {
+          if (wanted.current === stream) fail(err instanceof Error ? err.message : "capture")
+          return
+        }
+        if (wanted.current !== stream) return session.cancel()
+        box.current = session
+        retries = 0
+        setState("listening")
+      }
+
       const connect = async () => {
         cleanup()
         clearPartial()
         setState("connecting")
+        if (await boxActive()) {
+          if (wanted.current === stream) await connectBox()
+          return
+        }
         let token: string
         try {
           token = await accessToken()
@@ -100,7 +161,19 @@ export function useLiveTranscription({ language = "auto", mode = "codemix", onFi
         let failure: string | null = null
         let fatal = false // the microphone itself failed: reconnecting won't help
 
-        socket.onopen = () => socket.send(JSON.stringify({ type: "start", token, language, mode, ...noiseParams() }))
+        socket.onopen = () =>
+          socket.send(
+            JSON.stringify({
+              type: "start",
+              token,
+              language,
+              mode,
+              ...noiseParams(),
+              // Offline mode (Settings): the backend may use the clinic's speech box instead of Sarvam.
+              offline: offlineParams(),
+              languages: callbacks.current.languages?.() ?? [],
+            }),
+          )
         socket.onmessage = async (e) => {
           if (typeof e.data !== "string" || ws.current !== socket) return
           const msg = JSON.parse(e.data) as ServerMessage
@@ -152,6 +225,8 @@ export function useLiveTranscription({ language = "auto", mode = "codemix", onFi
             setState("idle") // stop() was called: this is the normal end
             return
           }
+          // Never got going (the backend or the internet is down): the retry goes to the speech box.
+          if (failure === "connection" && boxAllowed()) reportOffline()
           if (reconnect && !fatal && retries < MAX_RETRIES) {
             retries += 1
             setState("connecting")
@@ -175,6 +250,14 @@ export function useLiveTranscription({ language = "auto", mode = "codemix", onFi
   const stop = useCallback(() => {
     wanted.current = null
     window.clearTimeout(retryTimer.current)
+    const session = box.current
+    if (session) {
+      box.current = null
+      setState("finishing")
+      // Finish what was already heard, then stop.
+      void session.stop().finally(() => setState("idle"))
+      return
+    }
     stopCapture.current?.()
     stopCapture.current = null
     const socket = ws.current

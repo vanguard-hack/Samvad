@@ -1,13 +1,17 @@
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+import { boxRelay } from './box-relay.ts'
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    // Offline voice mode: /box/* reaches the clinic's speech box (see box-relay.ts).
+    boxRelay({ ...loadEnv(mode, process.cwd(), 'LOCAL_'), ...process.env }),
     tailwindcss(),
     VitePWA({
       // No update prompt UI exists, so new versions must activate on their own;
@@ -39,7 +43,7 @@ export default defineConfig({
             options: { cacheName: 'fonts', expiration: { maxEntries: 120, maxAgeSeconds: 31536000 } },
           },
         ],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/box\//],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),
@@ -59,4 +63,4 @@ export default defineConfig({
   optimizeDeps: {
     include: ['motion/react', 'voice-glow', '@floating-ui/dom', 'clsx', 'tailwind-merge', '@supabase/supabase-js'],
   },
-})
+}))
