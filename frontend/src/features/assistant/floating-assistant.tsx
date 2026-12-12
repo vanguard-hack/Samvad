@@ -21,7 +21,7 @@ import { calendarDigest, loadMonth } from "@/data/appointments-store"
 import { openCalendar } from "@/features/consultations/calendar-focus"
 import { openAudioInput } from "@/features/speech/audio-input"
 import { getSpeechSettings } from "@/features/settings/speech-settings"
-import { isRecordingShortcut, matchesShortcut } from "@/features/settings/voice-shortcut"
+import { isMac, isRecordingShortcut, matchesShortcut, parseShortcut } from "@/features/settings/voice-shortcut"
 import { emitPageAction, RECORDS_CHANGED, runClaimedShortcut, type AssistantAction } from "./assistant-bus"
 import { ConversationRecorder } from "./conversations-api"
 import { registerVoiceToggle, setVoiceActive } from "./voice-mode"
@@ -333,19 +333,48 @@ export function FloatingAssistant() {
   useEffect(() => registerVoiceToggle(toggle), [toggle])
   useEffect(() => setVoiceActive(on), [on])
 
+  // Whether this press of the shortcut already toggled on its key-down, so its release doesn't.
+  const pressHandled = useRef(false)
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isShortcut(e)) {
         e.preventDefault()
         e.stopPropagation()
+        // A held key repeats: once the Mac's (often short) repeat delay passes, the repeats would
+        // close what the first press opened. One press, one toggle. (Not pressHandled here: a Mac
+        // sends no key-up while Cmd is held, so a Cmd shortcut would never be let go.)
+        if (e.repeat) return
+        pressHandled.current = true
         toggle()
       } else if (on && e.key === "Escape") {
         stop()
       }
     }
+    // macOS can take Control+Space's key-down for its input-source switch and pass on only the
+    // key-up. Then the release does what the press would have. On other systems the press always
+    // arrives, so only the Mac acts on a release.
+    const onKeyUp = (e: KeyboardEvent) => {
+      const s = parseShortcut(getSpeechSettings().voiceShortcut)
+      if (!s || e.code !== s.code) return
+      const missedPress = !pressHandled.current
+      pressHandled.current = false
+      if (missedPress && isMac && !isRecordingShortcut() && e.ctrlKey === s.ctrl && e.altKey === s.alt && e.shiftKey === s.shift && e.metaKey === s.meta) {
+        e.preventDefault()
+        toggle()
+      }
+    }
+    // The window lost focus mid-press (e.g. another app took the keys): start the next press fresh.
+    const onBlur = () => (pressHandled.current = false)
     // Capture phase: a focused control (e.g. the language Select) can't swallow Ctrl+Space.
     window.addEventListener("keydown", onKey, true)
-    return () => window.removeEventListener("keydown", onKey, true)
+    window.addEventListener("keyup", onKeyUp, true)
+    window.addEventListener("blur", onBlur)
+    return () => {
+      window.removeEventListener("keydown", onKey, true)
+      window.removeEventListener("keyup", onKeyUp, true)
+      window.removeEventListener("blur", onBlur)
+    }
   }, [on, stop, toggle])
 
   // The interpreter page has its own microphone; don't hold two at once.

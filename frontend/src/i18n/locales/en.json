@@ -1117,6 +1117,7 @@
     "shortcutSectionHint": "Shortcuts that work anywhere in Samvad.",
     "shortcut": "Voice assistant shortcut",
     "shortcutHint": "Opens the voice assistant. In the New patient form it starts the voice questions, and on the Assistant page it dictates.",
+    "shortcutMacHint": "On a Mac, Control+Space also switches the keyboard input source, which can stop it reaching Samvad. If it doesn’t always open the assistant, open System Settings › Keyboard › Keyboard Shortcuts › Input Sources and turn off “Select the previous input source”.",
     "shortcutChange": "Change",
     "shortcutRecording": "Press the new keys…",
     "shortcutRecordingHint": "Press the keys together, or Esc to cancel.",

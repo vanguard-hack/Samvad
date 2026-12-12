@@ -22,6 +22,7 @@ import {
 import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { VoicePicker } from "@/features/settings/voice-picker"
 import { ShortcutRecorder } from "@/features/settings/shortcut-recorder"
+import { clashesWithMacInputSources } from "@/features/settings/voice-shortcut"
 import { AudioInputSelect } from "@/features/speech/audio-input-menu"
 import {
   cleanHost,
@@ -387,7 +388,15 @@ export function SettingsPage() {
       {/* Phones have no keyboard, so no shortcut section. */}
       {!isMobile && (
         <Section legend={t("settings.shortcutSection")} hint={t("settings.shortcutSectionHint")}>
-          <Setting id="settings-shortcut" label={t("settings.shortcut")} hint={t("settings.shortcutHint")}>
+          <Setting
+            id="settings-shortcut"
+            label={t("settings.shortcut")}
+            hint={
+              clashesWithMacInputSources(settings.voiceShortcut)
+                ? `${t("settings.shortcutHint")} ${t("settings.shortcutMacHint")}`
+                : t("settings.shortcutHint")
+            }
+          >
             <ShortcutRecorder id="settings-shortcut" value={settings.voiceShortcut} onChange={(voiceShortcut) => update({ voiceShortcut })} />
           </Setting>
         </Section>
