@@ -22,7 +22,7 @@ import { openCalendar } from "@/features/consultations/calendar-focus"
 import { openAudioInput } from "@/features/speech/audio-input"
 import { getSpeechSettings } from "@/features/settings/speech-settings"
 import { isRecordingShortcut, matchesShortcut } from "@/features/settings/voice-shortcut"
-import { emitPageAction, runClaimedShortcut, type AssistantAction } from "./assistant-bus"
+import { emitPageAction, RECORDS_CHANGED, runClaimedShortcut, type AssistantAction } from "./assistant-bus"
 import { ConversationRecorder } from "./conversations-api"
 import { registerVoiceToggle, setVoiceActive } from "./voice-mode"
 
@@ -61,7 +61,8 @@ type Phase = "idle" | "listening" | "thinking" | "speaking" | "error"
  */
 type Bubble = { kind: "question" | "reply" | "error"; text: string }
 type Turn = { role: "user" | "assistant"; text: string }
-type Reply = { reply: string; actions: AssistantAction[]; ended: boolean }
+/** pending_call: a call Samvad just described and asked about; sent back with the next question only. */
+type Reply = { reply: string; actions: AssistantAction[]; ended: boolean; pending_call?: string | null }
 
 /** The doctor's shortcut (Ctrl+Space unless changed in Settings) toggles the assistant. */
 function isShortcut(e: KeyboardEvent) {
@@ -103,6 +104,8 @@ export function FloatingAssistant() {
   // When the conversation began (the microphone went live), for the timer under the orb.
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const history = useRef<Turn[]>([])
+  // The server-signed call the doctor was just asked to say yes to; it goes back once, with the next question.
+  const pendingCall = useRef<string | null>(null)
   const recorder = useRef<ConversationRecorder | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
@@ -142,15 +145,20 @@ export function FloatingAssistant() {
   const perform = useCallback(
     (action: AssistantAction) => {
       if (action.type === "navigate") {
-        const to =
-          action.page === "patient" && action.patient_id
-            ? `/patients/${action.patient_id}`
-            : action.page === "patients"
-              ? "/"
-              : `/${action.page}`
-        navigate(to)
+        if (action.page === "patient" && action.patient_id) {
+          const query = new URLSearchParams()
+          if (action.tab) query.set("tab", action.tab)
+          if (action.call) query.set("call", "1")
+          navigate(`/patients/${action.patient_id}${query.size ? `?${query}` : ""}`)
+        } else navigate(action.page === "patients" ? "/" : `/${action.page}`)
         return
       }
+      // Samvad Assistant chats open on that page; the rest on Conversations.
+      if (action.type === "open_conversation") {
+        navigate(action.kind === "agent" ? `/samvad-assistant?chat=${action.session_id}` : `/conversations?open=${action.session_id}`)
+        return
+      }
+      if (action.type === "refresh") window.dispatchEvent(new Event(RECORDS_CHANGED)) // an open record reloads
       // The calendar at one appointment, with its details open.
       if (action.type === "show_appointment") {
         openCalendar(navigate, { appointmentId: action.appointment_id })
@@ -175,6 +183,7 @@ export function FloatingAssistant() {
     echoUntil.current = 0
     setPhase("listening")
     history.current = [] // a new opening is a new session
+    pendingCall.current = null
     const log = new ConversationRecorder()
     recorder.current = log
     let mic: MediaStream | null = null
@@ -235,6 +244,9 @@ export function FloatingAssistant() {
 
         try {
           const page = document.getElementById("main")?.innerText ?? ""
+          // The call asked about last turn goes with this question only, answered or not.
+          const callAskedAbout = pendingCall.current
+          pendingCall.current = null
           let out: Reply
           try {
             await loadMonth(new Date()) // at least this month's calendar, even before Consultations was opened
@@ -249,11 +261,13 @@ export function FloatingAssistant() {
                 history: history.current,
                 // The loaded appointments (synced from the backend), so Claude reads the calendar from here.
                 calendar: calendarDigest(),
+                pending_call: callAskedAbout,
               }),
               signal: request.signal,
               timeoutMs: 90_000, // tool-using voice turns
             })
             out = (await res.json()) as Reply
+            pendingCall.current = out.pending_call ?? null
           } catch (err) {
             if (interrupted && (err as Error).name === "AbortError") continue // the new question takes over
             throw err

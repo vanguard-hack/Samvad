@@ -4,13 +4,24 @@
  * navigation) is kept as "pending" and picked up when the page subscribes.
  */
 export type AssistantAction =
-  | { type: "navigate"; page: "patients" | "consultations" | "samvad-assistant" | "interpreter" | "profile" | "patient"; patient_id?: string }
+  | {
+      type: "navigate"
+      page: "patients" | "consultations" | "samvad-assistant" | "interpreter" | "profile" | "patient" | "conversations"
+      patient_id?: string
+      /** Patient record: which tab to open, and whether to open its Call window. */
+      tab?: "details" | "history" | "calls"
+      call?: boolean
+    }
   | { type: "show_appointment"; appointment_id: string }
+  | { type: "open_conversation"; session_id: string; kind: "assistant" | "agent" | "intake" }
   | { type: "show_queue"; status?: string; priority?: string; clinic?: string; search?: string }
   | { type: "start_registration"; language: string }
   | { type: "refresh" }
 
-type PageAction = Exclude<AssistantAction, { type: "navigate" } | { type: "show_appointment" }>
+type PageAction = Exclude<AssistantAction, { type: "navigate" } | { type: "show_appointment" } | { type: "open_conversation" }>
+
+/** Fired when the assistant saved something, so an open patient record reloads. */
+export const RECORDS_CHANGED = "samvad:records-changed"
 type Listener = (action: PageAction) => void
 
 let pending: PageAction[] = []

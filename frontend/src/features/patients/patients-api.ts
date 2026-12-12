@@ -144,6 +144,33 @@ export async function updatePatientQueue(id: string, patch: QueuePatch): Promise
   return data as PatientRow
 }
 
+/** Everything staff can edit on a record (Edit patient). */
+export type PatientPatch = Partial<
+  Pick<
+    PatientRow,
+    | "full_name" | "age" | "sex" | "phone" | "language" | "can_read" | "companion" | "allergies" | "conditions" | "medicines"
+    | "reason" | "clinic" | "priority" | "queue_status"
+  >
+>
+
+const QUEUE_KEYS = ["reason", "clinic", "priority", "queue_status"] as const
+
+/**
+ * Saves an edit of the record: only the fields that changed. A change to the queue fields is
+ * recorded as the patient's last event, as it is from the queue.
+ */
+export async function updatePatient(patient: PatientRow, patch: PatientPatch): Promise<PatientRow> {
+  const changed = Object.fromEntries(
+    Object.entries(patch).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(patient[k as keyof PatientRow])),
+  ) as PatientPatch
+  if (Object.keys(changed).length === 0) return patient
+  const queue = Object.fromEntries(QUEUE_KEYS.filter((k) => k in changed).map((k) => [k, changed[k]])) as QueuePatch
+  const event = Object.keys(queue).length ? { last_event: eventFor(queue), last_event_at: new Date().toISOString() } : {}
+  const { data, error } = await client().from("patients").update({ ...changed, ...event }).eq("id", patient.id).select(COLUMNS).single()
+  if (error) throw error
+  return { ...(data as PatientRow), appointment: patient.appointment }
+}
+
 /** Marks a record as saved by the voice assistant (audit trail for the Rule 1 override). */
 export async function markSavedByAssistant(patient: PatientRow): Promise<void> {
   const at = new Date().toISOString()

@@ -1,7 +1,7 @@
 import { ArrowLeft, Eye, EyeOff, History, PhoneCall, UserRound } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useNavigate, useParams } from "react-router"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { LogoMark } from "@/components/brand/logo"
 import { Badge } from "@/components/ui/badge"
@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button"
 import { eventWhen, PRIORITY_STYLE, STATUS_STYLE } from "@/features/patients/queue-meta"
 import { getPatient, intakeAudioUrls, maskPhone, patientCode, type PatientRow } from "@/features/patients/patients-api"
 import { DeletePatientButton } from "@/features/patients/delete-patient-dialog"
+import { EditPatientButton } from "@/features/patients/edit-patient-dialog"
+import { RECORDS_CHANGED } from "@/features/assistant/assistant-bus"
 import { getSessionPatient } from "@/features/patients/session-patients"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientReports } from "@/features/reports/patient-reports"
@@ -32,6 +34,25 @@ export function PatientDetailPage() {
   const [showPhone, setShowPhone] = useState(false)
   const [callsKey, setCallsKey] = useState(0)  // bumped when a call is placed, to reload Call history
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({})
+  // ?tab=history|calls and ?call=1: where the voice assistant asked to open this record.
+  const [params] = useSearchParams()
+  const asked = params.get("tab")
+  const [tab, setTab] = useState(asked === "history" || asked === "calls" ? asked : "details")
+  const [lastAsked, setLastAsked] = useState(asked)
+  if (asked !== lastAsked) {
+    setLastAsked(asked)
+    if (asked === "details" || asked === "history" || asked === "calls") setTab(asked)
+  }
+  const [reloads, setReloads] = useState(0)
+  // The voice assistant saved a change (or placed a call): show it.
+  useEffect(() => {
+    const reload = () => {
+      setReloads((n) => n + 1)
+      setCallsKey((k) => k + 1)
+    }
+    window.addEventListener(RECORDS_CHANGED, reload)
+    return () => window.removeEventListener(RECORDS_CHANGED, reload)
+  }, [])
 
   // Signed, short-lived links for the stored intake audio (private bucket).
   useEffect(() => {
@@ -59,7 +80,7 @@ export function PatientDetailPage() {
     return () => {
       cancelled = true
     }
-  }, [patientId, session])
+  }, [patientId, session, reloads])
 
   const back = (
     <Button variant="ghost" size="sm" className="-ms-2 w-fit" nativeButton={false} render={<Link to="/" />}>
@@ -110,20 +131,21 @@ export function PatientDetailPage() {
         <Badge variant="outline" className={PRIORITY_STYLE[patient.priority ?? "none"]}>
           {t(`queue.priority.${patient.priority ?? "none"}`)}
         </Badge>
-        {/* Samvad's Vyora phone agent calls the patient (booking or prescription read-back). Saved patients only. */}
-        {!unsaved && patient.phone && <CallPatientButton patientId={patient.id} onPlaced={() => setCallsKey((k) => k + 1)} />}
-        {/* Deletes the patient and everything about them, after a confirmation. Any clinic staff member. */}
-        <DeletePatientButton
-          patientId={patient.id}
-          patientName={patient.full_name}
-          className={unsaved || !patient.phone ? "ms-auto" : undefined}
-          onDeleted={() => navigate("/")}
-        />
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          {/* Every detail staff entered. Saved patients only (an unsaved one lives in this session). */}
+          {!unsaved && <EditPatientButton patient={patient} onSaved={setPatient} />}
+          {/* Samvad's Vyora phone agent calls the patient (booking or prescription read-back). Saved patients only. */}
+          {!unsaved && patient.phone && (
+            <CallPatientButton key={params.get("call") ?? ""} patientId={patient.id} defaultOpen={params.get("call") === "1"} onPlaced={() => setCallsKey((k) => k + 1)} />
+          )}
+          {/* Deletes the patient and everything about them, after a confirmation. Any clinic staff member. */}
+          <DeletePatientButton patientId={patient.id} patientName={patient.full_name} onDeleted={() => navigate("/")} />
+        </div>
       </div>
       {unsaved && <p className="text-xs text-caution">{t("newPatient.unsavedNote")}</p>}
 
       {/* BoardUI-style underline tabs: everything about the patient, and their consultation history. */}
-      <Tabs defaultValue="details">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as string)}>
         <TabList aria-label={patient.full_name}>
           <Tab value="details" icon={UserRound}>
             {t("patientDetail.tabs.details")}

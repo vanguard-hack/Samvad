@@ -543,6 +543,15 @@
     "noCallsUnsaved": "This patient wasn't saved (consent declined), so there are no calls.",
     "call": "Call patient"
   },
+  "editPatient": {
+    "button": "Edit",
+    "title": "Edit {{name}}",
+    "saved": "{{name}}'s record was saved.",
+    "error": "Couldn't save the record: {{message}}",
+    "nameRequired": "Enter the patient's name.",
+    "ageInvalid": "Enter an age from 0 to 120.",
+    "phoneInvalid": "Enter a 10-digit Indian mobile number."
+  },
   "deletePatient": {
     "button": "Delete patient",
     "title": "Delete {{name}}?",
@@ -784,7 +793,13 @@
     "copy": "Copy answer",
     "copied": "Copied",
     "table": "Table",
-    "followUps": "Follow-ups"
+    "followUps": "Follow-ups",
+    "voiceMode": {
+      "listening": "Voice mode · Listening",
+      "thinking": "Voice mode · Thinking",
+      "speaking": "Voice mode · Speaking",
+      "end": "End voice mode"
+    }
   },
   "conversations": {
     "title": "Conversations",
