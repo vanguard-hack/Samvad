@@ -42,6 +42,9 @@ export interface ComposerHandle {
   focus: () => void
   /** Start / stop dictation (the page's Ctrl+Space). */
   toggleVoice: () => void
+  /** Voice mode: open the microphone for the next question, or close it. */
+  startVoice: () => void
+  stopVoice: () => void
 }
 
 type Props = {
@@ -49,6 +52,10 @@ type Props = {
   onStop: () => void
   pending: boolean
   autoFocus?: boolean
+  /** Voice mode: each spoken question is sent as soon as the doctor pauses. */
+  autoSend?: boolean
+  /** The microphone closed (silence, a send, or the doctor stopped it). */
+  onVoiceEnd?: () => void
   ref?: Ref<ComposerHandle>
 }
 
@@ -60,7 +67,7 @@ type Props = {
  * - Dictation appends the spoken words to whatever was typed; nothing is sent
  *   until the doctor sends it.
  */
-export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props) {
+export function ChatComposer({ onSend, onStop, pending, autoFocus, autoSend = false, onVoiceEnd, ref }: Props) {
   const { t } = useTranslation()
   const isMobile = useIsMobile()
   const shortcut = useVoiceShortcutLabel()
@@ -75,6 +82,10 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
   // before dictation began (what "cancel" there puts back).
   const [interim, setInterim] = useState("")
   const beforeVoice = useRef("")
+  const latest = useRef({ autoSend, onVoiceEnd, onSend })
+  useEffect(() => {
+    latest.current = { autoSend, onVoiceEnd, onSend }
+  })
 
   const dictation = useChatDictation({
     onInterim: (words) => {
@@ -85,13 +96,26 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
       setInterim("")
       typed.current = composeDictated(typed.current, final, "").slice(0, MAX_LENGTH)
       setValue(typed.current)
+      // Voice mode: the pause ends the question; it goes now, and the microphone waits for the answer.
+      if (latest.current.autoSend && typed.current.trim()) {
+        const question = typed.current
+        typed.current = ""
+        setValue("")
+        stopDictationRef.current()
+        latest.current.onSend(question)
+      }
     },
     onEnd: () => {
       setInterim("")
       area.current?.focus()
+      latest.current.onVoiceEnd?.()
     },
   })
-  const { listening, toggle, stop: stopDictation } = dictation
+  const { listening, toggle, start: startDictation, stop: stopDictation } = dictation
+  const stopDictationRef = useRef(stopDictation)
+  useEffect(() => {
+    stopDictationRef.current = stopDictation
+  })
 
   const toggleVoice = () => {
     if (!listening) {
@@ -100,6 +124,10 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
     }
     toggle()
   }
+  const startDictationRef = useRef(startDictation)
+  useEffect(() => {
+    startDictationRef.current = startDictation
+  })
   const toggleRef = useRef(toggleVoice)
   useEffect(() => {
     toggleRef.current = toggleVoice
@@ -110,6 +138,11 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, ref }: Props)
     () => ({
       focus: () => area.current?.focus(),
       toggleVoice: () => toggleRef.current(),
+      startVoice: () => {
+        typed.current = ""
+        void startDictationRef.current()
+      },
+      stopVoice: () => stopDictationRef.current(),
     }),
     [],
   )

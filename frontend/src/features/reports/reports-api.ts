@@ -32,8 +32,6 @@ export const SECTION_MAX: Record<ReportSection, number> = {
   doctorNotes: 4000,
 }
 export const FOLLOW_UP_MAX = 1000
-export const MAX_FILE_BYTES = 10 * 1024 * 1024
-export const FILE_ACCEPT = "application/pdf,image/png,image/jpeg,image/webp,text/plain"
 
 export const SEVERITIES = ["mild", "moderate", "severe", "critical"] as const
 export type Severity = (typeof SEVERITIES)[number]
@@ -53,6 +51,8 @@ export interface PatientAppointment {
   prescriptionStatus: "draft" | "approved" | null
   reportSummary: string | null
   followUpDate: string | null
+  /** Booked by the signed-in doctor. Every doctor sees the whole history; other doctors' visits are view-only. */
+  mine: boolean
 }
 
 export interface ReportFile {
@@ -149,10 +149,14 @@ export async function freezeReport(appointmentId: string): Promise<Report> {
   return (await (await api(`${base(appointmentId)}/freeze`, json("POST", { acknowledgeDisclaimer: true }))).json()) as Report
 }
 
-/** Downloads the PDF through the browser (the request needs the doctor's token, so no plain link). */
-export async function downloadReportPdf(appointmentId: string): Promise<void> {
-  const blob = await (await api(`${base(appointmentId)}/pdf`)).blob()
-  const url = URL.createObjectURL(blob)
+/** The report as a PDF (the request needs the doctor's token, so no plain link). */
+export async function reportPdf(appointmentId: string, signal?: AbortSignal): Promise<Blob> {
+  return (await api(`${base(appointmentId)}/pdf`, { signal })).blob()
+}
+
+/** Saves the report's PDF to the doctor's device. */
+export async function saveReportPdf(appointmentId: string): Promise<void> {
+  const url = URL.createObjectURL(await reportPdf(appointmentId))
   const a = document.createElement("a")
   a.href = url
   a.download = `${appointmentId}-consultation-report.pdf`
@@ -160,31 +164,6 @@ export async function downloadReportPdf(appointmentId: string): Promise<void> {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
-}
-
-export async function uploadReportFile(appointmentId: string, file: File): Promise<ReportFile> {
-  const form = new FormData()
-  form.append("file", file, file.name)
-  return (await (await api(`${base(appointmentId)}/files`, { method: "POST", body: form })).json()) as ReportFile
-}
-
-export async function deleteReportFile(appointmentId: string, fileId: string): Promise<void> {
-  await api(`${base(appointmentId)}/files/${encodeURIComponent(fileId)}`, { method: "DELETE" })
-}
-
-/** Opens a stored document in a new tab through a short-lived link. */
-export async function openReportFile(appointmentId: string, fileId: string): Promise<void> {
-  // Open the tab first (in the click), so pop-up blockers allow it, then point it at the link.
-  const tab = window.open("", "_blank")
-  if (tab) tab.opener = null // the file's page must not be able to steer this one
-  try {
-    const { url } = (await (await api(`${base(appointmentId)}/files/${encodeURIComponent(fileId)}/url`)).json()) as { url: string }
-    if (tab) tab.location.href = url
-    else window.location.assign(url)
-  } catch (err) {
-    tab?.close()
-    throw err
-  }
 }
 
 /** The patient's appointments with the signed-in doctor, newest first. */

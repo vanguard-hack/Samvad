@@ -1,4 +1,5 @@
 import { type Sex } from "@/data/sample"
+import { api } from "@/lib/api"
 import { supabase } from "@/lib/supabase"
 import { type IntakeTurn } from "./use-voice-intake"
 
@@ -38,6 +39,8 @@ export interface PatientRow {
   visits: number
   last_visit: string
   created_at: string
+  /** Saved on this device while offline, not yet in Supabase (not a database column). */
+  pending?: boolean
 }
 
 /** One stored turn of the voice intake; audio lives in the private "patient-audio" bucket. */
@@ -144,6 +147,33 @@ export async function updatePatientQueue(id: string, patch: QueuePatch): Promise
   return data as PatientRow
 }
 
+/** Everything staff can edit on a record (Edit patient). */
+export type PatientPatch = Partial<
+  Pick<
+    PatientRow,
+    | "full_name" | "age" | "sex" | "phone" | "language" | "can_read" | "companion" | "allergies" | "conditions" | "medicines"
+    | "reason" | "clinic" | "priority" | "queue_status"
+  >
+>
+
+const QUEUE_KEYS = ["reason", "clinic", "priority", "queue_status"] as const
+
+/**
+ * Saves an edit of the record: only the fields that changed. A change to the queue fields is
+ * recorded as the patient's last event, as it is from the queue.
+ */
+export async function updatePatient(patient: PatientRow, patch: PatientPatch): Promise<PatientRow> {
+  const changed = Object.fromEntries(
+    Object.entries(patch).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(patient[k as keyof PatientRow])),
+  ) as PatientPatch
+  if (Object.keys(changed).length === 0) return patient
+  const queue = Object.fromEntries(QUEUE_KEYS.filter((k) => k in changed).map((k) => [k, changed[k]])) as QueuePatch
+  const event = Object.keys(queue).length ? { last_event: eventFor(queue), last_event_at: new Date().toISOString() } : {}
+  const { data, error } = await client().from("patients").update({ ...changed, ...event }).eq("id", patient.id).select(COLUMNS).single()
+  if (error) throw error
+  return { ...(data as PatientRow), appointment: patient.appointment }
+}
+
 /** Marks a record as saved by the voice assistant (audit trail for the Rule 1 override). */
 export async function markSavedByAssistant(patient: PatientRow): Promise<void> {
   const at = new Date().toISOString()
@@ -153,11 +183,14 @@ export async function markSavedByAssistant(patient: PatientRow): Promise<void> {
   patient.last_event_at = at
 }
 
-/** Saves a consented patient. Called only after the doctor presses "Add patient" (Critical Rule 1). */
-export async function createPatient(p: NewPatient): Promise<PatientRow> {
+/**
+ * Saves a consented patient. Called only after the doctor presses "Add patient" (Critical Rule 1).
+ * `id` is chosen by the browser, so sending the same registration twice (offline sync) can't add it twice.
+ */
+export async function createPatient(p: NewPatient, id?: string): Promise<PatientRow> {
   const { data, error } = await client()
     .from("patients")
-    .insert({ ...p, consent: "given" })
+    .insert({ ...p, ...(id ? { id } : {}), consent: "given" })
     .select(COLUMNS)
     .single()
   if (error) throw error
@@ -183,8 +216,10 @@ export async function saveIntakeRecording(patient: PatientRow, turns: IntakeTurn
       const seq = i + 1
       const path = `${doctorId}/${patient.id}/${String(seq).padStart(3, "0")}-${turn.role}-${turn.field.replace(/[^a-z.]/gi, "")}.wav`
       const { error } = await db.storage.from(AUDIO_BUCKET).upload(path, turn.audio, { contentType: "audio/wav", upsert: false })
-      if (error) failed++
-      return { seq, role: turn.role, field: turn.field, text: turn.text, english: turn.english, audio_path: error ? null : path }
+      // Already there: an offline registration's earlier sync uploaded it before the connection dropped.
+      const stored = !error || /already exists|duplicate/i.test(error.message)
+      if (!stored) failed++
+      return { seq, role: turn.role, field: turn.field, text: turn.text, english: turn.english, audio_path: stored ? path : null }
     }),
   )
   const { error } = await db
@@ -205,4 +240,19 @@ export async function intakeAudioUrls(paths: string[]): Promise<Record<string, s
   const urls: Record<string, string> = {}
   for (const d of data ?? []) if (d.path && d.signedUrl) urls[d.path] = d.signedUrl
   return urls
+}
+
+/** What DELETE /api/patients/:id removed (and what it couldn't). */
+export interface PatientDeleted {
+  appointments: number
+  calls: number
+  filesRemoved: number
+  filesLeft: number
+  eventsRemoved: number
+  eventsLeft: number
+}
+
+/** Deletes a saved patient and everything about them (backend: visits, calls, files, calendar events). */
+export async function deletePatientRecord(id: string): Promise<PatientDeleted> {
+  return (await api(`/patients/${id}`, { method: "DELETE" })).json()
 }

@@ -140,7 +140,7 @@ export function OfflineDrafts({ turns, disabled, patientLanguage }: { turns: Tur
   if (!offline || turns.length === 0) return null
   return (
     <>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 self-start">
         <Button variant="outline" size="xs" onClick={() => show("report")} disabled={disabled} title={t("offlineDrafts.hint")}>
           <FileText />
           {t("offlineDrafts.report")}

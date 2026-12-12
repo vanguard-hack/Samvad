@@ -5,32 +5,25 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { api } from "@/lib/api"
+import { QUEUED } from "@/lib/offline/outbox"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
+import { deleteOrQueue } from "./offline-patients"
+import { type PatientDeleted } from "./patients-api"
 import { isSessionPatient, removeSessionPatient } from "./session-patients"
-
-interface Deleted {
-  appointments: number
-  calls: number
-  filesRemoved: number
-  filesLeft: number
-  eventsRemoved: number
-  eventsLeft: number
-}
 
 /**
  * Deletes the patient and everything about them: visits (prescriptions, reports), calls, intake
  * recordings and calendar events. Any clinic staff member may. A patient who declined consent
  * lives only in this tab, so they are simply dropped from it.
  */
-async function deletePatient(id: string): Promise<Deleted | null> {
+async function deletePatient(id: string, name: string): Promise<PatientDeleted | typeof QUEUED | null> {
   if (isSessionPatient(id)) {
     removeSessionPatient(id)
     return null
   }
-  return (await api(`/patients/${id}`, { method: "DELETE" })).json()
+  return deleteOrQueue(id, name)
 }
 
 export function DeletePatientButton({ patientId, patientName, onDeleted, className }: {
@@ -46,9 +39,10 @@ export function DeletePatientButton({ patientId, patientName, onDeleted, classNa
   const confirm = async () => {
     setDeleting(true)
     try {
-      const gone = await deletePatient(patientId)
-      toast.success(t("deletePatient.done", { name: patientName }))
-      if (gone && (gone.filesLeft || gone.eventsLeft)) {
+      const gone = await deletePatient(patientId, patientName)
+      if (gone === QUEUED) toast.info(t("sync.deleteQueued", { name: patientName }))
+      else toast.success(t("deletePatient.done", { name: patientName }))
+      if (gone && gone !== QUEUED && (gone.filesLeft || gone.eventsLeft)) {
         toast.error(t("deletePatient.leftovers", { files: gone.filesLeft, events: gone.eventsLeft }))
       }
       setOpen(false)

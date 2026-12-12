@@ -147,6 +147,7 @@ class PatientAppointment(CamelModel):
     prescription_status: Literal["draft", "approved"] | None = None
     report_summary: str | None = Field(default=None, description="The report's chief complaints, shortened")
     follow_up_date: dt.date | None = None
+    mine: bool = Field(default=True, description="Booked by the signed-in doctor; other doctors' visits are view-only")
 
 
 class PatientHistoryOut(CamelModel):

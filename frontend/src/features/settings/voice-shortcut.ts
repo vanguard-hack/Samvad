@@ -76,7 +76,17 @@ export function validShortcut(text: unknown): string {
   return s && !shortcutProblem(s) ? formatShortcut(s) : DEFAULT_VOICE_SHORTCUT
 }
 
-const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+export const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+
+/**
+ * macOS keeps Control+Space (and Control+Option+Space) for switching keyboard input sources, and
+ * when that system shortcut is on, the browser never sees the keys. True when this shortcut is one
+ * of those on a Mac, so Settings can say how to free it.
+ */
+export function clashesWithMacInputSources(text: string): boolean {
+  const s = parseShortcut(text)
+  return isMac && !!s && s.code === "Space" && s.ctrl && !s.meta && !s.shift
+}
 
 const KEY_NAMES: Record<string, string> = {
   Space: "Space", Period: ".", Comma: ",", Slash: "/", Backslash: "\\", Semicolon: ";", Quote: "'",
@@ -92,11 +102,12 @@ function keyName(code: string): string {
   return KEY_NAMES[code] ?? code
 }
 
-/** How the shortcut is shown to the doctor: "Ctrl+Space", "Ctrl+Alt+K", or "Cmd+Shift+K" on a Mac. */
+/** How the shortcut is shown to the doctor: "Ctrl+Space", "Ctrl+Alt+K"; on a Mac, as its keys are
+ * labelled: "Control+Space", "Cmd+Shift+K". */
 export function shortcutLabel(text: string): string {
   const s = parseShortcut(text) ?? parseShortcut(DEFAULT_VOICE_SHORTCUT)!
   const names = [
-    s.ctrl && "Ctrl",
+    s.ctrl && (isMac ? "Control" : "Ctrl"),
     s.alt && (isMac ? "Option" : "Alt"),
     s.shift && "Shift",
     s.meta && (isMac ? "Cmd" : "Win"),

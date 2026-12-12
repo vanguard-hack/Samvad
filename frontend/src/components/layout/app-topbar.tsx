@@ -7,6 +7,7 @@ import { LanguageMenu } from "@/components/language-menu"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { breadcrumbFor } from "./nav"
+import { SyncButton } from "./sync-button"
 
 export function AppTopbar() {
   const { t } = useTranslation()
@@ -54,6 +55,7 @@ export function AppTopbar() {
       </p>
 
       <div className="ms-auto flex items-center gap-2">
+        <SyncButton />
         <LanguageMenu />
       </div>
     </header>

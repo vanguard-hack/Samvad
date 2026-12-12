@@ -4,6 +4,7 @@
     report       drafting a consultation report from the consultation record
     translation  translating a saved report into the patient's language
     interpreter  live doctor-patient interpreting, one utterance at a time (Interpreter page)
+    session_summary  the AI summary of a saved Interpreter session (patient record)
 
 Each template is built the same way: role, inputs, private reasoning steps, rules, output
 format, and then the shared guardrails (prompts/guardrails.py) last, so the security rules
@@ -14,7 +15,7 @@ Each template lives in its own module so it can be reviewed without touching the
 
 from enum import StrEnum
 
-from app.services.prompts import chat, interpreter, report, translation
+from app.services.prompts import chat, interpreter, report, session_summary, translation
 from app.services.prompts.guardrails import GUARDRAILS
 
 
@@ -23,6 +24,7 @@ class UseCase(StrEnum):
     REPORT = "report"
     TRANSLATION = "translation"
     INTERPRETER = "interpreter"
+    SESSION_SUMMARY = "session_summary"
 
 
 TEMPLATES: dict[UseCase, str] = {
@@ -30,6 +32,7 @@ TEMPLATES: dict[UseCase, str] = {
     UseCase.REPORT: report.SYSTEM_PROMPT,
     UseCase.TRANSLATION: translation.SYSTEM_PROMPT,
     UseCase.INTERPRETER: interpreter.SYSTEM_PROMPT,
+    UseCase.SESSION_SUMMARY: session_summary.SYSTEM_PROMPT,
 }
 
 

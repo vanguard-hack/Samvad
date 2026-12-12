@@ -7,7 +7,7 @@ import { BackToTop } from "@/features/landing/back-to-top"
 import { BrandLogo } from "@/features/landing/brand-logos"
 import { DemoHero } from "@/features/landing/demo-hero"
 import { LandingFooter } from "@/features/landing/footer"
-import { Assistant, Close, Faq, HowItWorks, Languages, Safety, Tech, WisprFlow } from "@/features/landing/sections"
+import { Access, Assistant, Close, Faq, HowItWorks, Languages, Safety, Tech, WisprFlow } from "@/features/landing/sections"
 
 /** Public landing page: what signed-out visitors see at "/". Signed-in doctors get the queue. */
 export function LandingPage() {
@@ -64,6 +64,7 @@ export function LandingPage() {
         <DemoHero />
         <HowItWorks />
         <Languages />
+        <Access />
         <Safety />
         <WisprFlow />
         <Assistant />

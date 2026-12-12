@@ -11,5 +11,5 @@ router = APIRouter()
 
 @router.post("/assistant")
 async def assistant(body: AssistantIn, session: tuple[str, str] = Depends(current_session)) -> dict:
-    _user, token = session
-    return await assistant_service.run_assistant(body, token)
+    user, token = session
+    return await assistant_service.run_assistant(body, token, user_id=user)

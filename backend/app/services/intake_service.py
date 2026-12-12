@@ -187,7 +187,7 @@ LANG_NAMES = {
 
 FIELD_RULES = {
     "name": "the person's full name in English (Latin) letters, Title Case, without phrases like 'my name is'",
-    "age": "age in whole years as digits (0-120)",
+    "age": "age in whole years as digits (0-130)",
     "sex": "F, M or O",
     "phone": "10-digit Indian mobile number (starts with 6-9), digits only; status none if they decline",
     "allergies": "allergies in English, comma-separated; status none if they have none",

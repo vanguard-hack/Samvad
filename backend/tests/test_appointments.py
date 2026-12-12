@@ -696,3 +696,23 @@ def test_severity_is_set_and_cleared(fakes):
 def test_severity_refuses_unknown_values_and_appointments(fakes):
     assert client.patch("/api/appointments/APT-2021/severity", json={"severity": "extreme"}).status_code == 422
     assert client.patch("/api/appointments/APT-9999/severity", json={"severity": "mild"}).status_code == 404
+
+
+def test_other_doctors_appointments_are_read_only(fakes):
+    """Every clinic doctor reads every appointment (a patient's whole history); only the doctor
+    who booked one changes its status or severity, and the calendar is never touched for it."""
+    patched: list = []
+
+    async def get(appointment_id):
+        return {**ROW, "doctor_id": "someone-else"}
+
+    async def patch_event(event_id, changes):
+        patched.append(event_id)
+
+    fakes.repo.get = get
+    fakes.calendar.patch_event = patch_event
+
+    r = client.patch("/api/appointments/APT-2021", json={"status": "closed"})
+    assert r.status_code == 403 and "Only the doctor who booked" in r.json()["detail"]
+    assert client.patch("/api/appointments/APT-2021/severity", json={"severity": "mild"}).status_code == 403
+    assert patched == [] and "severity" not in fakes.repo.rows.get("APT-2021", {})

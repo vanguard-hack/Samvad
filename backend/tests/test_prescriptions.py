@@ -461,3 +461,13 @@ def test_pdf_marks_a_draft_and_missing_qualifications(rx, monkeypatch):
     assert r.status_code == 200 and "APT-2030-prescription.pdf" in r.headers["content-disposition"] and r.headers["cache-control"] == "no-store"
     assert "DRAFT - NOT VALID" in printed and "Qualifications: not on record" in printed
     assert not any(any("ऀ" <= c <= "ॿ" for c in run) for run in printed)  # not translated yet: English only
+
+
+def test_another_doctors_prescription_is_read_only(rx, monkeypatch):
+    """Other doctors read it from the patient's history; writing is refused with the reason."""
+    store = app.dependency_overrides[prescription_store]()
+    monkeypatch.setattr(store, "user_id", "someone-else")
+    assert client.get(URL).status_code == 200
+    for method, path, body in (("put", "", BODY), ("post", "/generate", {"version": 1}), ("post", "/approve", {"version": 1, "initials": "FS", "reviewed": True}), ("post", "/reopen", {"version": 1})):
+        r = getattr(client, method)(URL + path, json=body)
+        assert r.status_code == 403 and "Only the doctor who booked" in r.json()["detail"], (path, r.text)

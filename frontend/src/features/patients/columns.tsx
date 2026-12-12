@@ -74,12 +74,14 @@ export function useQueueColumns({ onUpdate, onEdit }: Actions) {
       {
         id: "patient_number",
         header: t("queue.col.id"),
-        value: (p) => (p.consent === "declined" ? "" : patientCode(p.patient_number)),
+        value: (p) => (p.consent === "declined" || !p.patient_number ? "" : patientCode(p.patient_number)),
         sortable: true,
         hideBelow: "md",
         cell: (p) =>
           p.consent === "declined" ? (
             <span className="text-xs text-caution">{t("patients.notSaved")}</span>
+          ) : p.pending ? (
+            <span className="text-xs text-caution">{t("sync.notSynced")}</span>
           ) : (
             <span className="font-mono text-xs">{patientCode(p.patient_number)}</span>
           ),

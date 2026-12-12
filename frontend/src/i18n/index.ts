@@ -26,6 +26,26 @@ function applyDocumentLanguage(code: string) {
   document.documentElement.dir = shown.dir
 }
 
+/**
+ * English is the default: the interface no longer follows the browser's language. Earlier builds
+ * did, and saved what they detected as if the doctor had chosen it; clear that once, when the
+ * saved language is just the browser's own. A language the doctor saved in Settings comes back at
+ * their next sign-in (features/settings/app-language).
+ */
+const MIGRATED_KEY = 'samvaad.uiLanguage.englishDefault'
+try {
+  if (!localStorage.getItem(MIGRATED_KEY)) {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    const browser = (navigator.language || '').split('-')[0]
+    if (saved && saved.split('-')[0] !== DEFAULT_LANGUAGE && saved.split('-')[0] === browser) {
+      localStorage.removeItem(STORAGE_KEY)
+    }
+    localStorage.setItem(MIGRATED_KEY, '1')
+  }
+} catch {
+  // storage blocked: nothing saved to clear
+}
+
 void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -42,7 +62,8 @@ void i18n
     fallbackLng: DEFAULT_LANGUAGE,
     interpolation: { escapeValue: false }, // React already escapes
     detection: {
-      order: ['querystring', 'localStorage', 'navigator'],
+      // No 'navigator': a browser set to Hindi still opens Samvad in English until the doctor picks.
+      order: ['querystring', 'localStorage'],
       lookupQuerystring: 'lng', // e.g. /sign-in?lng=hi — handy for demos
       lookupLocalStorage: STORAGE_KEY,
       caches: ['localStorage'],

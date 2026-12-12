@@ -33,12 +33,13 @@ type Step = { at: "choose" } | { at: "agree"; kind: Kind } | { at: "call"; kind:
  * doctor's own phone. Staff pick what the call is for (offer appointment slots, or read back the
  * prescription). The first time, staff read the agreement to the patient and tick that they agreed.
  */
-export function CallPatientButton({ patientId, onPlaced }: { patientId: string; onPlaced?: () => void }) {
+export function CallPatientButton({ patientId, onPlaced, defaultOpen = false }: { patientId: string; onPlaced?: () => void; defaultOpen?: boolean }) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  // defaultOpen: the voice assistant sent staff here to record the patient's agreement to calls.
+  const [open, setOpen] = useState(defaultOpen)
   return (
     <>
-      <Button size="sm" className="ms-auto" onClick={() => setOpen(true)}>
+      <Button size="sm" onClick={() => setOpen(true)}>
         <Phone />
         {t("patientDetail.call")}
       </Button>

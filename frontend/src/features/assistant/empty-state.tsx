@@ -90,7 +90,8 @@ export function EmptyState({ starters, onPick }: { starters: Suggestion[]; onPic
   return (
     // Phones: everything fits without scrolling, at full text size: no greeting or description,
     // the starters in a 2×2 grid, and no orb on short screens.
-    <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-4 py-2 text-center max-md:gap-3 sm:py-4">
+    // my-auto: centred top to bottom in the space between the header and the composer.
+    <div className="mx-auto my-auto flex w-full max-w-2xl flex-col items-center gap-4 py-2 text-center max-md:gap-3 sm:py-4">
       <motion.div
         className="max-md:[@media(max-height:700px)]:hidden"
         initial={reduced ? false : { opacity: 0, scale: 0.85 }}

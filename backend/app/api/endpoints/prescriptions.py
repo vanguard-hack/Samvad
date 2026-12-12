@@ -26,7 +26,7 @@ AppointmentId = Path(pattern=APPOINTMENT_ID_PATTERN, description="APT-####")
 
 
 def prescription_store(session: tuple[str, str] = Depends(current_session)) -> PrescriptionStore:
-    return PrescriptionStore.for_token(session[1])
+    return PrescriptionStore.for_token(session[1], session[0])
 
 
 def prescription_translator() -> Drafter:

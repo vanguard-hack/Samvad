@@ -1,8 +1,8 @@
 import { useReducedMotion } from "motion/react"
-import { PanelLeft, PanelLeftOpen, SquarePen } from "lucide-react"
+import { AudioLines, PanelLeft, PanelLeftOpen, SquarePen, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router"
+import { useNavigate, useSearchParams } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import type { SampleDoctor } from "@/data/appointments"
@@ -16,13 +16,16 @@ import { AssistantContext, type AssistantContextValue } from "@/features/assista
 import { ChatComposer, type ComposerHandle } from "@/features/assistant/chat-composer"
 import { AssistantMessage, ThinkingMessage, UserMessage } from "@/features/assistant/chat-message"
 import { EmptyState } from "@/features/assistant/empty-state"
-import { EMPTY_CONTEXT, type ScheduleData, type Suggestion } from "@/features/assistant/types"
+import { EMPTY_CONTEXT, type AssistantReply, type ScheduleData, type Suggestion } from "@/features/assistant/types"
 import { useAssistantChat } from "@/features/assistant/use-assistant-chat"
 import { useMessageText } from "@/features/assistant/use-message-text"
 import { AppointmentDialog } from "@/features/consultations/appointment-dialog"
 import { openCalendar } from "@/features/consultations/calendar-focus"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { toast } from "@/lib/toast"
+import { speak } from "@/lib/api"
+import { usePlayback } from "@/features/speech/use-playback"
+import { getLanguage } from "@/i18n/languages"
 
 /** Focus the composer on arrival with a mouse or pen, not on touch screens where it would pop the keyboard. */
 const FINE_POINTER = typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches
@@ -38,6 +41,19 @@ function readHistoryHidden() {
     return true // storage blocked: start with the panel closed
   }
 }
+
+/** What voice mode reads aloud: the answer's sentences, not its tables and cards. */
+function spokenText(reply: AssistantReply, text: (m: AssistantReply["text"][number]) => string) {
+  let said = reply.text.map(text).join(" ").trim()
+  if (!said && reply.content) {
+    said = reply.content.filter((b) => b.type === "text" || b.type === "note" || b.type === "heading").map((b) => b.text).join(". ")
+  }
+  if (said.length <= 600) return said
+  const cut = said.slice(0, 600)
+  return cut.slice(0, Math.max(cut.lastIndexOf(". "), 200) + 1)
+}
+
+type VoiceState = "off" | "listening" | "thinking" | "speaking"
 
 export function SamvadAssistantPage() {
   const { t, i18n } = useTranslation()
@@ -92,6 +108,16 @@ export function SamvadAssistantPage() {
       toast.update(id, { status: "error", title: t("assistant.history.openError", { message: (err as Error).message }), duration: 7000 })
     }
   }
+  // ?chat=<id>: the voice assistant pulled up this saved chat.
+  const [params] = useSearchParams()
+  const askedChat = params.get("chat")
+  const openedFromLink = useRef<string | null>(null)
+  useEffect(() => {
+    if (!askedChat || openedFromLink.current === askedChat) return
+    openedFromLink.current = askedChat
+    void openChat({ id: askedChat } as AgentChatSummary)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedChat])
   // The same list in the side panel (collapses it) and in the phone sheet (closes it).
   const newChat = () => {
     chat.reset()
@@ -121,8 +147,53 @@ export function SamvadAssistantPage() {
     [send, text],
   )
 
-  // Ctrl+Space on this page dictates into the prompt bar instead of opening the floating assistant.
-  useEffect(() => claimShortcut(() => composer.current?.toggleVoice()), [])
+  // Voice mode: speak, the question goes when you pause, the answer is read aloud, then it listens
+  // again. Ctrl+Space (the voice orb's shortcut) turns it on here, and so does arriving from the orb.
+  const [voice, setVoice] = useState<VoiceState>("off")
+  const voiceRef = useRef<VoiceState>("off")
+  const moveVoice = useCallback((next: VoiceState) => {
+    voiceRef.current = next
+    setVoice(next)
+  }, [])
+  const playback = usePlayback()
+  const { play, stop: stopPlayback, unlock } = playback
+  const voiceSince = useRef(0) // answers older than this are not read aloud
+  const endVoice = useCallback(() => {
+    moveVoice("off")
+    composer.current?.stopVoice()
+    stopPlayback()
+  }, [moveVoice, stopPlayback])
+  const startVoice = useCallback(() => {
+    unlock() // inside the key press, so the answers are allowed to play
+    voiceSince.current = Date.now()
+    moveVoice("listening")
+    composer.current?.startVoice()
+  }, [moveVoice, unlock])
+  useEffect(() => claimShortcut(() => (voiceRef.current === "off" ? startVoice() : endVoice())), [startVoice, endVoice])
+  useEffect(() => () => stopPlayback(), [stopPlayback])
+  const voiceSend = useCallback(
+    (question: string) => {
+      if (chat.pending) {
+        composer.current?.startVoice() // still answering the last one: keep listening
+        return
+      }
+      if (voiceRef.current !== "off") moveVoice("thinking")
+      send(question)
+    },
+    [chat.pending, moveVoice, send],
+  )
+  // Esc ends voice mode, as it closes the voice orb.
+  useEffect(() => {
+    if (voice === "off") return
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && endVoice()
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [voice, endVoice])
+  // The microphone closed by itself (a long silence) or was stopped: voice mode ends,
+  // unless it closed because the question was just sent.
+  const onVoiceEnd = useCallback(() => {
+    if (voiceRef.current === "listening") endVoice()
+  }, [endVoice])
 
   // "Put up Lakshmi's appointment details": after a moment to read the reply, go to the calendar at it.
   // Only for replies made now, not ones restored from earlier in the session.
@@ -161,6 +232,35 @@ export function SamvadAssistantPage() {
       action: { label: t("assistant.retry"), onClick: (shown) => { toast.dismiss(shown.id); retry(latest.id) } },
     })
   }, [chat.pending, latest, retry, t])
+
+  // Voice mode: read the answer aloud in the interface language, then listen for the next question.
+  useEffect(() => {
+    if (voice !== "thinking" || chat.pending || !latest || latest.role === "user" || latest.at < voiceSince.current) return
+    let cancelled = false
+    const listenAgain = () => {
+      if (cancelled || voiceRef.current === "off") return
+      moveVoice("listening")
+      composer.current?.startVoice()
+    }
+    if (latest.role !== "assistant") {
+      listenAgain() // a failed answer shows its toast; ask again
+      return
+    }
+    const said = spokenText(latest.reply, text)
+    const language = getLanguage(i18n.language).voice ? i18n.language : "en"
+    moveVoice("speaking")
+    ;(async () => {
+      try {
+        if (said) await play(await speak(said, language))
+      } catch {
+        // The answer is on screen; carry on listening.
+      }
+      listenAgain()
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [voice, chat.pending, latest, text, i18n.language, play, moveVoice])
 
   const lastAssistant = chat.messages.findLastIndex((m) => m.role === "assistant")
   const empty = count === 0 && !chat.pending
@@ -261,12 +361,29 @@ export function SamvadAssistantPage() {
 
         <div className="px-4 pt-1 pb-3">
           <div className="mx-auto flex w-full max-w-3xl flex-col gap-1">
+            {voice !== "off" && (
+              <div className="flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground" aria-live="polite">
+                <span className="inline-flex items-center gap-1.5">
+                  <AudioLines className={voice === "listening" || voice === "speaking" ? "size-3.5 animate-pulse text-primary" : "size-3.5"} aria-hidden="true" />
+                  {t(`assistant.voiceMode.${voice}`)}
+                </span>
+                <Button type="button" variant="ghost" size="xs" onClick={endVoice}>
+                  <X />
+                  {t("assistant.voiceMode.end")}
+                </Button>
+              </div>
+            )}
             <ChatComposer
               ref={composer}
-              onSend={send}
-              onStop={chat.stop}
+              onSend={voice === "off" ? send : voiceSend}
+              onStop={() => {
+                chat.stop()
+                if (voiceRef.current !== "off") endVoice()
+              }}
               pending={chat.pending}
               autoFocus={FINE_POINTER}
+              autoSend={voice !== "off"}
+              onVoiceEnd={onVoiceEnd}
             />
           </div>
         </div>

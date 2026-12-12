@@ -38,6 +38,7 @@ from app.schemas.prescriptions import (
 )
 from app.schemas.reports import REPORT_LANGUAGES, TRANSLATION_FACTOR, ReportPatient
 from app.services import report_format
+from app.services.appointment_service import ensure_owner
 from app.services.prompts import UseCase
 from app.services.prompts import translation as translation_prompt
 from app.services.report_service import Drafter, report_language, to_patient_appointment
@@ -66,10 +67,13 @@ class PrescriptionStore:
     appointments: AppointmentRecords
     patients: PatientRecords
     doctors: DoctorRepository
+    # Who is signed in: they read every doctor's prescriptions, but write only their own.
+    user_id: str | None = None
 
     @classmethod
-    def for_token(cls, token: str) -> PrescriptionStore:
+    def for_token(cls, token: str, user_id: str | None = None) -> PrescriptionStore:
         return cls(
+            user_id=user_id,
             prescriptions=PrescriptionRepository(token),
             appointments=AppointmentRecords(token),
             patients=PatientRecords(token),
@@ -83,7 +87,7 @@ async def view(appointment_id: str, store: PrescriptionStore) -> PrescriptionVie
 
 async def save(appointment_id: str, body: PrescriptionIn, store: PrescriptionStore) -> PrescriptionView:
     """Replace the prescription with what the doctor wrote (all or nothing); removes its translation."""
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     _ensure_not_cancelled(appointment)
     if body.follow_up_date and body.follow_up_date < dt.date.fromisoformat(appointment["appointment_date"]):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "The follow-up date must be on or after the consultation date")
@@ -94,7 +98,7 @@ async def save(appointment_id: str, body: PrescriptionIn, store: PrescriptionSto
 
 async def generate(appointment_id: str, body: VersionIn, store: PrescriptionStore, agent: Drafter) -> PrescriptionView:
     """Prepare the final prescription in the patient's language: translate the doctor's free text."""
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     _ensure_not_cancelled(appointment)
     current = await _view(appointment, store)
     prescription = _checked(current, body.version, draft=True)
@@ -109,7 +113,7 @@ async def generate(appointment_id: str, body: VersionIn, store: PrescriptionStor
 
 
 async def approve(appointment_id: str, body: ApproveIn, store: PrescriptionStore) -> PrescriptionView:
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     _ensure_not_cancelled(appointment)
     current = await _view(appointment, store)
     prescription = _checked(current, body.version, draft=True)
@@ -127,7 +131,7 @@ async def approve(appointment_id: str, body: ApproveIn, store: PrescriptionStore
 
 async def reopen(appointment_id: str, body: VersionIn, store: PrescriptionStore) -> PrescriptionView:
     """Unlock an approved prescription; it must be approved again."""
-    appointment = await _appointment(appointment_id, store)
+    appointment = await _appointment(appointment_id, store, write=True)
     current = await _view(appointment, store)
     prescription = _checked(current, body.version, draft=False)
     if prescription.status != "approved":
@@ -210,10 +214,12 @@ def same_numbers(english: str, native: str) -> bool:
 
 # ---- helpers ----
 
-async def _appointment(appointment_id: str, store: PrescriptionStore) -> dict[str, Any]:
+async def _appointment(appointment_id: str, store: PrescriptionStore, *, write: bool = False) -> dict[str, Any]:
     rows = await store.appointments.by_codes([appointment_id])
     if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Appointment not found")
+    if write:
+        ensure_owner(rows[0], store.user_id)  # other doctors read the prescription; only its own doctor writes it
     return rows[0]
 
 

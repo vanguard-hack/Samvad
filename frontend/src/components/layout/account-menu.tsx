@@ -82,7 +82,7 @@ export function AccountMenu({
             ]
           : undefined
       }
-      onSignOut={() => signOut().then(() => navigate("/sign-in", { replace: true }))}
+      onSignOut={() => signOut().then((done) => done && navigate("/sign-in", { replace: true }))}
       labels={{
         theme: t("common.theme"),
         light: t("common.themeLight"),

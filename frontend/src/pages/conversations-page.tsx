@@ -1,7 +1,7 @@
 import { ChevronLeft, EllipsisVertical, ExternalLink, FileDown, MessagesSquare, Trash2, UserRound } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 
 import { LogoMark } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
@@ -41,7 +41,15 @@ export function ConversationsPage() {
   const shortcut = useVoiceShortcutLabel()
   const lang = i18n.language
   const [sessions, setSessions] = useState<AssistantSession[]>([])
-  const [selected, setSelected] = useState<string | null>(null)
+  // ?open=<id>: the voice assistant pulled this conversation up.
+  const [params] = useSearchParams()
+  const asked = params.get("open")
+  const [selected, setSelected] = useState<string | null>(asked)
+  const [lastAsked, setLastAsked] = useState(asked)
+  if (asked !== lastAsked) {
+    setLastAsked(asked)
+    if (asked) setSelected(asked)
+  }
   const [messages, setMessages] = useState<AssistantMessage[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingChat, setLoadingChat] = useState(false)

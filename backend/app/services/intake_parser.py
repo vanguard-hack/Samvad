@@ -56,7 +56,7 @@ def parse(field: str, original: str, english: str) -> str | list[str] | None:
     low = f" {e.lower()} "
     if field == "age":
         n = parse_number(original) if re.search(r"\d", original) else parse_number(e)
-        return str(n) if n is not None and 0 <= n <= 120 else None
+        return str(n) if n is not None and 0 <= n <= 130 else None
     if field == "sex":
         if re.search(r"\b(female|woman|lady|girl|she)\b", low):
             return "F"
@@ -99,7 +99,7 @@ def normalise(field: str, status_: str, value: str) -> str | list[str] | None:
         return "" if field in ("phone", "allergies", "medicines") else None
     v = value.strip()
     if field == "age":
-        return v if v.isdigit() and 0 <= int(v) <= 120 else None
+        return v if v.isdigit() and 0 <= int(v) <= 130 else None
     if field == "sex":
         return v.upper() if v.upper() in ("F", "M", "O") else None
     if field == "phone":

@@ -175,7 +175,7 @@ class DocumentInfo:
     patient_code: str
     patient_name: str
     author: str
-    status: tuple[str, Color, Color]  # label, text colour, fill
+    status: tuple[str, Color, Color] | None  # label, text colour, fill; None: no state on the page
     native_title: str = ""
 
 
@@ -287,7 +287,9 @@ class DocumentPdf(FPDF):
 
     # ---- every page ----
     def status_pill(self, right: float, y: float) -> float:
-        """The report's state, drawn right-aligned; returns its left edge."""
+        """The document's state, drawn right-aligned; returns its left edge (`right` when it has none)."""
+        if self.info.status is None:
+            return right
         text, ink, fill = self.info.status
         w = self.measure(text, "B", 7.5) + 6
         self.set_fill_color(*fill)

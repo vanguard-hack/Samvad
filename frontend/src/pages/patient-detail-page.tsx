@@ -1,7 +1,7 @@
-import { ArrowLeft, Eye, EyeOff, History, PhoneCall, UserRound } from "lucide-react"
+import { ArrowLeft, Eye, EyeOff, History, Languages, PhoneCall, UserRound } from "lucide-react"
 import { useEffect, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { Link, useNavigate, useParams } from "react-router"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { LogoMark } from "@/components/brand/logo"
 import { Badge } from "@/components/ui/badge"
@@ -9,8 +9,14 @@ import { Button } from "@/components/ui/button"
 import { eventWhen, PRIORITY_STYLE, STATUS_STYLE } from "@/features/patients/queue-meta"
 import { getPatient, intakeAudioUrls, maskPhone, patientCode, type PatientRow } from "@/features/patients/patients-api"
 import { DeletePatientButton } from "@/features/patients/delete-patient-dialog"
+import { EditPatientButton } from "@/features/patients/edit-patient-dialog"
+import { RECORDS_CHANGED } from "@/features/assistant/assistant-bus"
 import { getSessionPatient } from "@/features/patients/session-patients"
+import { applyOutbox, pendingPatient } from "@/features/patients/offline-patients"
+import { SYNCED_EVENT } from "@/lib/offline/sync"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
+import { PatientInterpreterSessions } from "@/features/interpreter/patient-interpreter-sessions"
+import { PatientSessionFindings } from "@/features/interpreter/patient-session-findings"
 import { PatientReports } from "@/features/reports/patient-reports"
 import { CallPatientButton } from "@/features/voice/call-patient-dialog"
 import { PatientCallHistory } from "@/features/voice/patient-call-history"
@@ -20,6 +26,9 @@ import { cn } from "@/lib/utils"
 import { SkeletonDetails } from "@/components/loading-skeletons"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tab, TabList, TabPanel, Tabs } from "@/components/ui/underline-tabs"
+
+/** The record's tabs, which ?tab= can open. */
+const TABS = new Set(["details", "history", "interpreter", "calls"])
 
 /** Everything recorded for one patient in the New patient form. */
 export function PatientDetailPage() {
@@ -32,6 +41,35 @@ export function PatientDetailPage() {
   const [showPhone, setShowPhone] = useState(false)
   const [callsKey, setCallsKey] = useState(0)  // bumped when a call is placed, to reload Call history
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({})
+  // ?tab=history|interpreter|calls and ?call=1: where the voice assistant asked to open this record.
+  const [params] = useSearchParams()
+  const asked = params.get("tab")
+  const [tab, setTab] = useState(asked && TABS.has(asked) ? asked : "details")
+  const [lastAsked, setLastAsked] = useState(asked)
+  if (asked !== lastAsked) {
+    setLastAsked(asked)
+    if (asked && TABS.has(asked)) setTab(asked)
+  }
+  const [reloads, setReloads] = useState(0)
+  // A medicine or remark on Patient details opens the Interpreter session it came from.
+  const [focusSession, setFocusSession] = useState<{ id: string; n: number } | null>(null)
+  const openSession = (id: string) => {
+    setFocusSession({ id, n: Date.now() })
+    setTab("interpreter")
+  }
+  // The voice assistant saved a change (or placed a call): show it.
+  useEffect(() => {
+    const reload = () => {
+      setReloads((n) => n + 1)
+      setCallsKey((k) => k + 1)
+    }
+    window.addEventListener(RECORDS_CHANGED, reload)
+    window.addEventListener(SYNCED_EVENT, reload) // offline changes reached Supabase
+    return () => {
+      window.removeEventListener(RECORDS_CHANGED, reload)
+      window.removeEventListener(SYNCED_EVENT, reload)
+    }
+  }, [])
 
   // Signed, short-lived links for the stored intake audio (private bucket).
   useEffect(() => {
@@ -50,16 +88,24 @@ export function PatientDetailPage() {
     if (session) return
     let cancelled = false
     getPatient(patientId)
+      // This device's waiting changes on top (and a patient registered offline, not yet in Supabase).
+      .then(async (p) => (await applyOutbox(p ? [p] : [])).find((r) => r.id === patientId) ?? null)
       .then((p) => {
         if (cancelled) return
         setPatient(p)
         setState(p ? "ready" : "missing")
       })
-      .catch(() => !cancelled && setState("error"))
+      .catch(async () => {
+        // Offline: a patient registered on this device can still be opened.
+        const p = await pendingPatient(patientId)
+        if (cancelled) return
+        setPatient(p)
+        setState(p ? "ready" : "error")
+      })
     return () => {
       cancelled = true
     }
-  }, [patientId, session])
+  }, [patientId, session, reloads])
 
   const back = (
     <Button variant="ghost" size="sm" className="-ms-2 w-fit" nativeButton={false} render={<Link to="/" />}>
@@ -100,8 +146,15 @@ export function PatientDetailPage() {
             {t("patients.notSaved")}
           </Badge>
         ) : (
-          <Badge variant="secondary" className="font-mono">
-            {patientCode(patient.patient_number)}
+          patient.patient_number > 0 && (
+            <Badge variant="secondary" className="font-mono">
+              {patientCode(patient.patient_number)}
+            </Badge>
+          )
+        )}
+        {patient.pending && (
+          <Badge variant="outline" className="border-caution/40 bg-caution-soft text-caution">
+            {t("sync.notSynced")}
           </Badge>
         )}
         <Badge variant="outline" className={STATUS_STYLE[patient.queue_status]}>
@@ -110,26 +163,31 @@ export function PatientDetailPage() {
         <Badge variant="outline" className={PRIORITY_STYLE[patient.priority ?? "none"]}>
           {t(`queue.priority.${patient.priority ?? "none"}`)}
         </Badge>
-        {/* Samvad's Vyora phone agent calls the patient (booking or prescription read-back). Saved patients only. */}
-        {!unsaved && patient.phone && <CallPatientButton patientId={patient.id} onPlaced={() => setCallsKey((k) => k + 1)} />}
-        {/* Deletes the patient and everything about them, after a confirmation. Any clinic staff member. */}
-        <DeletePatientButton
-          patientId={patient.id}
-          patientName={patient.full_name}
-          className={unsaved || !patient.phone ? "ms-auto" : undefined}
-          onDeleted={() => navigate("/")}
-        />
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          {/* Every detail staff entered. Saved patients only (an unsaved one lives in this session). */}
+          {!unsaved && <EditPatientButton patient={patient} onSaved={setPatient} />}
+          {/* Samvad's Vyora phone agent calls the patient (booking or prescription read-back). Saved patients only. */}
+          {/* Not for a patient registered offline: the call needs them in Supabase. */}
+          {!unsaved && patient.patient_number > 0 && patient.phone && (
+            <CallPatientButton key={params.get("call") ?? ""} patientId={patient.id} defaultOpen={params.get("call") === "1"} onPlaced={() => setCallsKey((k) => k + 1)} />
+          )}
+          {/* Deletes the patient and everything about them, after a confirmation. Any clinic staff member. */}
+          <DeletePatientButton patientId={patient.id} patientName={patient.full_name} onDeleted={() => navigate("/")} />
+        </div>
       </div>
       {unsaved && <p className="text-xs text-caution">{t("newPatient.unsavedNote")}</p>}
 
       {/* BoardUI-style underline tabs: everything about the patient, and their consultation history. */}
-      <Tabs defaultValue="details">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as string)}>
         <TabList aria-label={patient.full_name}>
           <Tab value="details" icon={UserRound}>
             {t("patientDetail.tabs.details")}
           </Tab>
           <Tab value="history" icon={History}>
             {t("patientDetail.tabs.history")}
+          </Tab>
+          <Tab value="interpreter" icon={Languages}>
+            {t("patientDetail.tabs.interpreter")}
           </Tab>
           <Tab value="calls" icon={PhoneCall}>
             {t("patientDetail.tabs.calls")}
@@ -197,6 +255,9 @@ export function PatientDetailPage() {
         </Section>
       </div>
 
+      {/* Medicines the doctor prescribed and critical remarks, picked out of Interpreter sessions by AI. */}
+      {!unsaved && <PatientSessionFindings patientId={patient.id} onOpen={openSession} />}
+
       {/* Questions the patient asked on automated calls: for the doctor, verbatim. */}
       {!unsaved && <PatientQuestions patientId={patient.id} />}
 
@@ -260,6 +321,11 @@ export function PatientDetailPage() {
         <TabPanel value="history">
           {/* Saved patients only: an unsaved (declined consent) patient has no appointments or reports. */}
           {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noHistoryUnsaved")}</p> : <PatientReports patientId={patient.id} />}
+        </TabPanel>
+
+        <TabPanel value="interpreter">
+          {/* Interpreter sessions saved under the patient: conversation, recording, AI summary and PDF. */}
+          {unsaved ? <p className="text-sm text-muted-foreground">{t("patientDetail.noHistoryUnsaved")}</p> : <PatientInterpreterSessions patientId={patient.id} focus={focusSession} />}
         </TabPanel>
 
         <TabPanel value="calls">

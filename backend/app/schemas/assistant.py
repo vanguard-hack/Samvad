@@ -27,3 +27,5 @@ class AssistantIn(BaseModel):
     page_text: str = Field(default="", max_length=6000)
     history: list[Turn] = Field(default_factory=list, max_length=20)
     calendar: list[CalendarEntry] = Field(default_factory=list, max_length=300)
+    # The call Samvad asked the doctor about on the previous turn (signed by the server), sent back once.
+    pending_call: str | None = Field(default=None, max_length=1000)

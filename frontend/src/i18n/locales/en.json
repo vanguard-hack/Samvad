@@ -312,8 +312,8 @@
     "doctor": "Doctor",
     "patient": "Patient",
     "emptyTitle": "Live interpreter",
-    "emptyBody": "Choose both languages and press Start. Samvad listens to you both, says each sentence aloud in the other person’s language and shows the conversation here.",
-    "emptyBodyShort": "Pick both languages, tap the mic and talk. Samvad translates aloud.",
+    "emptyBody": "Press Start. Samvad listens to you both, says each sentence aloud in the other person’s language and shows the conversation here. Press Stop to save it to the patient’s record.",
+    "emptyBodyShort": "Tap the mic and talk. Samvad translates aloud and saves the visit to the patient’s record.",
     "phase": {
       "idle": "Ready",
       "connecting": "Connecting…",
@@ -349,9 +349,8 @@
     "ttsError": "Couldn’t play the voice. Try again.",
     "deafPatient": "Deaf patient",
     "deafPatientHint": "The patient can’t hear: Samvad listens only to you, and an avatar on screen signs what you say in Indian Sign Language.",
-    "emptyBodyDeaf": "Choose your language and press Start. Samvad listens to you, and the avatar signs each sentence in Indian Sign Language.",
-    "emptyBodyDeafShort": "Pick your language, tap the mic and talk. The avatar signs what you say.",
-    "shownToPatient": "for the signing avatar",
+    "emptyBodyDeaf": "Press Start. Samvad listens to you, and the avatar signs each sentence in Indian Sign Language. Press Stop to save it to the patient’s record.",
+    "emptyBodyDeafShort": "Tap the mic and talk. The avatar signs what you say.",
     "avatar": {
       "title": "Indian Sign Language",
       "again": "Sign again",
@@ -359,6 +358,42 @@
       "loadError": "Couldn’t load the avatar.",
       "noSigns": "No signs are added yet, so the avatar can’t sign. It will once Sign-Kit’s signs are added.",
       "cantSign": "Can’t sign: {{words}}"
+    },
+    "setup": {
+      "title": "Start an interpreter session",
+      "description": "Choose the languages, the doctor and the patient. The conversation is saved to the patient’s record when you press Stop.",
+      "doctorLanguage": "Doctor’s language",
+      "patientLanguage": "Patient’s language",
+      "doctor": "Doctor",
+      "chooseDoctor": "Choose the doctor",
+      "loading": "Loading…",
+      "patient": "Patient",
+      "choosePatient": "Choose the patient",
+      "searchPatient": "Search by name or SMV number",
+      "noPatient": "No patient found.",
+      "loadFailed": "Couldn’t load the doctors and patients. Check your connection and try again.",
+      "done": "Done"
+    },
+    "session": {
+      "saving": "Saving to the patient’s record…",
+      "saved": "Conversation saved to {{name}}’s record",
+      "summaryComing": "The AI summary will appear there in a moment.",
+      "audioNotSaved": "The conversation was saved, but the recording couldn’t be.",
+      "open": "Open record",
+      "saveFailed": "Couldn’t save the session to the patient’s record.",
+      "nothingSaid": "Nothing was said, so nothing was saved.",
+      "step": {
+        "translations": "Finishing the last translations…",
+        "recording": "Uploading the recording…",
+        "conversation": "Saving the conversation…"
+      }
+    },
+    "leave": {
+      "title": "Save this conversation?",
+      "description": "You’re still interpreting for {{name}}. Save the conversation and its recording to their record before you go?",
+      "save": "Save and leave",
+      "stay": "Keep interpreting",
+      "discard": "Leave without saving"
     }
   },
   "auth": {
@@ -504,7 +539,7 @@
       "nameRequired": "Enter the patient’s full name.",
       "nameLong": "Name is too long (80 characters max).",
       "ageRequired": "Enter the age.",
-      "ageRange": "Age must be 0 to 120.",
+      "ageRange": "Age must be 0 to 130.",
       "sexRequired": "Choose one.",
       "phoneInvalid": "Enter a 10-digit Indian mobile number.",
       "languageRequired": "Choose the patient’s language.",
@@ -560,11 +595,21 @@
     "tabs": {
       "details": "Patient details",
       "history": "Patient history",
-      "calls": "Call history"
+      "calls": "Call history",
+      "interpreter": "Interpreter"
     },
     "noHistoryUnsaved": "This patient wasn't saved (consent declined), so there is no history.",
     "noCallsUnsaved": "This patient wasn't saved (consent declined), so there are no calls.",
     "call": "Call patient"
+  },
+  "editPatient": {
+    "button": "Edit",
+    "title": "Edit {{name}}",
+    "saved": "{{name}}'s record was saved.",
+    "error": "Couldn't save the record: {{message}}",
+    "nameRequired": "Enter the patient's name.",
+    "ageInvalid": "Enter an age from 0 to 130.",
+    "phoneInvalid": "Enter a 10-digit Indian mobile number."
   },
   "deletePatient": {
     "button": "Delete patient",
@@ -807,7 +852,13 @@
     "copy": "Copy answer",
     "copied": "Copied",
     "table": "Table",
-    "followUps": "Follow-ups"
+    "followUps": "Follow-ups",
+    "voiceMode": {
+      "listening": "Voice mode · Listening",
+      "thinking": "Voice mode · Thinking",
+      "speaking": "Voice mode · Speaking",
+      "end": "End voice mode"
+    }
   },
   "conversations": {
     "title": "Conversations",
@@ -853,16 +904,14 @@
   "report": {
     "title": "Report",
     "heading": "Consultation report",
-    "headingHint": "AI-assisted clinical report for the appointment picked in Patient records. Review and edit it before approving.",
     "loading": "Loading report…",
-    "none": "No report yet",
     "loadError": "Couldn’t load the report: {{message}}",
     "generateError": "Couldn’t generate the report: {{message}}",
     "pdfError": "Couldn’t download the PDF: {{message}}",
     "noPatientPage": "The report is ready, but this patient isn’t registered, so it can’t open on a patient page. Download the PDF instead.",
     "downloadPdf": "Download PDF",
+    "export": "Export PDF",
     "open": "Open report",
-    "regenerate": "Regenerate",
     "cancelledHint": "This appointment was cancelled, so there is no consultation to report.",
     "status": {
       "draft": "Draft",
@@ -870,61 +919,16 @@
       "frozen": "Frozen",
       "notGenerated": "Not generated"
     },
-    "sources": "Drafted from: {{sources}}",
-    "frozenNote": "Frozen {{when}}. This report is final and can no longer be edited.",
-    "emptyHint": "No report yet. Generate one from the consultation, or write it below and save.",
     "patient": "Patient",
-    "ageSex": "Age / sex",
-    "consultationDate": "Consultation date",
-    "section": {
-      "chiefComplaint": "Chief complaints",
-      "presentIllness": "History of present illness",
-      "medicalHistory": "Medical history",
-      "allergies": "Allergies",
-      "currentMedications": "Current medications",
-      "examination": "Examination findings",
-      "assessment": "Clinical assessment",
-      "doctorNotes": "Doctor’s notes"
-    },
-    "sectionPlaceholder": "Not recorded",
     "followUp": {
       "title": "Follow-up",
-      "required": "Follow-up required",
       "date": "Suggested date",
       "instructions": "Instructions"
     },
-    "related": {
-      "title": "Previous appointments referred to",
-      "none": "No earlier appointments to link."
-    },
-    "files": {
-      "title": "Test documents",
-      "none": "No documents attached.",
-      "add": "Upload document",
-      "hint": "Lab reports, scans or letters: PDF, PNG, JPEG, WebP or text, up to 10 MB.",
-      "remove": "Remove {{name}}",
-      "tooLarge": "Files can be at most 10 MB."
-    },
-    "saved": "Report saved.",
-    "saveFirst": "Save your changes first",
-    "save": "Save",
     "approve": "Approve",
-    "freeze": "Freeze report",
-    "regenerateTitle": "Regenerate the report?",
-    "regenerateBody": "The assistant drafts the report again from the consultation and replaces the text below. Unsaved edits are lost, and an approved report returns to draft.",
-    "notes": "Notes for the assistant (optional)",
-    "notesPlaceholder": "Anything not in the recording, or a pasted transcript",
-    "cancel": "Cancel",
-    "freezeTitle": "Freeze this report permanently?",
-    "freezeBody": "A frozen report is final: nobody can edit it, change its documents or regenerate it again.",
-    "freezeAcknowledge": "I have reviewed this report and accept the disclaimer.",
-    "freezeConfirm": "Freeze permanently",
     "translation": {
-      "bilingual": "Bilingual report: English and {{language}}, the patient’s registered language. You edit the English; the assistant translates it into {{language}} each time you save. Both appear in the record and the PDF.",
       "missing": "This patient registered {{language}}, but the report has no {{language}} translation yet.",
-      "pending": "Save to update the {{language}} translation.",
-      "retry": "Translate into {{language}}",
-      "working": "Saving and translating into {{language}}…"
+      "retry": "Translate into {{language}}"
     },
     "loader": {
       "title": "The assistant is writing the report",
@@ -934,21 +938,26 @@
       "translate": "Translating into {{language}}…"
     }
   },
+  "pdfViewer": {
+    "page": "{{label}}, page {{page}} of {{pages}}",
+    "error": "Couldn’t show the PDF here. Use Export PDF to open it."
+  },
   "patientHistory": {
     "title": "Patient history",
-    "hint": "Every appointment of this patient with you, newest first. Click one to open its consultation report.",
+    "hint": "Every visit with any doctor, newest first. Open one for its report and prescription.",
+    "viewOnly": "View only: {{doctor}} saw the patient at this visit, so only they can change it.",
+    "noReportOther": "{{doctor}} hasn't written a report for this visit yet.",
+    "noPrescriptionOther": "{{doctor}} hasn't written a prescription for this visit yet.",
     "loading": "Loading appointments…",
     "empty": "No appointments yet.",
     "error": "Couldn’t load the appointments: {{message}}",
-    "followUp": "Follow-up {{date}}",
-    "search": "Search appointment ID",
+    "search": "Search visits",
     "filterDate": "Filter by date",
     "clearFilters": "Clear filters",
     "noMatch": "No appointments match these filters.",
     "range": "{{from}}–{{to}} of {{total}}",
     "previous": "Previous page",
     "next": "Next page",
-    "visitColumn": "Visit",
     "statusColumn": "Status",
     "statusFor": "Status of {{id}}",
     "severityFor": "Severity of {{id}}",
@@ -960,6 +969,11 @@
       "moderate": "Moderate",
       "severe": "Severe",
       "critical": "Critical"
+    },
+    "col": {
+      "date": "Date",
+      "doctor": "Doctor",
+      "symptoms": "Symptoms"
     }
   },
   "prescription": {
@@ -967,25 +981,21 @@
     "loading": "Loading prescription…",
     "loadError": "Couldn’t load the prescription: {{message}}",
     "reload": "Reload",
-    "manual": "Written and approved by the doctor, never by AI.",
     "qualifications": "Qualifications",
     "noQualifications": "Not on record",
     "cancelledHint": "This appointment was cancelled, so it cannot have a prescription.",
-    "languageHint": "The final prescription is printed in English and {{language}}, the patient’s registered language. Medicine names and doses stay exactly as written; your notes and instructions are machine translated for you to review.",
     "medicineNumber": "Medicine {{number}}",
     "add": "Add medicine",
     "remove": "Remove medicine {{number}}",
     "moveUp": "Move medicine {{number}} up",
     "moveDown": "Move medicine {{number}} down",
-    "empty": "No medicines yet.",
     "choose": "Choose",
     "doctorNotes": "Doctor’s notes",
     "incomplete": "Fill in the marked fields of each medicine.",
     "noMedicines": "Add at least one medicine first.",
     "saved": "Prescription saved.",
     "save": "Save",
-    "generate": "Generate multilingual prescription",
-    "generateEnglish": "Generate prescription",
+    "generate": "Generate",
     "generating": "Preparing the {{language}} prescription…",
     "review": "Review and approve",
     "view": "View prescription",
@@ -1121,6 +1131,7 @@
     "shortcutSectionHint": "Shortcuts that work anywhere in Samvad.",
     "shortcut": "Voice assistant shortcut",
     "shortcutHint": "Opens the voice assistant. In the New patient form it starts the voice questions, and on the Assistant page it dictates.",
+    "shortcutMacHint": "On a Mac, Control+Space also switches the keyboard input source, which can stop it reaching Samvad. If it doesn’t always open the assistant, open System Settings › Keyboard › Keyboard Shortcuts › Input Sources and turn off “Select the previous input source”.",
     "shortcutChange": "Change",
     "shortcutRecording": "Press the new keys…",
     "shortcutRecordingHint": "Press the keys together, or Esc to cancel.",
@@ -1584,5 +1595,85 @@
         "error": "Something went wrong"
       }
     }
+  },
+  "patientSessions": {
+    "title": "Interpreter sessions",
+    "empty": "No interpreter sessions yet. A session is saved here when the doctor presses Stop in the Interpreter.",
+    "loadError": "Couldn’t load the interpreter sessions.",
+    "detailTitle": "Interpreter session",
+    "exportPdf": "Export PDF",
+    "exportFailed": "Couldn’t make the PDF. Try again.",
+    "recording": "Session recording",
+    "recordingGone": "The recording is no longer available.",
+    "summary": "AI summary",
+    "summaryPending": "Writing the summary…",
+    "summaryFailed": "Couldn’t write the summary.",
+    "summaryNone": "Nothing was said to summarise.",
+    "retrySummary": "Write the summary again",
+    "conversation": "Conversation",
+    "noTurns": "Nothing was said in this session.",
+    "deafNote": "The patient is deaf: only the doctor spoke, and the avatar signed each sentence.",
+    "status": {
+      "pending": "Summarising…",
+      "ready": "Summary",
+      "none": "No summary"
+    }
+  },
+  "patientFindings": {
+    "title": "From interpreter sessions",
+    "hint": "Picked out by AI from what the doctor said in the Interpreter.",
+    "remarks": "Critical remarks",
+    "medicines": "Medicines prescribed",
+    "open": "Open the session"
+  },
+  "sync": {
+    "syncing": "Syncing {{done}}/{{total}}",
+    "failedCount_one": "1 change needs attention",
+    "failedCount_other": "{{count}} changes need attention",
+    "offline": "Offline",
+    "offlineWaiting_one": "Offline · 1 waiting",
+    "offlineWaiting_other": "Offline · {{count}} waiting",
+    "waiting_one": "1 change to sync",
+    "waiting_other": "{{count}} changes to sync",
+    "synced": "Synced",
+    "lastSynced": "Last synced {{time}}",
+    "hint": "Changes made offline sync automatically when you're back online.",
+    "signOutBlocked_one": "1 change hasn't synced yet",
+    "signOutBlocked_other": "{{count}} changes haven't synced yet",
+    "signOutBlockedHint": "Connect to the internet and let the sync finish before signing out.",
+    "overlay": {
+      "title": "Syncing offline changes",
+      "progress": "{{done}} of {{total}} sent",
+      "current": "Sending: {{label}}",
+      "keepOpen": "Please keep Samvad open until this finishes.",
+      "synced": "All changes synced",
+      "syncedBody_one": "1 change was saved to Samvad.",
+      "syncedBody_other": "{{count}} changes were saved to Samvad.",
+      "failed": "Some changes need your attention",
+      "failedBody_one": "{{done}} synced. 1 couldn't be saved.",
+      "failedBody_other": "{{done}} synced. {{count}} couldn't be saved.",
+      "paused": "Sync paused: you're offline",
+      "pausedBody_one": "1 change will sync automatically when you're back online.",
+      "pausedBody_other": "{{count}} changes will sync automatically when you're back online.",
+      "signin": "Sign in to finish syncing",
+      "signinBody": "Your session has expired. Sign in again: your changes stay on this device until they sync.",
+      "review": "Review",
+      "close": "Close"
+    },
+    "review": {
+      "title": "Changes that couldn't sync",
+      "body": "The server refused these. Send them again, or discard them to delete them from this device.",
+      "empty": "Nothing left to review.",
+      "retry": "Send again",
+      "discard": "Discard",
+      "confirmDiscard": "Delete from this device"
+    },
+    "notSynced": "Not synced",
+    "pendingId": "a new patient (SMV number given when synced)",
+    "savedOfflineNote": "Saved on this device. It syncs to your patient records when you're back online.",
+    "savedOffline": "Saved on this device. It will sync when you're back online.",
+    "deleteQueued": "{{name}} will be deleted when you're back online.",
+    "offlineList": "You're offline. Showing only patients added or changed on this device.",
+    "sessionSavedOffline": "Session saved on this device. It syncs to {{name}}’s record when you’re back online."
   }
 }

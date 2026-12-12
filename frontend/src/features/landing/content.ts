@@ -138,6 +138,20 @@ export const WISPR_USES = [
   },
 ] as const
 
+/** Deaf patient mode, as built (features/interpreter/sign-avatar). */
+export const ISL_FACTS = [
+  "Letters A to Z and digits 0 to 9 from ISLRTC’s official charts",
+  "262 word signs from AI4Bharat’s INCLUDE dataset",
+  "Any other word fingerspelled; numbers signed digit by digit",
+] as const
+
+/** Offline mode, as built (docs/offline-mode.md). Translation is not offline: say so. */
+export const OFFLINE_FACTS = [
+  "Speech recognition in 22 Indian languages (English needs the internet)",
+  "Offline voices in 9 languages, female or male",
+  "Switches back to the online services by itself",
+] as const
+
 export const ASSISTANT_ASKS = [
   "Show me the patients who need action",
   "Open Ramesh Kumar’s record",
@@ -185,6 +199,14 @@ export const FAQ: { q: string; a: string }[] = [
   {
     q: "Which languages does Samvad speak aloud?",
     a: "Eleven, with voices from Sarvam AI. It understands speech in all 22 scheduled Indian languages and English. For a language without a voice it shows the translation as text, and never borrows a neighbouring language’s voice.",
+  },
+  {
+    q: "Can deaf patients use Samvad?",
+    a: "Yes. In Deaf patient mode a 3D avatar signs what the doctor says in Indian Sign Language. Letters and digits follow ISLRTC’s official charts, 262 word signs come from AI4Bharat’s INCLUDE dataset, and other words are fingerspelled. The signs have been checked by eye, not yet by a Deaf ISL signer.",
+  },
+  {
+    q: "Does Samvad work without the internet?",
+    a: "Partly. On the clinic’s network with a local speech box, Samvad keeps listening and speaking when the internet drops, using AI4Bharat’s IndicConformer and Indic-TTS. Translation still needs the internet: offline, Samvad shows what each person said and offers Retry when the connection is back.",
   },
   {
     q: "Does Samvad make medical decisions?",
