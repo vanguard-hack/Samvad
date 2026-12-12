@@ -18,40 +18,27 @@ export const STATUS_STYLE: Record<QueueStatus, string> = {
 const PRIORITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2, none: 3 }
 
 /**
- * Clinical-operational urgency: doctor-set priority first, then soonest due
- * (overdue first), then the most recent activity.
+ * Clinical-operational urgency: doctor-set priority first, then the soonest
+ * appointment, then the most recent activity.
  */
 export function byUrgency(a: PatientRow, b: PatientRow) {
   const p = PRIORITY_RANK[a.priority ?? "none"] - PRIORITY_RANK[b.priority ?? "none"]
   if (p) return p
-  return byDue(a, b) || +new Date(b.last_event_at) - +new Date(a.last_event_at)
+  return byAppointment(a, b) || +new Date(b.last_event_at) - +new Date(a.last_event_at)
 }
 
-export function byDue(a: PatientRow, b: PatientRow) {
-  const da = a.due_at ? +new Date(a.due_at) : Infinity
-  const db = b.due_at ? +new Date(b.due_at) : Infinity
-  return da === db ? 0 : da < db ? -1 : 1
+/** Soonest upcoming appointment first, then past ones (latest first), then patients with none. */
+export function byAppointment(a: PatientRow, b: PatientRow) {
+  const rank = (p: PatientRow) =>
+    !p.appointment ? [2, 0] : p.appointment.upcoming ? [0, +new Date(p.appointment.at)] : [1, -new Date(p.appointment.at)]
+  const [ra, ta] = rank(a)
+  const [rb, tb] = rank(b)
+  return ra - rb || ta - tb
 }
 
 export const byLastEvent = (a: PatientRow, b: PatientRow) => +new Date(b.last_event_at) - +new Date(a.last_event_at)
 
 export const PRIORITY_OPTIONS = [...PRIORITIES, "none"] as const
-
-/** "28 min", "3 hr", "2 days" in the UI language. */
-export function shortDuration(ms: number, lang: string) {
-  const min = Math.max(1, Math.round(Math.abs(ms) / 60000))
-  const [value, unit] = min < 60 ? [min, "minute"] : min < 60 * 24 ? [Math.round(min / 60), "hour"] : [Math.round(min / 1440), "day"]
-  return new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: unit === "day" ? "long" : "short" }).format(value)
-}
-
-const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString()
-
-/** "10:30 AM" today, otherwise "Sep 28, 10:30 AM". */
-export function clockLabel(iso: string, lang: string) {
-  const d = new Date(iso)
-  const time = d.toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit" })
-  return sameDay(d, new Date()) ? time : `${d.toLocaleDateString(lang, { month: "short", day: "numeric" })}, ${time}`
-}
 
 /** "today, 7:42 AM" / "yesterday, 3:18 PM" / "Sep 28". */
 export function eventWhen(iso: string, lang: string) {

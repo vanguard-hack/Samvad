@@ -283,7 +283,7 @@ export function ConversationsPage() {
                       >
                         {mine ? <UserRound className="size-3.5" /> : <LogoMark className="size-3.5" />}
                       </span>
-                      <div className={cn("flex max-w-[75%] flex-col gap-0.5 max-md:max-w-[85%]", mine && "items-end")}>
+                      <div className={cn("flex max-w-[75%] flex-col gap-0.5 max-md:max-w-[85%]", mine ? "items-end" : "items-start")}>
                         <div
                           lang={m.language ?? undefined}
                           dir={l?.dir}

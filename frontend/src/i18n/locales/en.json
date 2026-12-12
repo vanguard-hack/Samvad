@@ -67,7 +67,8 @@
     "interpreter": "Interpreter",
     "profile": "Profile",
     "conversations": "Conversations",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "phoneCalls": "Phone calls"
   },
   "topbar": {
     "search": "Search patients, IDs…"
@@ -536,9 +537,22 @@
     "noAudio": "No audio",
     "tabs": {
       "details": "Patient details",
-      "history": "Patient history"
+      "history": "Patient history",
+      "calls": "Call history"
     },
-    "noHistoryUnsaved": "This patient wasn't saved (consent declined), so there is no history."
+    "noHistoryUnsaved": "This patient wasn't saved (consent declined), so there is no history.",
+    "noCallsUnsaved": "This patient wasn't saved (consent declined), so there are no calls.",
+    "call": "Call patient"
+  },
+  "deletePatient": {
+    "button": "Delete patient",
+    "title": "Delete {{name}}?",
+    "what": "This deletes the patient and everything about them: their details, every visit with its prescription and consultation report, their phone calls, intake voice recordings and calendar events.",
+    "undo": "This can't be undone.",
+    "confirm": "Delete {{name}}",
+    "done": "{{name}} was deleted.",
+    "leftovers": "Some items couldn't be removed: {{files}} file(s) in storage and {{events}} calendar event(s). Remove them by hand.",
+    "error": "Couldn't delete the patient: {{message}}"
   },
   "queue": {
     "title": "Prioritized patient work queue",
@@ -552,13 +566,11 @@
     "updateError": "Couldn’t save that change. Try again.",
     "noClinic": "No clinic set",
     "noReason": "Not recorded",
-    "noDue": "—",
-    "overdue": "{{duration}} overdue",
-    "dueIn": "Due in {{duration}}",
+    "noAppointment": "No appointment",
     "actions": "Actions for {{name}}",
     "editDetails": "Edit queue details",
     "editTitle": "Queue details: {{name}}",
-    "editHint": "Symptoms, severity and due time are set by you, the doctor.",
+    "editHint": "Symptoms and severity are set by you, the doctor.",
     "reasonPlaceholder": "e.g. Follow-up after discharge",
     "priorityHint": "Your clinical judgement. Samvad never sets priority automatically.",
     "save": "Save",
@@ -566,7 +578,7 @@
       "patient": "Patient",
       "reason": "Symptoms",
       "lastEvent": "Last event",
-      "due": "Due",
+      "appointment": "Appointment",
       "status": "Status",
       "severity": "Severity",
       "age": "Age",
@@ -594,7 +606,7 @@
     },
     "sort": {
       "urgency": "Urgency",
-      "due": "Due time",
+      "appointment": "Appointment",
       "lastEvent": "Last event",
       "name": "Name"
     },
@@ -1221,6 +1233,255 @@
     "stop": "Stop",
     "voiceStart": "Start voice mode",
     "voiceStop": "Stop voice mode"
+  },
+  "voice": {
+    "purpose": {
+      "medicine_reminder": "Medicine reminders",
+      "follow_up": "Follow-up reminders",
+      "booking": "Booking a visit",
+      "prescription_readback": "Reading back the prescription",
+      "test": "Test call"
+    },
+    "method": {
+      "verbal_in_clinic": "Said yes in the clinic",
+      "written": "Signed a form"
+    },
+    "status": {
+      "planned": "Planned",
+      "blocked": "Blocked",
+      "dry_run": "Dry run",
+      "dialing": "Dialling",
+      "registered": "Placed",
+      "ongoing": "On the call",
+      "completed": "Answered",
+      "no_answer": "No answer",
+      "voicemail": "Voicemail",
+      "failed": "Failed"
+    },
+    "outcome": {
+      "acknowledged": "Patient acknowledged",
+      "not_taken": "Patient says not taken",
+      "wants_reschedule": "Wants another time",
+      "chose_slot": "Chose a slot",
+      "question_for_doctor": "Has a question for the doctor",
+      "opt_out": "Asked not to be called again",
+      "wrong_person": "Wrong person answered",
+      "unclear": "Unclear: listen to the transcript",
+      "confirmed": "Will come"
+    },
+    "prefs": {
+      "title": "Phone calls",
+      "hint": "Automated calls from the clinic. Separate from recording consent.",
+      "unavailable": "Phone calls aren't set up on this server yet.",
+      "none": "The patient hasn't agreed to phone calls. Samvad never calls without it.",
+      "optedOut": "Calls stopped by clinic staff on {{when}}.",
+      "optedOutOnCall": "The patient asked on a call not to be called again ({{when}}).",
+      "status": "Status",
+      "optedIn": "Agreed to calls",
+      "purposes": "Calls about",
+      "phone": "Mobile number",
+      "language": "Call language",
+      "agreed": "Agreed",
+      "languageNotLive": "Calls in this language aren't switched on yet, so none will be placed until its wording is reviewed.",
+      "record": "Record agreement",
+      "change": "Change",
+      "stop": "Stop all calls",
+      "saved": "Phone-call agreement saved.",
+      "stopped": "Calls stopped. Samvad won't call this patient.",
+      "saveError": "Couldn't save: {{message}}",
+      "languageNoAgent": "There's no phone agent for this language, so Samvad won't call in it. It never uses another language's voice instead."
+    },
+    "optIn": {
+      "title": "Agreement to phone calls",
+      "hint": "Read this to the patient, in their language, and record their answer.",
+      "script": "The clinic can call you on your mobile to remind you about your medicines and appointments. The calls are made by a computer voice, not a person, from a shared number. Each call is recorded and the recording is kept by our calling service, Vyora, for up to 60 days. You can say “stop calling me” on any call, or tell us, and the calls stop. Do you agree to these calls?",
+      "purposes": "The patient agreed to calls about",
+      "pickLanguage": "Choose a language",
+      "noVoice": "The patient's language has no calling voice yet. Choose one they understand well, or don't record an agreement.",
+      "method": "How they agreed",
+      "confirm": "I read this to the patient and they agreed.",
+      "save": "Save agreement"
+    },
+    "calls": {
+      "title": "Phone calls",
+      "subtitle": "Every automated call Samvad planned, blocked or placed, newest first.",
+      "refresh": "Refresh",
+      "loadError": "Couldn't load the calls: {{message}}",
+      "mode": {
+        "off": "Phone calls are switched off. Nothing is planned or dialled.",
+        "dryRun": "Dry run: calls are recorded here but never dialled.",
+        "live": "Live: Samvad is placing real calls."
+      },
+      "today": "Today: {{live}} of {{cap}} calls, about {{credits}} of {{creditCap}} credits, {{dryRuns}} dry runs, {{blocked}} blocked",
+      "window": "automatic reminders only {{window}}",
+      "allowlist_one": "only {{count}} test number can be called",
+      "allowlist_other": "only {{count}} test numbers can be called",
+      "missing": "Not configured on the server: {{names}}",
+      "empty": "No calls yet.",
+      "testNumber": "Test number ••{{last4}}",
+      "needsReview": "Needs review",
+      "credits_one": "~{{count}} credit",
+      "credits_other": "~{{count}} credits",
+      "unverified": "What patients say on calls is their own report: it isn't checked and is never added to the medical record.",
+      "col": {
+        "when": "When",
+        "patient": "Patient",
+        "purpose": "About",
+        "status": "Status",
+        "result": "Result or reason",
+        "length": "Length"
+      },
+      "whatItSaid": "What the call says",
+      "allCalls": "All calls",
+      "offScript": "The agent may have said something not in its message (check the recording)"
+    },
+    "agents": {
+      "title": "Phone agents",
+      "hint": "One Vyora agent per language. Switching one off stops every call in that language.",
+      "reviewed": "Wording reviewed",
+      "notReviewed": "Test calls only: wording not reviewed",
+      "staging": "Staging",
+      "saveError": "Couldn't change the agent: {{message}}",
+      "none": "No phone agents yet. An operator adds one per language."
+    },
+    "followUps": {
+      "title": "Follow-up visits",
+      "hint": "One call the day before a booked follow-up, or 3 days before a follow-up date with nothing booked. Answers read from the transcript are unverified until someone checks them.",
+      "empty": "No follow-up calls yet.",
+      "col": {
+        "visit": "Visit",
+        "patient": "Patient",
+        "call": "Call",
+        "answer": "Answer"
+      },
+      "notBooked": "Date only: not booked",
+      "notRead": "Not read yet",
+      "readByAssistant": "Unverified: read by the assistant ({{percent}}% sure)",
+      "fromVyora": "From Vyora's call analysis",
+      "checked": "Checked by staff",
+      "patientSaid": "Patient said",
+      "markChecked": "Answer is right",
+      "correctTo": "Correct to:",
+      "book": "Call to book a new time",
+      "saveError": "Couldn't save: {{message}}"
+    },
+    "booking": {
+      "button": "Call to book",
+      "moveButton": "Call to book a new time",
+      "title": "Booking call to {{name}}",
+      "hint": "Samvad offers these free times from the calendar and asks the patient to pick one. Nothing is booked on the call: the patient's answer appears under Booking requests on their Call history tab for you to confirm.",
+      "doctor": "Doctor",
+      "pickDoctor": "Choose a doctor",
+      "moving": "Moving {{id}}",
+      "slots": "Times the call offers",
+      "whatItSays": "What the call says ({{language}})",
+      "cancel": "Cancel",
+      "call": "Place call",
+      "dryRun": "Dry run: nothing was dialled. See Call history for what it would have said.",
+      "placed": "Call placed. The answer will appear under Booking requests.",
+      "blocked": "Not called: {{reason}}",
+      "error": "Couldn't place the call: {{message}}"
+    },
+    "bookingRequests": {
+      "title": "Booking requests",
+      "hint": "Times patients picked on booking calls, read from the transcript (unverified), and calls staff should make by hand. Confirming checks the calendar again and books the appointment.",
+      "empty": "No booking requests waiting.",
+      "offered": "Offered",
+      "moving": "Moving {{id}}",
+      "picked": "Patient picked {{slot}} (unverified: read by the assistant, {{percent}}% sure)",
+      "callByHand": "call the patient by hand",
+      "dryRun": "Dry run: nothing was dialled",
+      "waiting": "Waiting for the call to finish",
+      "confirm": "Confirm",
+      "doneByHand": "Done by hand",
+      "confirmTitle": "Book for {{name}}",
+      "confirmHint": "Samvad checks the slot is still free, then creates the appointment and calendar event. Then let the patient know it's confirmed.",
+      "patientsPick": "patient's pick",
+      "cancelOld": "Cancel {{id}}",
+      "book": "Book",
+      "booked": "Booked {{id}} with {{doctor}}",
+      "error": "Couldn't save: {{message}}"
+    },
+    "callPatient": {
+      "title": "Call patient",
+      "hint": "Samvad's phone agent calls the patient from the clinic's calling number, not your phone. Choose what the call is for.",
+      "booking": "Offer appointment slots",
+      "bookingHint": "Offers free times from the calendar; you confirm the patient's pick afterwards.",
+      "readback": "Read back prescription",
+      "readbackHint": "Reads their current approved prescription in words. English only.",
+      "stop": "Stop all calls to this patient",
+      "stopped": "Calls stopped for this patient",
+      "back": "Back",
+      "agreeAndContinue": "Save and continue",
+      "badPhone": "This patient has no valid 10-digit Indian mobile number on record, so they can't be called."
+    },
+    "readback": {
+      "button": "Call with prescription",
+      "title": "Read the prescription to {{name}}",
+      "hint": "The call reads the patient's current approved prescription to their registered number: each medicine's name, dose, how often and how long, in words. Nothing else. It asks their age first.",
+      "which": "Approved prescription v{{version}} from {{doctor}}, {{date}}: {{count}} medicines",
+      "whatItSays": "What the call says",
+      "questionsGo": "Any question (food, side effects, feeling unwell) gets \"I'll pass your question to the doctor\" and appears on this patient's page.",
+      "call": "Place call",
+      "dryRun": "Dry run: nothing was dialled. See Call history for what it would have said.",
+      "placed": "Call placed. Any questions will appear on the patient's page.",
+      "blocked": "Not called: {{reason}}",
+      "error": "Couldn't place the call: {{message}}"
+    },
+    "questions": {
+      "title": "Questions from calls",
+      "hint_one": "{{count}} open. The call didn't answer them: the doctor or clinic gets back to the patient.",
+      "hint_other": "{{count}} open. The call didn't answer them: the doctor or clinic gets back to the patient.",
+      "english": "In English (assistant, unverified)",
+      "excerpt": "What was said around it",
+      "who": {
+        "agent": "Call",
+        "patient": "Patient"
+      },
+      "answered": "Mark answered",
+      "answeredOn": "Answered {{when}}",
+      "error": "Couldn't save: {{message}}"
+    },
+    "history": {
+      "title": "Call history",
+      "loadError": "Couldn't load the calls. Try again later.",
+      "empty": "No calls yet",
+      "showAll": "Show all {{count}} calls",
+      "showFewer": "Show fewer",
+      "nonePlaced": "No calls placed yet",
+      "playRecording": "Play the whole call",
+      "pauseRecording": "Pause the recording",
+      "detailTitle": "Call",
+      "detailError": "Couldn't load this call.",
+      "recording": "Recording",
+      "recordingGone": "The recording is no longer available. Vyora keeps recordings for up to 60 days.",
+      "transcript": "Transcript",
+      "notChecked": "Not checked",
+      "agentShort": "Samvad",
+      "unverified": "Not checked yet",
+      "readBy": "Read by",
+      "evidence": "Patient's words",
+      "source": {
+        "vyora": "Vyora",
+        "claude": "Assistant (from the transcript)",
+        "staff": "Clinic staff"
+      },
+      "reviewedOn": "Checked on {{when}}",
+      "summary": "Vyora's summary (not checked)",
+      "classification": "Classification",
+      "moreDetails": "More details",
+      "numberCalled": "Number called",
+      "language": "Language",
+      "startedBy": "Started by",
+      "by": {
+        "scheduler": "Scheduled automatically",
+        "staff": "Clinic staff"
+      },
+      "ended": "Ended",
+      "credits": "Credits (estimate)",
+      "visit": "Visit",
+      "vyoraCallId": "Vyora call ID"
+    }
   },
   "offline": {
     "section": "Offline mode",
