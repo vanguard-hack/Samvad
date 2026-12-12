@@ -2,14 +2,18 @@ import type { Session, User } from "@supabase/supabase-js"
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { applyPreferredLanguageOnSignIn } from "@/features/settings/app-language"
+import i18n from "@/i18n"
+import { listItems, wipe } from "@/lib/offline/outbox"
 import { supabase } from "@/lib/supabase"
+import { toast } from "@/lib/toast"
 
 interface AuthState {
   session: Session | null
   user: User | null
   /** False until the stored session has been read on startup. */
   isLoaded: boolean
-  signOut: () => Promise<void>
+  /** False (and nothing happens) while offline changes are still waiting to sync. */
+  signOut: () => Promise<boolean>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -46,7 +50,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       isLoaded,
       signOut: async () => {
+        const userId = session?.user.id
+        // Signing out wipes this device's offline changes, so it waits until they have synced.
+        const waiting = userId ? (await listItems().catch(() => [])).length : 0
+        if (waiting) {
+          toast.error(i18n.t("sync.signOutBlocked", { count: waiting }), { description: i18n.t("sync.signOutBlockedHint") })
+          return false
+        }
         await supabase?.auth.signOut()
+        if (userId) void wipe(userId)
+        return true
       },
     }),
     [session, isLoaded],

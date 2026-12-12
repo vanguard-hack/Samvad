@@ -1643,5 +1643,48 @@
       "ready": "Summary",
       "none": "No summary"
     }
+  },
+  "sync": {
+    "syncing": "Syncing {{done}}/{{total}}",
+    "failedCount_one": "1 change needs attention",
+    "failedCount_other": "{{count}} changes need attention",
+    "offline": "Offline",
+    "offlineWaiting_one": "Offline · 1 waiting",
+    "offlineWaiting_other": "Offline · {{count}} waiting",
+    "waiting_one": "1 change to sync",
+    "waiting_other": "{{count}} changes to sync",
+    "synced": "Synced",
+    "lastSynced": "Last synced {{time}}",
+    "hint": "Changes made offline sync automatically when you're back online.",
+    "signOutBlocked_one": "1 change hasn't synced yet",
+    "signOutBlocked_other": "{{count}} changes haven't synced yet",
+    "signOutBlockedHint": "Connect to the internet and let the sync finish before signing out.",
+    "overlay": {
+      "title": "Syncing offline changes",
+      "progress": "{{done}} of {{total}} sent",
+      "current": "Sending: {{label}}",
+      "keepOpen": "Please keep Samvad open until this finishes.",
+      "synced": "All changes synced",
+      "syncedBody_one": "1 change was saved to Samvad.",
+      "syncedBody_other": "{{count}} changes were saved to Samvad.",
+      "failed": "Some changes need your attention",
+      "failedBody_one": "{{done}} synced. 1 couldn't be saved.",
+      "failedBody_other": "{{done}} synced. {{count}} couldn't be saved.",
+      "paused": "Sync paused: you're offline",
+      "pausedBody_one": "1 change will sync automatically when you're back online.",
+      "pausedBody_other": "{{count}} changes will sync automatically when you're back online.",
+      "signin": "Sign in to finish syncing",
+      "signinBody": "Your session has expired. Sign in again: your changes stay on this device until they sync.",
+      "review": "Review",
+      "close": "Close"
+    },
+    "review": {
+      "title": "Changes that couldn't sync",
+      "body": "The server refused these. Send them again, or discard them to delete them from this device.",
+      "empty": "Nothing left to review.",
+      "retry": "Send again",
+      "discard": "Discard",
+      "confirmDiscard": "Delete from this device"
+    }
   }
 }
