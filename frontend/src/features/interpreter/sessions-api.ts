@@ -2,7 +2,7 @@
 // saves a session straight to Supabase as the signed-in staff member (RLS); the backend writes the
 // AI summary and the PDF from the saved row.
 import { api } from "@/lib/api"
-import { isNetworkError } from "@/lib/offline/outbox"
+import { isNetworkError, readCopy, saveCopy } from "@/lib/offline/outbox"
 import { supabase } from "@/lib/supabase"
 import type { Engine } from "./interpreter-api"
 import type { Role } from "./speaker"
@@ -42,6 +42,24 @@ export async function listPatientOptions(): Promise<PatientOption[]> {
   if (error) throw error
   return data as PatientOption[]
 }
+
+export interface InterpreterLists {
+  doctors: DoctorOption[]
+  patients: PatientOption[]
+}
+
+const LISTS_KEY = "interpreter.lists"
+
+/** Loads both lists from Supabase and keeps a copy on this device, so the Interpreter can start offline. */
+export async function refreshInterpreterLists(): Promise<InterpreterLists> {
+  const [doctors, patients] = await Promise.all([listDoctorOptions(), listPatientOptions()])
+  const lists = { doctors, patients }
+  await saveCopy(LISTS_KEY, lists).catch(() => {}) // the lists still show if the device can't keep them
+  return lists
+}
+
+/** The lists as last loaded online on this device (undefined if they never were). */
+export const savedInterpreterLists = () => readCopy<InterpreterLists>(LISTS_KEY).catch(() => undefined)
 
 /** One turn as it is stored: what was said, verbatim, and its translation. */
 export interface SavedTurn {
