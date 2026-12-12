@@ -272,21 +272,27 @@ export class SignAvatar {
     return new Promise<void>((resolve) => window.setTimeout(resolve, ms))
   }
 
-  /** Head to waist, with room either side for the hands. */
+  /**
+   * Only the upper body: head to waist, with room either side for the hands. The bottom of the
+   * view always sits at the waist, so the legs never show.
+   */
   private frameUpperBody(model: THREE.Object3D) {
     model.updateMatrixWorld(true)
     const head = this.names.get("Head")
     const hips = this.names.get("Hips")
     const top = head ? head.getWorldPosition(new THREE.Vector3()).y + 0.4 : 2
-    const bottom = hips ? hips.getWorldPosition(new THREE.Vector3()).y - 0.15 : 0.8
+    const bottom = hips ? hips.getWorldPosition(new THREE.Vector3()).y - 0.05 : 0.9
     const height = top - bottom
-    const center = (top + bottom) / 2
     // Fits the height, and at least a 1.3 m wide signing space when the panel is narrow: signs can
     // reach out to the side and above the head.
     const halfFov = THREE.MathUtils.degToRad(this.camera.fov / 2)
     const byHeight = height / 2 / Math.tan(halfFov)
     const byWidth = 0.65 / (Math.tan(halfFov) * this.camera.aspect)
-    this.camera.position.set(0, center, Math.max(byHeight, byWidth))
+    const distance = Math.max(byHeight, byWidth)
+    // A narrow panel shows more than head to waist. Keep the bottom edge at the waist and give the
+    // extra room to the space above the head, rather than showing the legs.
+    const center = bottom + distance * Math.tan(halfFov)
+    this.camera.position.set(0, center, distance)
     this.camera.lookAt(0, center, 0)
   }
 
