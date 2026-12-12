@@ -22,6 +22,7 @@ import { getLanguage } from "@/i18n/languages"
 import { toast } from "@/lib/toast"
 import { MicControl } from "@/features/speech/mic-control"
 import { OfflineStatus } from "@/features/interpreter/offline-status"
+import { OfflineDrafts } from "@/features/interpreter/offline-drafts"
 import { useDeviceAudioChosen } from "@/features/speech/audio-input"
 
 function LanguagePicker({
@@ -232,6 +233,8 @@ export function InterpreterPage() {
         )}
         {/* Offline mode: the clinic's speech box stands in for the online services (Settings → Offline mode). */}
         <OfflineStatus languages={deaf ? [doctorLang] : [doctorLang, patientLang].filter(Boolean)} />
+        {/* Offline: draft the report and prescription on the clinic box's model (Samvad's server can't be reached). */}
+        <OfflineDrafts turns={interp.turns} disabled={interp.active} patientLanguage={deaf ? undefined : patientLang} />
         {notes.length > 0 && (
           <ul role="note" className="w-full space-y-0.5 text-xs text-caution">
             {notes.map((note) => (

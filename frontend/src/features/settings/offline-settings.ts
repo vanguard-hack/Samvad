@@ -15,8 +15,8 @@ export type OfflineSettings = {
   mode: (typeof OFFLINE_MODES)[number]
   /** The speech box's IP address or host name on the local network; "" = the server's default. */
   host: string
-  sttPort: number
-  ttsPort: number
+  /** The box's one endpoint, POST /interpreter: speech in; its text, translation and voice out. */
+  interpreterPort: number
   voice: (typeof OFFLINE_VOICES)[number]
   decoder: (typeof OFFLINE_DECODERS)[number]
 }
@@ -24,8 +24,7 @@ export type OfflineSettings = {
 export const DEFAULT_OFFLINE_SETTINGS: OfflineSettings = {
   mode: "auto",
   host: "",
-  sttPort: 8001,
-  ttsPort: 8006,
+  interpreterPort: 8010,
   voice: "female",
   decoder: "ctc",
 }
@@ -68,8 +67,7 @@ function read(): OfflineSettings {
   const value: OfflineSettings = {
     mode: pick(saved.mode, OFFLINE_MODES, d.mode),
     host: typeof saved.host === "string" ? cleanHost(saved.host) : d.host,
-    sttPort: validPort(saved.sttPort) ?? d.sttPort,
-    ttsPort: validPort(saved.ttsPort) ?? d.ttsPort,
+    interpreterPort: validPort(saved.interpreterPort) ?? d.interpreterPort,
     voice: pick(saved.voice, OFFLINE_VOICES, d.voice),
     decoder: pick(saved.decoder, OFFLINE_DECODERS, d.decoder),
   }

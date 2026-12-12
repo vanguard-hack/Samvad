@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 
 import { getOfflineSettings, type OfflineSettings } from "@/features/settings/offline-settings"
-import { BOX_STT_LANGUAGES, boxHealth, boxVoices } from "./box/client"
+import { BOX_STT_LANGUAGES, boxHealth, boxPartOk, boxVoices } from "./box/client"
 import { backendOnline, internetOnline } from "./box/connectivity"
 
 /** Speech right now, as this browser sees it (no backend needed). */
@@ -23,13 +23,9 @@ export type SpeechStatus = {
 
 /** Checks the internet and the speech box (through the frontend server's /box relay). */
 export async function fetchSpeechStatus(settings: OfflineSettings = getOfflineSettings(), signal?: AbortSignal): Promise<SpeechStatus> {
-  const [internet, api, stt, voices, tts] = await Promise.all([
-    internetOnline(),
-    backendOnline(),
-    boxHealth("stt", signal),
-    boxVoices(signal),
-    boxHealth("tts", signal),
-  ])
+  const [internet, api, health, voices] = await Promise.all([internetOnline(), backendOnline(), boxHealth("interp", signal), boxVoices(signal)])
+  const stt = { ok: boxPartOk(health, "stt") }
+  const tts = { ok: boxPartOk(health, "tts") }
   const box = settings.mode === "local" || (settings.mode === "auto" && !(internet && api))
   const speech = box ? (stt.ok || tts.ok ? "local" : "none") : internet && api ? "cloud" : "none"
   return {

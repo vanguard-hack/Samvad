@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { interpret } from "@/features/interpreter/interpreter-api"
+import { interpret, translationUnavailable } from "@/features/interpreter/interpreter-api"
 import { LanguageSelect } from "@/features/interpreter/language-select"
 import { LiveOrb, type VoiceOrbState } from "@/features/interpreter/live-orb"
 import { useMicLevel } from "@/features/interpreter/use-mic-level"
@@ -17,13 +17,15 @@ type Line = {
   translation: string | null
   status: "translating" | "speaking" | "done" | "failed" | "silent"
   error?: string
+  /** Offline and nothing could translate it. */
+  unavailable?: boolean
 }
 
 /**
  * Settings → Offline mode → Try it: a small live interpreter. Tap the orb and talk; each sentence
  * shows what Samvad heard, then its translation, which is spoken in the other language. It uses
  * the same speech path as the interpreter, so with "Always (to test it)" it exercises the speech
- * box end to end. Translation itself needs the internet (Claude); offline, the line says so.
+ * box end to end. Offline, the box's interpreter translates and voices each recording itself.
  * Nothing is kept.
  */
 export function OfflineTry({ defaultLanguage, className }: { defaultLanguage: string; className?: string }) {
@@ -71,12 +73,14 @@ export function OfflineTry({ defaultLanguage, className }: { defaultLanguage: st
         })
         .catch((err) => {
           // No translation (offline): say back what was heard, so the voice can still be checked.
-          update(id, { status: "failed", error: err instanceof Error ? err.message : String(err) })
+          const unavailable = translationUnavailable(err)
+          update(id, { status: "failed", unavailable, error: unavailable ? undefined : err instanceof Error ? err.message : String(err) })
           voices.current = voices.current.then(async () => {
             try {
               await play(await speak(text, source))
             } catch (e) {
-              update(id, { error: `${err instanceof Error ? err.message : String(err)} ${e instanceof Error ? e.message : ""}`.trim() })
+              const first = translationUnavailable(err) ? "" : err instanceof Error ? err.message : String(err)
+              update(id, { error: `${first} ${e instanceof Error ? e.message : ""}`.trim() })
             }
           })
         })
@@ -92,6 +96,8 @@ export function OfflineTry({ defaultLanguage, className }: { defaultLanguage: st
     // Samvad doesn't listen to itself while it speaks.
     muted: () => playingRef.current,
     languages: () => [pair.current.from],
+    // Offline, the speech box translates each recording itself (its /interpreter).
+    targetFor: () => pair.current.to,
     onError: (error) => setFailure(error),
   })
   const { start: startListening, stop: stopListening, state } = transcription
@@ -169,6 +175,7 @@ export function OfflineTry({ defaultLanguage, className }: { defaultLanguage: st
                   {line.translation}
                 </p>
               )}
+              {line.unavailable && <p className="mt-1 text-xs text-muted-foreground italic">{t("offline.try.unavailable")}</p>}
               {line.error && <p className="mt-1 text-xs text-destructive">{line.error}</p>}
             </li>
           ))}

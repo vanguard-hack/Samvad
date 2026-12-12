@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase"
 import { voiceParams } from "@/features/settings/speech-settings"
 import { offlineParams } from "@/features/settings/offline-settings"
-import { boxSpeak } from "@/features/speech/box/client"
+import { boxSpeak, boxSpeech } from "@/features/speech/box/client"
 import { boxAllowed, isUnreachable, reportOffline, boxActive } from "@/features/speech/box/connectivity"
 
 /** The signed-in doctor's Supabase access token (refreshed by supabase-js). */
@@ -70,6 +70,9 @@ export async function speak(
   language: string,
   { preprocess = false, speaker, signal }: { preprocess?: boolean; speaker?: string; signal?: AbortSignal } = {},
 ): Promise<Blob> {
+  // The speech box already voiced this translation (its /interpreter).
+  const ready = boxSpeech(text, language)
+  if (ready) return ready
   // Offline voice mode: the clinic's speech box, straight from the browser (no backend, no internet).
   if (await boxActive()) return boxSpeak(text, language, signal)
   // `speaker` previews another voice (Settings); speed and volume still come from Settings.

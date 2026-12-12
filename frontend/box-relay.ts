@@ -4,11 +4,11 @@
 // call it directly. This plugin runs inside the frontend's own server (`npm run dev` or
 // `npm run preview`) on the clinic machine, so it needs no internet and no Samvad backend:
 //
-//   /box/stt/<path>  ->  http://<host>:<sttPort>/<path>   (POST /transcribe, GET /health)
-//   /box/tts/<path>  ->  http://<host>:<ttsPort>/<path>   (POST /tts, GET /health)
+//   /box/interp/<path> -> http://<host>:<port>/<path>  (POST /interpreter: speech -> text, translation, voice; GET /health)
+//   /box/stt/<path>, /box/tts/<path>: the same server's /transcribe and /tts, for a step on its own.
 //
 // Where the box is: the X-Box-Host / X-Box-Port headers the page sends from Settings → Offline mode,
-// else LOCAL_STT_URL / LOCAL_TTS_URL from the environment (or frontend/.env.local). A typed address
+// else LOCAL_INTERPRETER_URL (or LOCAL_STT_URL / LOCAL_TTS_URL) from the environment (or frontend/.env.local). A typed address
 // must be on the local network (private, loopback or link-local), so this can't be used to fetch
 // arbitrary sites. Audio and text pass straight through and are never stored or logged.
 import { lookup } from 'node:dns/promises'
@@ -18,7 +18,9 @@ import type { Plugin } from 'vite'
 
 const MAX_BODY = 12 * 1024 * 1024
 const TIMEOUT_MS = 60_000
-const DEFAULT_PORTS = { stt: 8001, tts: 8006 } as const
+/** The box's language model (and translating a whole draft) can take a few minutes on a cold start. */
+const SLOW_TIMEOUT_MS = 180_000
+const DEFAULT_PORTS = { stt: 8010, tts: 8010, interp: 8010 } as const
 type Kind = keyof typeof DEFAULT_PORTS
 
 function isLocalAddress(ip: string): boolean {
@@ -59,7 +61,7 @@ async function target(kind: Kind, req: IncomingMessage, env: Record<string, stri
     const shown = host.includes(':') ? `[${host}]` : host
     return `http://${shown}:${Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_PORTS[kind]}`
   }
-  const fromEnv = (kind === 'stt' ? env.LOCAL_STT_URL : env.LOCAL_TTS_URL)?.trim().replace(/\/+$/, '')
+  const fromEnv = (env.LOCAL_INTERPRETER_URL || (kind === 'stt' ? env.LOCAL_STT_URL : kind === 'tts' ? env.LOCAL_TTS_URL : ''))?.trim().replace(/\/+$/, '')
   return fromEnv || { error: 'No speech box address: set it in Settings → Offline mode' }
 }
 
@@ -88,7 +90,7 @@ function send(res: ServerResponse, status: number, detail: string) {
 
 function relay(env: Record<string, string | undefined>) {
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const match = /^\/(stt|tts)(\/[A-Za-z0-9_\-/]*)?(\?.*)?$/.exec(req.url ?? '')
+    const match = /^\/(stt|tts|interp)(\/[A-Za-z0-9_\-/]*)?(\?.*)?$/.exec(req.url ?? '')
     if (!match) return next()
     const kind = match[1] as Kind
     const path = match[2] || '/'
@@ -106,7 +108,7 @@ function relay(env: Record<string, string | undefined>) {
         method: req.method,
         headers: req.headers['content-type'] ? { 'Content-Type': String(req.headers['content-type']) } : {},
         body: body ? new Uint8Array(body) : undefined,
-        signal: AbortSignal.timeout(path === '/health' ? 4000 : TIMEOUT_MS),
+        signal: AbortSignal.timeout(path === '/health' ? 4000 : path === '/inference' || path === '/translate' ? SLOW_TIMEOUT_MS : TIMEOUT_MS),
       })
       res.statusCode = upstream.status
       res.setHeader('Content-Type', upstream.headers.get('content-type') ?? 'application/octet-stream')
