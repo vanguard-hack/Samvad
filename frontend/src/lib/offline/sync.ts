@@ -3,6 +3,7 @@
 // Items go oldest first; each is deleted from the device only after the server confirms it.
 import { useSyncExternalStore } from "react"
 
+import { replayPatient } from "@/features/patients/offline-patients"
 import { backendOnline, internetOnline } from "@/features/speech/box/connectivity"
 import { supabase } from "@/lib/supabase"
 import { isNetworkError, listItems, OUTBOX_EVENT, putItem, removeItem, type OutboxItem } from "./outbox"
@@ -26,6 +27,9 @@ export interface SyncState {
   reviewing: boolean
   lastSyncedAt: number | null
 }
+
+/** Fired on window after a sync that sent something, so open pages reload from Supabase. */
+export const SYNCED_EVENT = "samvad:synced"
 
 /** One item gets this long before the sync pauses (it retries later, safely: replays are idempotent). */
 const ITEM_TIMEOUT_MS = 60_000
@@ -64,12 +68,10 @@ async function refreshCounts() {
   set({ pending: items.length - failed, failed })
 }
 
-/** Sends one item using the same API functions the app uses online. Phases 2–3 add the kinds. */
+/** Sends one item using the same API functions the app uses online. */
 async function replay(item: OutboxItem): Promise<void> {
-  switch (item.kind) {
-    default:
-      throw new Error(`Samvad can't sync this kind of change (${item.kind})`)
-  }
+  if (item.kind.startsWith("patient.")) return replayPatient(item)
+  throw new Error(`Samvad can't sync this kind of change (${item.kind})`)
 }
 
 function withTimeout<T>(work: Promise<T>): Promise<T> {
@@ -137,6 +139,7 @@ async function work() {
       outcome: quiet ? null : outcome,
       lastSyncedAt: outcome === "synced" ? Date.now() : state.lastSyncedAt,
     })
+    if (done) window.dispatchEvent(new Event(SYNCED_EVENT))
   }
 }
 

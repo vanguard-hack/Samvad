@@ -26,12 +26,14 @@ import {
   patientCode,
   QUEUE_STATUSES,
   saveIntakeRecording,
-  updatePatientQueue,
   type PatientRow,
   type QueuePatch,
   type QueueStatus,
 } from "@/features/patients/patients-api"
 import { onPageAction } from "@/features/assistant/assistant-bus"
+import { applyOutbox, PENDING_CODE, queueCreate, updateQueueOrQueue } from "@/features/patients/offline-patients"
+import { isNetworkError } from "@/lib/offline/outbox"
+import { SYNCED_EVENT } from "@/lib/offline/sync"
 import { QueueDetailsDialog } from "@/features/patients/queue-details-dialog"
 import { byAppointment, byLastEvent, byUrgency, PRIORITY_OPTIONS } from "@/features/patients/queue-meta"
 import { addSessionPatient, isSessionPatient, listSessionPatients, updateSessionPatient } from "@/features/patients/session-patients"
@@ -86,10 +88,11 @@ export function PatientsPage() {
     setLoading(true)
     setLoadError(false)
     try {
-      setPatients(withSession(await listPatients()))
+      setPatients(withSession(await applyOutbox(await listPatients())))
     } catch {
       setLoadError(true)
-      setPatients(withSession([]))
+      // Offline: the patients registered or changed on this device are still shown.
+      setPatients(withSession(await applyOutbox([])))
     } finally {
       setLoading(false)
     }
@@ -97,6 +100,10 @@ export function PatientsPage() {
 
   useEffect(() => {
     void load()
+    // After offline changes sync: Supabase's rows, with their SMV numbers.
+    const reload = () => void load()
+    window.addEventListener(SYNCED_EVENT, reload)
+    return () => window.removeEventListener(SYNCED_EVENT, reload)
   }, [load])
 
   // Actions from the Ctrl+Space voice assistant.
@@ -132,7 +139,9 @@ export function PatientsPage() {
     }
     replace({ ...p, ...patch }) // optimistic
     try {
-      replace(await updatePatientQueue(p.id, patch))
+      const row = await updateQueueOrQueue(p, patch)
+      replace(row)
+      if (row.pending) toast.info(t("sync.savedOffline"))
     } catch (err) {
       replace(p)
       toast.error(t("queue.updateError"))
@@ -148,7 +157,19 @@ export function PatientsPage() {
   /** Consent given → saved to Supabase. Declined → memory only, never stored (Critical Rule 3). */
   const onCreate = async ({ consent, recording, byAssistant, ...p }: NewPatientInput): Promise<string | null> => {
     if (consent === "given") {
-      const row = await createPatient(p)
+      // Chosen here so a save whose reply was lost can't become a second patient when it syncs.
+      const id = crypto.randomUUID()
+      let row: PatientRow
+      try {
+        row = await createPatient(p, id)
+      } catch (err) {
+        if (!isNetworkError(err)) throw err
+        // Offline: kept on this device with everything recorded, and synced when back online.
+        const local = await queueCreate(id, p, recording, byAssistant)
+        setPatients((list) => [local, ...list])
+        setTab("needs_action")
+        return PENDING_CODE
+      }
       try {
         await saveIntakeRecording(row, recording) // the patient is kept even if audio upload fails
         if (byAssistant) await markSavedByAssistant(row)
@@ -317,7 +338,7 @@ export function PatientsPage() {
 
       {loadError && (
         <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-          {t("patients.loadError")}
+          {navigator.onLine ? t("patients.loadError") : t("sync.offlineList")}
           <Button variant="outline" size="xs" onClick={() => void load()}>
             {t("patients.retry")}
           </Button>

@@ -24,6 +24,7 @@ import { FloatingLabelInput } from "@/components/ui/floating-label-input"
 import { maskPhone, type NewPatient } from "./patients-api"
 import { useVoiceIntake, type IntakeField, type IntakeTurn, type IntakeValue } from "./use-voice-intake"
 import { useVoiceShortcutLabel } from "@/features/settings/speech-settings"
+import { PENDING_CODE } from "./offline-patients"
 
 // Language comes first: choosing a voice language starts the spoken questions.
 const STEPS = ["language", "details", "health", "review"] as const
@@ -419,8 +420,12 @@ export function NewPatientDialog({ open, onOpenChange, onCreate, autoLanguage = 
               </span>
               {created ? (
                 <>
-                  <p className="font-medium">{t("newPatient.created", { name: draft.name.trim(), id: created })}</p>
-                  <p className="max-w-xs text-xs text-muted-foreground">{t("newPatient.savedNote")}</p>
+                  <p className="font-medium">
+                    {t("newPatient.created", { name: draft.name.trim(), id: created === PENDING_CODE ? t("sync.pendingId") : created })}
+                  </p>
+                  <p className="max-w-xs text-xs text-muted-foreground">
+                    {created === PENDING_CODE ? t("sync.savedOfflineNote") : t("newPatient.savedNote")}
+                  </p>
                 </>
               ) : (
                 <>

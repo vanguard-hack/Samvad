@@ -1685,6 +1685,12 @@
       "retry": "Send again",
       "discard": "Discard",
       "confirmDiscard": "Delete from this device"
-    }
+    },
+    "notSynced": "Not synced",
+    "pendingId": "a new patient (SMV number given when synced)",
+    "savedOfflineNote": "Saved on this device. It syncs to your patient records when you're back online.",
+    "savedOffline": "Saved on this device. It will sync when you're back online.",
+    "deleteQueued": "{{name}} will be deleted when you're back online.",
+    "offlineList": "You're offline. Showing only patients added or changed on this device."
   }
 }

@@ -87,6 +87,39 @@ export async function removeItem(id: number): Promise<void> {
   changed()
 }
 
+/** Every waiting item of one record (patient or session), oldest first. */
+export async function itemsFor(key: string): Promise<OutboxItem[]> {
+  return (await listItems()).filter((i) => i.key === key)
+}
+
+/** Drops every item of one record without sending it (e.g. a patient added and deleted offline). */
+export async function removeKey(key: string): Promise<void> {
+  for (const item of await itemsFor(key)) await run("readwrite", (s) => s.delete(item.id))
+  changed()
+}
+
+/** Returned by sendOrQueue when the change was kept for later instead of sent. */
+export const QUEUED = Symbol("queued")
+
+/**
+ * Sends a change now, exactly as before, or keeps it in the outbox when the server can't be reached.
+ * A record that already has changes waiting queues behind them, so they reach the server in order.
+ * A refusal from the server (bad data, no permission) is thrown as before, never queued.
+ */
+export async function sendOrQueue<T>(item: NewOutboxItem, send: () => Promise<T>): Promise<T | typeof QUEUED> {
+  if ((await itemsFor(item.key).catch(() => [])).length) {
+    await enqueue(item)
+    return QUEUED
+  }
+  try {
+    return await send()
+  } catch (err) {
+    if (!isNetworkError(err)) throw err
+    await enqueue(item)
+    return QUEUED
+  }
+}
+
 /** Deletes a signed-out user's offline database (it is empty: sign-out waits for the sync). */
 export async function wipe(userId: string): Promise<void> {
   if (opened?.userId === userId) {
