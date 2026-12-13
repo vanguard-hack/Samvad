@@ -1,0 +1,6 @@
+numpy<2
+mediapipe==0.10.15
+opencv-contrib-python==4.11.0.86
+omegaconf
+fastapi
+uvicorn[standard]

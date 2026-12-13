@@ -13,3 +13,5 @@ README.md
 **/.venv
 **/__pycache__
 **/.pytest_cache
+# Deployed to its own server, never part of this image.
+backend/isl-detection-service
