@@ -6,7 +6,7 @@
 // (draftSessionSummary), kept with it until it syncs.
 import { getLanguage } from "@/i18n/languages"
 import { ApiError } from "@/lib/api"
-import { getOfflineSettings } from "@/features/settings/offline-settings"
+import { boxFetch } from "./transport"
 
 /** One line of the conversation: who said it, what they said, and its translation (if any). */
 export type ConversationLine = { speaker: "doctor" | "patient"; text: string; language: string; translation: string | null; target: string }
@@ -86,24 +86,8 @@ export async function boxInference(
   { system, prompt, maxTokens = 700, temperature = 0.1 }: { system: string; prompt: string; maxTokens?: number; temperature?: number },
   signal?: AbortSignal,
 ): Promise<InferenceResult> {
-  const s = getOfflineSettings()
-  const timeout = AbortSignal.timeout(180_000)
-  let res: Response
-  try {
-    res = await fetch("/box/interp/inference", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(s.host ? { "X-Box-Host": s.host, "X-Box-Port": String(s.interpreterPort) } : {}),
-      },
-      body: JSON.stringify({ system, prompt, max_tokens: maxTokens, temperature, stream: false }),
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      cache: "no-store",
-    })
-  } catch (err) {
-    if (signal?.aborted) throw err
-    throw new ApiError(503, "The clinic box can't be reached. Check that it is on and connected to this network.")
-  }
+  // Through this app's relay, or straight to the box from the online site (transport.ts).
+  const res = await boxFetch("interp", "/inference", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ system, prompt, max_tokens: maxTokens, temperature, stream: false }), signal }, 180_000)
   if (!res.ok) {
     let detail = `The clinic box's model failed (error ${res.status})`
     try {
@@ -162,21 +146,8 @@ export async function translateDraft(text: string, target: string, signal?: Abor
     }
   })
   if (!pieces.length) return text
-  const s = getOfflineSettings()
-  const timeout = AbortSignal.timeout(120_000)
-  let res: Response
-  try {
-    res = await fetch("/box/interp/translate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(s.host ? { "X-Box-Host": s.host, "X-Box-Port": String(s.interpreterPort) } : {}) },
-      body: JSON.stringify({ text: pieces, src_lang: "en", tgt_lang: boxCode(target) }),
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      cache: "no-store",
-    })
-  } catch (err) {
-    if (signal?.aborted) throw err
-    throw new ApiError(503, "The clinic box can't be reached. Check that it is on and connected to this network.")
-  }
+  // Through this app's relay, or straight to the box from the online site (transport.ts).
+  const res = await boxFetch("interp", "/translate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: pieces, src_lang: "en", tgt_lang: boxCode(target) }), signal }, 120_000)
   if (!res.ok) {
     let detail = `The clinic box couldn't translate (error ${res.status})`
     try {

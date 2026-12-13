@@ -8,6 +8,7 @@ import { getOfflineSettings } from "@/features/settings/offline-settings"
 import { numbersToDigits } from "@/features/interpreter/numbers"
 import { getLanguage } from "@/i18n/languages"
 import { ApiError } from "@/lib/api"
+import { boxFetch } from "./transport"
 
 /** Languages the box's speech recognition knows, as Samvad codes (Konkani is "kok" there). */
 export const BOX_STT_LANGUAGES = [
@@ -26,11 +27,6 @@ export function boxSttCode(code: string | null | undefined): string | null {
 
 type Kind = "stt" | "tts" | "interp"
 
-function headers(_kind: Kind, extra: Record<string, string> = {}): Record<string, string> {
-  const s = getOfflineSettings()
-  // One server: /interpreter, with its /health (and /transcribe, /tts for the odd step on its own).
-  return s.host ? { ...extra, "X-Box-Host": s.host, "X-Box-Port": String(s.interpreterPort) } : extra
-}
 
 async function failure(res: Response, fallback: string): Promise<ApiError> {
   let detail = fallback
@@ -46,15 +42,9 @@ async function failure(res: Response, fallback: string): Promise<ApiError> {
   return new ApiError(res.status, detail)
 }
 
-async function call(kind: Kind, path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
-  const timeout = AbortSignal.timeout(timeoutMs)
-  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
-  try {
-    return await fetch(`/box/${kind}${path}`, { ...init, headers: headers(kind, init.headers as Record<string, string>), signal, cache: "no-store" })
-  } catch (err) {
-    if (init.signal?.aborted) throw err
-    throw new ApiError(503, "The speech box can't be reached. Check that it is on and connected to this network.")
-  }
+/** One request to the box, through this app's relay or straight from the browser (transport.ts). */
+function call(kind: Kind, path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  return boxFetch(kind, path, init, timeoutMs)
 }
 
 /** The text of one WAV recording, in a known language (the box can't detect one). */

@@ -34,6 +34,8 @@ type Options = {
   languages?: () => string[]
   /** Offline: the language to translate speech heard in `language` into, on the speech box itself. */
   targetFor?: (language: string) => string | null
+  /** Always the clinic's speech box, whatever the mode and connection (Settings → Offline mode → Try it). */
+  boxOnly?: boolean
 }
 
 type ServerMessage = {
@@ -61,6 +63,7 @@ export function useLiveTranscription({
   onError,
   languages,
   targetFor,
+  boxOnly = false,
 }: Options = {}) {
   const [state, setState] = useState<LiveState>("idle")
   const [partial, setPartial] = useState("")
@@ -147,7 +150,7 @@ export function useLiveTranscription({
         cleanup()
         clearPartial()
         setState("connecting")
-        if (await boxActive()) {
+        if (boxOnly || (await boxActive())) {
           if (wanted.current === stream) await connectBox()
           return
         }
@@ -249,7 +252,7 @@ export function useLiveTranscription({
 
       void connect()
     },
-    [cleanup, language, mode, reconnect],
+    [cleanup, language, mode, reconnect, boxOnly],
   )
 
   /** Stop sending audio and let the server flush the last utterance. */

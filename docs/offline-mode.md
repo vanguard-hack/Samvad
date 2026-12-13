@@ -43,7 +43,19 @@ A Vite plugin that runs in `npm run dev` and `npm run preview`:
 - **Time limits:** 60 s by default, 180 s for `/inference` and `/translate`, and 4 s for `/health`.
 - **No logging.** Audio and text pass straight through.
 
-The relay only exists in the Vite server. The deployed HTTPS site can't reach an `http://` LAN box: browsers block mixed content and Private Network Access. For that, the box would need HTTPS and CORS, and the page would need `fetch(..., {targetAddressSpace: "local"})`. That isn't built.
+The relay only exists in the Vite server, and it marks its answers with `X-Samvad-Box-Relay: 1`.
+
+### Direct mode (the deployed HTTPS site)
+
+`frontend/src/features/speech/box/transport.ts` → `boxFetch()`. Every box call goes through it, and it checks once whether the page's server relays `/box`. If not (the Railway site, or a server without the relay), the browser calls the box itself:
+
+- **Request.** `fetch("http://<ip>:<port>/<path>", { targetAddressSpace: "local", mode: "cors", credentials: "omit" })`, with no custom headers. JSON calls send only `Content-Type`.
+- **IP address only.** The address must be an IP. From an HTTPS page, Chrome exempts only IP literals from mixed-content blocking, so a typed host name is refused with a clear message.
+- **The user must click Allow** on Chrome's "connect to any device on your local network" prompt (Local Network Access, Chrome 142+). If it was blocked, re-enable it under padlock icon → Local network. A failed call says so.
+- **Busy box.** A 503 with `Retry-After` of 10 s or less is retried once after the wait. The gateway exposes `Retry-After` to the page.
+- **On the gateway:** CORS for the site's origin (default `*`, or `CORS_ORIGINS=https://samvad-production-6a445ae6.up.railway.app`), and CORS headers on error answers too.
+- **Not covered.** Firefox and Safari don't support this. There the box needs HTTPS with a certificate the PC trusts.
+- **Service worker.** It never handles these requests (they're cross-origin and match no Workbox route), so they come from the page, as Local Network Access requires.
 
 ## 3. When the box is used
 
@@ -146,7 +158,8 @@ Settings → Offline mode → address `192.168.0.4`, port `8010`, then use Test 
 
 ## 10. Open items
 
-- **Deployed site.** It can't use the box (see section 2). It would need HTTPS and CORS on the box, plus `targetAddressSpace: "local"`.
+- **Direct mode untested.** Direct mode for the deployed site (section 2) hasn't been tested yet against the gateway with its CORS changes.
+- **Changing box address.** The box's IP has changed three times (192.168.1.39, 192.168.0.4, 10.82.153.101). Reserve it in the router's DHCP.
 - **Mode switching.** A session already listening keeps its path (box or online) until it reconnects.
 - **Gateway without `/transcribe`.** "You said" is missing for a chunk whose `/interpreter` call failed.
 - **Unsaved drafts.** Offline drafts could be queued in main's offline outbox and saved to the report and prescription when the backend is back.

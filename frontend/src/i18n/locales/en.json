@@ -1553,6 +1553,7 @@
       "up": "working",
       "down": "not answering",
       "voices": "Voices: {{languages}}.",
+      "more": "Translation {{translate}}, report and prescription model {{llm}}.",
       "notSet": "No speech box address: type one above, or ask for LOCAL_STT_URL and LOCAL_TTS_URL to be set on the server.",
       "failed": "Couldn't check: {{error}}"
     },

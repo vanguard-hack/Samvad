@@ -219,7 +219,8 @@ function OfflineSection({ doctorLanguage }: { doctorLanguage: string }) {
       const typed = cleanHost(host)
       setHost(typed)
       update({ host: typed })
-      setResult({ status: await fetchSpeechStatus({ ...settings, host: typed }, ctrl.current.signal) })
+      // Only the speech box is checked: nothing goes to the internet or Samvad's server.
+      setResult({ status: await fetchSpeechStatus({ ...settings, host: typed }, ctrl.current.signal, true) })
     } catch (err) {
       if (!ctrl.current.signal.aborted) setResult({ error: err instanceof Error ? err.message : String(err) })
     } finally {
@@ -274,10 +275,14 @@ function OfflineSection({ doctorLanguage }: { doctorLanguage: string }) {
         {result && (
           <div role="status" className="space-y-0.5 text-xs text-muted-foreground">
             {result.error && <p className="text-destructive">{t("offline.testResult.failed", { error: result.error })}</p>}
-            {s && <p>{t(s.internet ? "offline.internet.up" : "offline.internet.down")}</p>}
             {s && (
               <p className={cn(!(s.local.stt && s.local.tts) && "text-caution")}>
                 {t("offline.testResult.ok", { stt: word(s.local.stt), tts: word(s.local.tts) })}
+              </p>
+            )}
+            {s && (
+              <p className={cn(!(s.local.translate && s.local.llm) && "text-caution")}>
+                {t("offline.testResult.more", { translate: word(s.local.translate), llm: word(s.local.llm) })}
               </p>
             )}
             {s?.local.tts && s.local.ttsLanguages.length > 0 && (
