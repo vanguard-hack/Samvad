@@ -92,6 +92,8 @@ function relay(env: Record<string, string | undefined>) {
   return async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const match = /^\/(stt|tts|interp)(\/[A-Za-z0-9_\-/]*)?(\?.*)?$/.exec(req.url ?? '')
     if (!match) return next()
+    // Tells the page that this server relays /box (transport.ts), so it doesn't call the box itself.
+    res.setHeader('X-Samvad-Box-Relay', '1')
     const kind = match[1] as Kind
     const path = match[2] || '/'
     if (req.method !== 'GET' && req.method !== 'POST') return send(res, 405, 'Method not allowed')

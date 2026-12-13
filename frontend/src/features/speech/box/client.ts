@@ -5,8 +5,10 @@
 //   Interpreter (port 8007): POST /interpreter (file, src_lang, tgt_lang, speaker, decoder, speech)
 //        -> {source: {lang, text}, translation: {lang, text, route}, speech: {mime, audio_base64, ...}, warnings}
 import { getOfflineSettings } from "@/features/settings/offline-settings"
+import { numbersToDigits } from "@/features/interpreter/numbers"
 import { getLanguage } from "@/i18n/languages"
 import { ApiError } from "@/lib/api"
+import { boxFetch } from "./transport"
 
 /** Languages the box's speech recognition knows, as Samvad codes (Konkani is "kok" there). */
 export const BOX_STT_LANGUAGES = [
@@ -25,11 +27,6 @@ export function boxSttCode(code: string | null | undefined): string | null {
 
 type Kind = "stt" | "tts" | "interp"
 
-function headers(_kind: Kind, extra: Record<string, string> = {}): Record<string, string> {
-  const s = getOfflineSettings()
-  // One server: /interpreter, with its /health (and /transcribe, /tts for the odd step on its own).
-  return s.host ? { ...extra, "X-Box-Host": s.host, "X-Box-Port": String(s.interpreterPort) } : extra
-}
 
 async function failure(res: Response, fallback: string): Promise<ApiError> {
   let detail = fallback
@@ -45,15 +42,9 @@ async function failure(res: Response, fallback: string): Promise<ApiError> {
   return new ApiError(res.status, detail)
 }
 
-async function call(kind: Kind, path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
-  const timeout = AbortSignal.timeout(timeoutMs)
-  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
-  try {
-    return await fetch(`/box/${kind}${path}`, { ...init, headers: headers(kind, init.headers as Record<string, string>), signal, cache: "no-store" })
-  } catch (err) {
-    if (init.signal?.aborted) throw err
-    throw new ApiError(503, "The speech box can't be reached. Check that it is on and connected to this network.")
-  }
+/** One request to the box, through this app's relay or straight from the browser (transport.ts). */
+function call(kind: Kind, path: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  return boxFetch(kind, path, init, timeoutMs)
 }
 
 /** The text of one WAV recording, in a known language (the box can't detect one). */
@@ -258,7 +249,14 @@ function audioFrom(speech: unknown): Blob | null {
 }
 
 /** Speech (WAV, in `language`) to its text, translation into `target`, and the translation's voice. */
-export async function boxInterpret(wav: Blob, language: string, target: string, signal?: AbortSignal): Promise<BoxInterpretation> {
+export async function boxInterpret(
+  wav: Blob,
+  language: string,
+  target: string,
+  signal?: AbortSignal,
+  /** Ask for the translation's voice; by default when the box has a voice for `target`. */
+  speech?: boolean,
+): Promise<BoxInterpretation> {
   const code = boxSttCode(language)
   if (!code) throw new ApiError(400, `Offline speech recognition can't hear ${getLanguage(language).englishName}`)
   const settings = getOfflineSettings()
@@ -269,7 +267,7 @@ export async function boxInterpret(wav: Blob, language: string, target: string, 
   form.append("tgt_lang", target === "gom" ? "kok" : target)
   form.append("speaker", settings.voice)
   form.append("decoder", settings.decoder)
-  form.append("speech", String(loaded.includes(target)))
+  form.append("speech", String(speech ?? loaded.includes(target)))
   const res = await call("interp", "/interpreter", { method: "POST", body: form, signal }, 90_000)
   if (!res.ok) throw await failure(res, `Offline interpreter error ${res.status}`)
   const body = (await res.json()) as {
@@ -291,8 +289,12 @@ export async function boxInterpret(wav: Blob, language: string, target: string, 
     warnings: Array.isArray(body.warnings) ? body.warnings.map(String) : [],
   }
   prune()
-  if (out.text && out.translation) {
+  if (out.text && out.translation && target !== language) {
     translations.set(`${language}>${target}:${out.text}`, { source: out.text, target, translation: out.translation, at: Date.now() })
+    // The interpreter writes spoken numbers as digits ("teen" stays, "one forty" -> 140) before it
+    // translates: the same recording must be found under that text too.
+    const digits = norm(numbersToDigits(out.text))
+    if (digits !== out.text) translations.set(`${language}>${target}:${digits}`, { source: digits, target, translation: out.translation, at: Date.now() })
     if (out.audio) voices.set(`${target}:${out.translation}`, { audio: out.audio, at: Date.now() })
   }
   return out
@@ -328,6 +330,7 @@ export function markUntranslated(text: string, source: string, target: string) {
   const old = Date.now() - KEEP_MS
   for (const [k, at] of untranslated) if (at < old) untranslated.delete(k)
   untranslated.set(`${source}>${target}:${norm(text)}`, Date.now())
+  untranslated.set(`${source}>${target}:${norm(numbersToDigits(text))}`, Date.now())
 }
 
 /** Whether the box couldn't translate `text` (or any part of it). */
