@@ -31,7 +31,7 @@ from fastapi import HTTPException, status
 
 from app.core.config import Settings, get_settings
 from app.schemas.appointments import Appointment, BookingIn, TimeSlot
-from app.services import appointment_service
+from app.services import appointment_service, booking_sms
 from app.services.follow_up_reminders import NotSayable, time_words, when_words
 from app.services.voice_wording import NOT_USED, THIN_SCRIPT_VARIABLES
 
@@ -430,6 +430,8 @@ async def confirm_offer(
         "confirmed_by": user_id, "confirmed_at": now,
     })
     await staff.review_call(call_id, {"needs_review": False, "reviewed_by": user_id, "reviewed_at": now})
+    # "Your appointment is confirmed" (never raises; off unless SMS_ENABLED).
+    await booking_sms.send_confirmed({**call, "id": call_id}, booked, store)
     return {"appointment": booked, "old_cancelled": old_cancelled, "notes": notes}
 
 

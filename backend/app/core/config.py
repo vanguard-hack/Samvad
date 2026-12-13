@@ -98,6 +98,10 @@ class Settings:
     noise_atten_lim_db: float = 100.0  # how far noise may be turned down; 100 = as far as possible
     noise_connect_timeout_s: float = 2.0  # a live session waits this long for it, then goes raw
     noise_file_timeout_s: float = 15.0
+    # SMS to patients after booking calls (services/booking_sms.py) through Fast2SMS's Quick SMS
+    # route. Off unless SMS_ENABLED=true; while VYORA_TEST_NUMBERS is set, only those numbers get one.
+    fast2sms_api_key: str = ""
+    sms_enabled: bool = False
     # Supabase secret key (sb_secret_... or the legacy service_role JWT). Used ONLY by the voice
     # repository, for the scheduler tick and the Vyora webhook, which have no signed-in user.
     supabase_secret_key: str = ""
@@ -183,6 +187,8 @@ def get_settings() -> Settings:
         noise_atten_lim_db=_float(env("NOISE_ATTEN_LIM_DB", ""), 100.0, 0.0, 100.0),
         noise_connect_timeout_s=_float(env("NOISE_CONNECT_TIMEOUT_S", ""), 2.0, 0.1, 30.0),
         noise_file_timeout_s=_float(env("NOISE_FILE_TIMEOUT_S", ""), 15.0, 1.0, 120.0),
+        fast2sms_api_key=env("FAST2SMS_API_KEY", "").strip(),
+        sms_enabled=env("SMS_ENABLED", "false").strip().lower() == "true",
         supabase_secret_key=env("SUPABASE_SECRET_KEY", "").strip(),
         vyora_api_key=env("VYORA_API_KEY", "").strip(),
         vyora_base_url=env("VYORA_BASE_URL", "https://api.vyora.ai").strip().rstrip("/"),
