@@ -1,7 +1,7 @@
 """FastAPI server: browser streams JPEG frames over a WebSocket, server runs MediaPipe + the models.
 
     uvicorn server:app --host 0.0.0.0 --port 8000
-Env: ISL_TOKEN (optional shared secret, then open /?token=... or use a ticket, see auth.py), MAX_SESSIONS (default 2),
+Env: ISL_TOKEN (optional shared secret, then open /?token=...), MAX_SESSIONS (default 2),
      WORD_MODEL, COMPLEXITY, MIN_FRAMES, MAX_FRAMES, END_GAP, MIN_CONF, HOLD, LETTER_CONF (see engine.py)
 """
 import asyncio
@@ -15,7 +15,6 @@ from fastapi import FastAPI, WebSocket
 from fastapi.responses import FileResponse, JSONResponse
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-from auth import allowed  # noqa: E402
 from engine import Models, Session  # noqa: E402
 
 TOKEN = os.environ.get("ISL_TOKEN", "")
@@ -46,7 +45,7 @@ def index():
 
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket):
-    if not allowed(TOKEN, ws.query_params.get("token")):
+    if TOKEN and ws.query_params.get("token") != TOKEN:
         await ws.close(code=1008)
         return
     if state["models"] is None or state["active"] >= MAX_SESSIONS:
