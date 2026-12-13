@@ -199,15 +199,22 @@ consultation, summary, report and prescription (Sarvam AI ₹12.48 + Claude ₹2
 
 ## Architecture
 
+Every diagram below is drawn by GitHub from the Mermaid code in this file, so you can zoom and pan it
+on the page. Editable copies are in Lucidchart: [architecture](https://lucid.app/lucidchart/be3520a0-60c9-47a4-b079-1d48d86d5aa3/edit),
+[workflows](https://lucid.app/lucidchart/2d89cadc-027d-452e-90c9-88fbc6071b55/edit),
+[data model](https://lucid.app/lucidchart/6be4c87d-8fe4-4f11-93e7-d5903e926444/edit).
+
 ### System overview
 
 ```mermaid
 flowchart TB
-    subgraph Clinic["Clinic"]
-        B["Browser: React 19 PWA<br/>doctor's laptop or phone"]
-        Box["Speech box on the LAN<br/>NVIDIA Jetson<br/>IndicConformer, Indic-TTS,<br/>translation, Qwen2.5 1.5B"]
+    subgraph Clinic["Clinic (on site)"]
         IDB[("IndexedDB<br/>offline outbox")]
+        B["Browser: React 19 PWA<br/>doctor's laptop or phone"]
+        Box["Speech box (NVIDIA Jetson)<br/>IndicConformer, Indic-TTS,<br/>Qwen2.5 1.5B"]
     end
+
+    ISL["ISL recognition (AWS EC2)<br/>MediaPipe + SL-GCN"]
 
     subgraph Railway["Railway: one Docker image"]
         Caddy["Caddy<br/>static site + /api proxy"]
@@ -215,41 +222,39 @@ flowchart TB
     end
 
     subgraph Supa["Supabase"]
-        Auth["Auth"]
+        Auth["Supabase Auth"]
         DB[("Postgres + RLS<br/>pg_cron")]
-        Store[("Private storage<br/>audio, report files")]
+        Store[("Private Storage<br/>audio, report files")]
     end
 
-    subgraph Cloud["External services"]
+    subgraph Cloud["External services (called by the API)"]
         Sarvam["Sarvam AI<br/>STT, TTS, translate"]
+        Noise["DeepFilterNet3<br/>noise service (EC2)"]
         Bedrock["Claude on<br/>Amazon Bedrock"]
-        Wispr["Wispr Flow MCP"]
-        GCal["Google Calendar + Meet"]
+        Wispr["Wispr Flow MCP<br/>(read-only)"]
+        GCal["Google Calendar<br/>+ Meet"]
         Vyora["Vyora.ai<br/>phone agent"]
         SMS["Fast2SMS"]
-        Noise["DeepFilterNet3<br/>noise service (EC2)"]
     end
 
-    ISL["ISL recognition service (EC2)<br/>MediaPipe + SL-GCN"]
-
-    B -- "HTTPS + Supabase token" --> Caddy --> API
-    B -- "sign-in, RLS queries" --> Auth
-    B --> DB
-    B -- "camera frames (WebSocket)" --> ISL
-    B -. "offline: /box relay" .-> Box
     B <--> IDB
+    B -. "/box relay" .-> Box
+    B -- "camera frames (WebSocket)" --> ISL
+    B -- "HTTPS + Supabase token" --> Caddy -- "/api" --> API
+    B -- "sign-in" --> Auth
+    B -- "RLS queries" --> DB
+    API -- "as the signed-in user" --> DB
+    DB -- "pg_cron tick" --> API
+    API -- "files" --> Store
+    API -. "offline speech" .-> Box
     API --> Sarvam
     API --> Noise
     API --> Bedrock
     API --> Wispr
     API --> GCal
-    API --> Vyora
-    API --> SMS
-    API -- "as the signed-in user" --> DB
-    API --> Store
-    API -. "offline speech" .-> Box
+    API -- "calls" --> Vyora
     Vyora -- "signed webhook" --> API
-    DB -- "pg_cron: /api/voice/tick" --> API
+    API --> SMS
 ```
 
 The browser only ever sends the doctor's Supabase session token; the backend checks it, and the
@@ -257,58 +262,121 @@ clinic staff list, on every request, then talks to Supabase *as that user*, so r
 applies to the server too. The ISL service and the speech box are separate deployments: neither is
 part of the main image.
 
+### Patient journey
+
+```mermaid
+flowchart TD
+    A(["Patient arrives"]) --> B[["Register by voice<br/>New patient form + voice intake"]]
+    B --> C{"Consent given?"}
+    C -- "No" --> C2(["Nothing stored"])
+    C -- "Yes" --> D["Add patient<br/>Supabase, or device outbox when offline"]
+    D --> E["Patient work queue<br/>doctor sets status and priority"]
+    E --> F[["Book consultation<br/>Google Calendar + Meet"]]
+    F --> G[["Interpreted consultation<br/>live interpreter, online or offline"]]
+    G --> G2{"Deaf patient?"}
+    G2 -- "Yes" --> G3[["Deaf patient mode<br/>ISL avatar + camera"]]
+    G3 --> H
+    G2 -- "No" --> H[["Consultation report<br/>AI draft the doctor approves"]]
+    H --> I[["Prescription<br/>written by the doctor"]]
+    I --> J["Follow-up<br/>phone calls and reminders (Vyora.ai)"]
+    J --> K(["Visit complete"])
+```
+
+Each double-edged step has its own diagram below.
+
+### Voice intake
+
+```mermaid
+flowchart TD
+    A(["Pick patient language,<br/>press Ctrl+Space"]) --> B["Ask next question aloud<br/>POST /api/intake/prompt (cached audio)"]
+    B --> C["Patient answers<br/>Sarvam speech to text"]
+    C --> D["Read the answer<br/>POST /api/intake/parse, Claude fixes slips"]
+    D --> E{"Claude confident?"}
+    E -- "No" --> F["Read the answer back<br/>to the patient"]
+    F --> G
+    E -- "Yes" --> G["Fill form field (draft)<br/>patient's own words kept beside it"]
+    G --> H{"More questions?"}
+    H -- "Yes" --> B
+    H -- "No" --> I{"Consent given?"}
+    I -- "No" --> J(["Nothing stored<br/>not even on the device"])
+    I -- "Yes" --> K["Doctor reviews the draft,<br/>presses Add patient"]
+    K --> L{"Online?"}
+    L -- "Yes" --> M[("Supabase patients")]
+    L -- "No" --> N[("IndexedDB outbox<br/>synced later")]
+```
+
 ### One interpreted turn (online)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Mic as Browser mic (16 kHz PCM)
-    participant API as FastAPI
-    participant NS as Noise service
-    participant STT as Sarvam saaras:v4
-    participant LLM as Claude (Bedrock)
-    participant TTS as Sarvam bulbul:v3
-    Mic->>API: audio over WebSocket /api/stt/stream
-    API->>NS: raw audio (skipped if not ready within 2 s)
-    NS-->>API: cleaned audio
-    API->>STT: cleaned audio
-    STT-->>Mic: transcript + detected language (= speaker)
-    Mic->>API: POST /api/interpreter/translate
+    actor S as Speaker (doctor or patient)
+    participant B as Interpreter page (browser)
+    participant API as FastAPI /api
+    participant NS as Noise service (DeepFilterNet3)
+    participant STT as Sarvam STT saaras:v4
+    participant LLM as Claude on Bedrock
+    participant TR as Sarvam translate (fallback)
+    participant TTS as Sarvam TTS bulbul:v3
+    participant DB as Supabase
+    S->>B: speaks
+    B->>API: 16 kHz PCM over WebSocket /api/stt/stream
+    alt noise service connects within 2 s
+        API->>NS: raw audio
+        NS-->>API: cleaned audio
+    else slow or down
+        Note over API: uses raw audio, never treated as offline
+    end
+    API->>STT: audio
+    STT-->>API: transcript + detected language
+    API-->>B: transcript (language tells who spoke)
+    B->>API: POST /api/interpreter/translate
     API->>LLM: translate only, never answer
-    LLM-->>API: translation (numbers as digits and words)
-    API-->>Mic: translation
-    Mic->>API: POST /api/tts (listener's language)
-    API->>TTS: text
-    TTS-->>Mic: audio, played aloud
-    Note over Mic: original and translation saved side by side
-```
-
-### Deaf patient mode
-
-```mermaid
-flowchart LR
-    subgraph DoctorTurn["Doctor pressed"]
-        DM["Doctor speaks"] --> DS["Speech to text"] --> DT["Translate to English"] --> AV["three.js avatar signs<br/>ISLRTC letters, digits,<br/>INCLUDE word signs"]
+    alt Claude answers
+        LLM-->>API: translation (engine = claude)
+    else Claude unavailable
+        API->>TR: translate
+        TR-->>API: translation (engine = sarvam, doctor asked to check)
     end
-    subgraph PatientTurn["Patient pressed"]
-        CAM["Camera, 640x480 JPEG<br/>one frame in flight"] -- "wss /ws?token" --> SVC["ISL service<br/>MediaPipe Holistic<br/>+ words / letters / digits models"]
-        SVC -- "recognised text" --> BUB["Patient's chat bubble<br/>(not read aloud)"]
+    API-->>B: translation
+    alt Sarvam has a voice for the listener's language
+        B->>API: POST /api/tts
+        API->>TTS: text
+        TTS-->>API: audio
+        API-->>B: audio
+        B->>S: plays translation aloud
+    else no voice
+        Note over B: translation shown as text only
     end
+    Note over B: original and translation shown side by side
+    B->>DB: save session turns + recording (as signed-in staff, RLS)
+    B->>API: POST /api/interpreter/sessions/{id}/summary
+    API->>LLM: summarise session
+    API->>DB: save summary
 ```
-
-The avatar runs entirely in the browser; only the camera path uses a server, and it stores nothing.
 
 ### Online and offline speech
 
 ```mermaid
 flowchart TD
-    Req["Speech request"] --> Mode{"SPEECH_MODE / Settings"}
-    Mode -- "cloud" --> S["Sarvam (+ noise suppression)"]
-    Mode -- "local" --> L["Clinic speech box"]
-    Mode -- "auto" --> Probe{"cloud_online()?<br/>HEAD to Sarvam,<br/>cached 30 s / 5 s"}
-    Probe -- "yes" --> S
-    Probe -- "no" --> L
-    S -- "connect fails" --> Mark["mark offline at once"] --> L
+    A(["Speech request<br/>STT, TTS or translation"]) --> B{"SPEECH_MODE<br/>or Settings"}
+    B -- "cloud" --> D
+    B -- "local" --> J
+    B -- "auto" --> C{"cloud_online()?<br/>HEAD probe to Sarvam,<br/>cached 30 s / 5 s"}
+    C -- "Yes" --> D["Noise suppression<br/>DeepFilterNet3 (EC2)"]
+    C -- "No" --> J
+    D --> E{"Ready within 2 s?"}
+    E -- "Yes" --> G["Sarvam AI<br/>saaras:v4, bulbul:v3"]
+    E -- "No" --> F["Use raw audio<br/>(not treated as offline)"]
+    F --> G
+    G --> H{"Connection failed?"}
+    H -- "Yes" --> I["Mark offline at once<br/>report_failure()"]
+    I --> J["Clinic speech box (Jetson)<br/>IndicConformer, Indic-TTS, Qwen2.5 1.5B"]
+    H -- "No" --> M(["Result to the browser"])
+    J --> K{"Box hears or speaks<br/>this language?"}
+    K -- "Yes" --> M
+    K -- "No" --> L["Show as text only<br/>never a stand-in voice"]
+    L --> M
 ```
 
 Offline, the box can't detect the language, so with two people Samvad assumes they take turns
@@ -318,66 +386,389 @@ Offline, the box can't detect the language, so with two people Samvad assumes th
 ### Offline sync
 
 ```mermaid
-sequenceDiagram
-    participant UI as Samvad (offline)
-    participant OB as IndexedDB outbox
-    participant SB as Supabase / backend
-    UI->>OB: queue new patient / interpreter session (+ audio, box summary)
-    Note over UI: back online, tab shown, app opened, or every 15 s
-    UI->>UI: full-screen sync overlay
-    loop oldest first
-        UI->>SB: send item
-        SB-->>UI: confirmed
-        UI->>OB: delete item and its blobs
-    end
-    UI->>SB: Claude rewrites offline summaries
-    Note over UI: overlay ends on success, failure, network loss or expired sign-in
+flowchart TD
+    A(["Trigger: back online, tab shown,<br/>app opened, item queued, every 15 s"]) --> B{"Sync already running?<br/>(Web Lock)"}
+    B -- "Yes" --> W(["Wait for next trigger"])
+    B -- "No" --> C["Check internet and<br/>Samvad server are reachable"]
+    C --> D{"Reachable and<br/>items waiting?"}
+    D -- "No" --> W
+    D -- "Yes" --> E["Refresh Supabase session"]
+    E --> F{"Session OK?"}
+    F -- "No, ask to sign in" --> W
+    F -- "Yes" --> G["Show full-screen sync overlay"]
+    G --> H["Next item, oldest first<br/>skip records blocked by a refused item"]
+    H --> I["Replay item<br/>replayPatient / replaySession"]
+    I --> J{"Server answer?"}
+    J -- "Confirmed" --> K[("Delete item and its<br/>blobs from IndexedDB")]
+    J -- "Refused" --> L["Keep item, mark failed,<br/>block its record<br/>(staff retry or discard)"]
+    J -- "Network or sign-in error" --> N(["Overlay ends<br/>synced, failed, paused or sign in"])
+    K --> M{"More items?"}
+    L --> M
+    M -- "Yes" --> H
+    M -- "No" --> N
 ```
 
-Patients who decline consent are never written to the device.
+After syncing, Claude rewrites the summaries the speech box made offline. Patients who decline
+consent are never written to the device.
+
+### Deaf patient mode
+
+```mermaid
+flowchart TD
+    A(["Interpreter with<br/>Deaf patient switch on"]) --> B{"Doctor / Patient<br/>switch"}
+    B -- "Doctor" --> C["Listen to the doctor only<br/>(microphone)"]
+    C --> D["Speech to text"]
+    D --> E["Translate to English<br/>(skipped if the doctor speaks English)"]
+    E --> F["Show the text large<br/>for the patient (never spoken)"]
+    F --> G{"Word in the INCLUDE<br/>sign set (262)?"}
+    G -- "Yes" --> H["Avatar signs the word<br/>three.js, in the browser"]
+    G -- "No" --> I["Fingerspell with ISLRTC letters,<br/>numbers digit by digit"]
+    B -- "Patient" --> J["Pause microphone,<br/>turn camera on"]
+    J --> K["Send 640x480 JPEG, one frame in flight<br/>wss /ws?token"]
+    K --> L[["ISL recognition service (EC2)<br/>MediaPipe Holistic + words, letters, digits"]]
+    L --> M["Recognised text in the patient's<br/>chat bubble (not read aloud)"]
+    M --> N["Back to Doctor: translate the<br/>patient's turn, show it (never spoken)"]
+    H --> O(["Next turn"])
+    I --> O
+    N --> O
+```
+
+The avatar runs entirely in the browser; only the camera path uses a server, and it stores nothing.
+
+### Appointment booking
+
+```mermaid
+flowchart TD
+    A(["Staff pick slot, patient and doctor<br/>(or assistant book_appointment)"]) --> B["POST /api/appointments<br/>appointment_service.book_appointment"]
+    B --> C{"Slot already passed?"}
+    C -- "Yes" --> C1(["422: pick a later slot"])
+    C -- "No" --> D["Load patient and doctor"]
+    D --> E{"Doctor found?"}
+    E -- "No" --> E1(["404: doctor not found"])
+    E -- "Yes" --> F["Under booking lock: read that<br/>day's events from Google Calendar"]
+    F --> G{"Overlaps the doctor's<br/>or patient's booking?"}
+    G -- "Yes" --> G1(["409: already booked"])
+    G -- "No" --> H[("Insert appointment row<br/>APT id (Supabase)")]
+    H --> I["Create Google Calendar event<br/>with Meet link, invite the user"]
+    I --> J{"Event created?"}
+    J -- "No" --> K["Delete the row again"]
+    K --> K1(["Error returned"])
+    J -- "Yes" --> L["Save calendar_event_id and link<br/>(next sync links them if this fails)"]
+    L --> M(["Appointment booked"])
+```
+
+### Consultation report
+
+```mermaid
+flowchart TD
+    A(["Doctor opens the<br/>appointment's report"]) --> B["Generate draft: Samvad agent gets<br/>appointment, patient, earlier visits, notes"]
+    B --> C{"Wispr Flow<br/>meetings connected?"}
+    C -- "Yes" --> D["Read the consultation's<br/>meeting transcript"]
+    D --> E
+    C -- "No" --> E["Parse answer into<br/>report sections (draft)"]
+    E --> F{"Patient registered in<br/>Hindi, Kannada or Tamil?"}
+    F -- "Yes" --> G["Translate the English report<br/>(again after every text save)"]
+    G --> H
+    F -- "No" --> H["Doctor edits the English<br/>(an approved report goes back to draft)"]
+    H --> I["Approve<br/>(bilingual needs its translation)"]
+    I --> J["Freeze after the disclaimer<br/>is accepted: final, never changes"]
+    J --> K(["Download PDF,<br/>attach lab reports and scans"])
+```
+
+### Prescription
+
+```mermaid
+flowchart TD
+    A(["Doctor writes the prescription<br/>(never AI)"]) --> B["Save draft<br/>PUT /prescriptions"]
+    B --> C{"Patient registered in<br/>Hindi, Kannada or Tamil?"}
+    C -- "Yes" --> D["Generate: translate only the doctor's free text,<br/>medicine names and doses never"]
+    D --> E{"Translation changes<br/>a number?"}
+    E -- "Yes" --> F["Translation refused"]
+    F --> G
+    E -- "No" --> G
+    C -- "No" --> G["Doctor reviews"]
+    G --> H["Approve: locked<br/>(reopen makes a new version)"]
+    H --> I(["Download PDF,<br/>read-back call available"])
+```
+
+### Voice assistant (Ctrl+Space orb)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor D as Doctor
+    participant O as Voice orb (browser)
+    participant API as FastAPI /api
+    participant LLM as Claude on Bedrock
+    participant DB as Supabase (as the doctor, RLS)
+    participant GC as Google Calendar
+    participant V as Vyora.ai
+    D->>O: Ctrl+Space, speaks in any Indian language
+    O->>API: speech to text (Sarvam)
+    API-->>O: transcript
+    O->>API: POST /api/assistant (transcript, open page, page snapshot)
+    loop up to 8 steps (MAX_STEPS)
+        API->>LLM: messages + tools (page text fenced as untrusted)
+        LLM-->>API: tool calls or final reply
+        alt data tool: search_patients, get_patient, update_patient, create_patient
+            API->>DB: query or save (marked last_event = assistant)
+            DB-->>API: rows
+        else context tool: find_appointments, doctor_availability, book_appointment
+            API->>GC: read or create events
+            GC-->>API: events
+        else context tool: prepare_call, place_call
+            API->>V: place call (through voice guards)
+        else UI tool: navigate_to, show_queue, show_appointment, start_patient_registration
+            Note over API: collected as actions for the browser
+        end
+    end
+    API-->>O: reply + actions
+    O->>O: carry out actions (open page, filter queue)
+    O->>API: POST /api/tts (reply)
+    API-->>O: audio
+    O->>D: reply spoken aloud
+```
+
+### Assistant page with Wispr Flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor D as Doctor
+    participant P as Assistant page (browser)
+    participant API as FastAPI /api/samvad-agent
+    participant LLM as Claude on Bedrock
+    participant DB as Supabase (as the doctor, RLS)
+    participant W as Wispr Flow MCP (read-only)
+    D->>P: asks a question
+    P->>API: POST /query
+    opt saved chat not in agent memory
+        API->>DB: reload chat history
+    end
+    opt first use
+        API->>W: connect (OAuth) and list tools once, cached
+    end
+    loop up to 10 model calls (MAX_STEPS)
+        API->>LLM: history + Samvad tools + Wispr read tools
+        LLM-->>API: tool calls
+        par tool calls of one turn run in parallel
+            API->>DB: find_appointments, find_patients, find_doctors, doctor_availability
+        and
+            API->>W: search meetings and notes, read transcripts
+        end
+    end
+    LLM-->>API: present_answer (blocks, appointment cards, suggestions)
+    API->>DB: save chat (answer still returned if saving fails)
+    API-->>P: structured answer
+    P->>D: answer with cards and follow-up suggestions
+```
 
 ### Phone calls
 
 ```mermaid
 sequenceDiagram
-    participant Staff
+    autonumber
+    actor S as Staff
+    participant P as Patient page (browser)
+    participant API as FastAPI /api/voice
     participant Cron as Supabase pg_cron
-    participant API as FastAPI
+    participant DB as Supabase
+    participant GC as Google Calendar
     participant V as Vyora.ai agent
-    participant P as Patient
-    Staff->>API: Call patient (booking / read-back)
-    Cron->>API: POST /api/voice/tick (secret header)
-    API->>V: place call in patient's language (caps, hours, dry run)
-    V->>P: phone call
-    V-->>API: signed webhook: transcript + recording
-    API->>API: Claude reads the answers (slot, questions)
-    Staff->>API: confirm booking (slot re-checked)
+    actor Pt as Patient
+    participant LLM as Claude on Bedrock
+    participant SMS as Fast2SMS
+    alt booking call
+        S->>P: Call patient (booking)
+        P->>API: POST /booking-calls/preview, then /booking-calls
+        API->>GC: work out free slots again (never from the browser)
+        API->>V: dispatch call in patient's language (guards: consent, caps, hours, dry run)
+        API->>DB: save call + slot offer
+    else prescription read-back
+        S->>P: Call patient (read-back)
+        P->>API: POST /readback-calls/preview, then /readback-calls
+        API->>V: dispatch read-back (English, age checked)
+    else scheduled reminders
+        Cron->>API: POST /tick (secret header), 202 at once
+        API->>DB: planners: follow-up and medicine reminders due
+        API->>V: dispatch due calls
+    end
+    V->>Pt: phone call
+    Pt-->>V: answers
+    V->>API: POST /vyora/webhook (signed)
+    API->>DB: verify signature, store event, reply 200 at once
+    API->>LLM: read the answers (chosen slot, questions)
+    API->>DB: save answers
+    Note over API: each tick also retries unprocessed events and reconciles calls
+    S->>P: review booking offer
+    P->>API: POST /booking-offers/{id}/confirm
+    API->>GC: re-check slot is free, create event + Meet link
+    API->>DB: create appointment
+    opt SMS_ENABLED
+        API->>SMS: booking SMS
+    end
 ```
 
-### Data model (main tables)
+### Data model
 
 ```mermaid
 erDiagram
-    patients ||--o{ appointments : has
-    doctors ||--o{ appointments : sees
+    patients {
+        uuid id PK
+        bigint patient_number "SMV id, unique"
+        text full_name
+        smallint age
+        text sex
+        text phone
+        text language
+        text consent "given"
+        jsonb patient_words
+        text queue_status
+    }
+    doctors {
+        uuid id PK
+        text code "DOC id, unique"
+        text name
+        text department
+        boolean active
+    }
+    appointments {
+        uuid id PK
+        text appointment_id "APT id, unique"
+        uuid patient_id FK
+        text doctor_code "no FK"
+        date appointment_date
+        time start_time
+        time end_time
+        text status
+        text calendar_event_id
+    }
+    consultation_reports {
+        uuid id PK
+        uuid appointment_id FK "unique"
+        text status "draft, approved, frozen"
+    }
+    consultation_report_files {
+        uuid id PK
+        uuid report_id FK
+    }
+    consultation_report_translations {
+        uuid report_id FK
+    }
+    consultation_report_links {
+        uuid report_id FK
+        uuid appointment_id FK
+    }
+    prescriptions {
+        uuid id PK
+        uuid appointment_id FK "unique"
+        text status "draft, approved"
+    }
+    prescription_medicines {
+        uuid id PK
+        uuid prescription_id FK
+    }
+    prescription_translations {
+        uuid prescription_id FK
+    }
+    prescription_medicine_translations {
+        uuid medicine_id FK
+    }
+    interpreter_sessions {
+        uuid id PK
+        uuid patient_id FK
+        uuid doctor_id FK
+        text doctor_language
+        text patient_language "null when deaf"
+        boolean deaf
+        jsonb turns
+        text audio_path
+        text summary_status
+    }
+    assistant_sessions {
+        uuid id PK
+        text kind "assistant, intake"
+        uuid patient_id FK
+    }
+    assistant_messages {
+        uuid id PK
+        uuid session_id FK
+    }
+    patient_call_preferences {
+        uuid patient_id PK, FK
+    }
+    voice_calls {
+        uuid id PK
+        uuid patient_id FK
+        uuid appointment_id FK
+        uuid prescription_id FK
+        text status
+    }
+    voice_slot_offers {
+        uuid call_id PK, FK
+        uuid booked_appointment_id FK
+        uuid replaces_appointment_id FK
+        uuid follow_up_call_id FK
+        text state
+    }
+    patient_call_questions {
+        uuid id PK
+        uuid call_id FK
+        uuid patient_id FK
+        text status "open, answered"
+    }
+    reminder_schedules {
+        uuid id PK
+        uuid patient_id FK
+        uuid prescription_id FK
+        text status "active, paused, ended"
+    }
+    voice_agents {
+        uuid id PK
+        text language
+        text vyora_agent_id
+        text role
+    }
+    vyora_webhook_events {
+        bigint id PK
+        text vyora_call_id
+        text event
+    }
+    clinic_staff {
+        uuid user_id PK "auth.users"
+    }
+
+    patients ||--o{ appointments : "has"
+    doctors ||--o{ appointments : "by code, no FK"
     appointments ||--o| consultation_reports : "report"
-    consultation_reports ||--o{ consultation_report_files : attaches
+    consultation_reports ||--o{ consultation_report_files : "attaches"
     consultation_reports ||--o{ consultation_report_translations : "bilingual copy"
+    consultation_reports ||--o{ consultation_report_links : "links"
+    appointments ||--o{ consultation_report_links : "earlier visit"
     appointments ||--o| prescriptions : "prescription"
-    prescriptions ||--o{ prescription_medicines : lists
+    prescriptions ||--o{ prescription_medicines : "lists"
     prescriptions ||--o{ prescription_translations : "translated notes"
+    prescription_medicines ||--o{ prescription_medicine_translations : "translated"
     patients ||--o{ interpreter_sessions : "interpreted visits"
-    patients ||--o{ assistant_sessions : "voice intake, assistant"
-    assistant_sessions ||--o{ assistant_messages : contains
-    patients ||--o| patient_call_preferences : consents
-    patients ||--o{ voice_calls : receives
-    voice_calls ||--o{ voice_slot_offers : offers
-    patients ||--o{ patient_call_questions : asks
-    patients ||--o{ reminder_schedules : reminders
+    doctors |o--o{ interpreter_sessions : "doctor"
+    patients |o--o{ assistant_sessions : "intake, assistant"
+    assistant_sessions ||--o{ assistant_messages : "contains"
+    patients ||--o| patient_call_preferences : "consents"
+    patients ||--o{ voice_calls : "receives"
+    appointments |o--o{ voice_calls : "about"
+    prescriptions |o--o{ voice_calls : "reads back"
+    voice_calls ||--o| voice_slot_offers : "offers"
+    appointments |o--o{ voice_slot_offers : "booked"
+    appointments |o--o{ voice_slot_offers : "replaces"
+    voice_calls |o--o{ voice_slot_offers : "from follow-up"
+    patients ||--o{ patient_call_questions : "asks"
+    voice_calls ||--o{ patient_call_questions : "asked on"
+    patients ||--o{ reminder_schedules : "reminders"
+    prescriptions |o--o{ reminder_schedules : "from prescription"
 ```
 
-Also: `clinic_staff` (who may use the app), `voice_agents`, `vyora_webhook_events`,
-`perf_events` (timing metrics, no content). All 29 migrations are in [supabase/migrations/](supabase/migrations/).
+Only the main columns are shown. `clinic_staff` lists who may use the app; `perf_events` (timing
+metrics, no content) is left out. All 29 migrations are in [supabase/migrations/](supabase/migrations/).
 
 ---
 
