@@ -53,8 +53,10 @@ function TurnBubble({ turn, speaking, onReplay, onRetry }: { turn: Turn; speakin
           )}
         >
           <p lang={from.code} dir={from.dir} className="px-3 py-2 break-words whitespace-pre-wrap select-text">
-            {turn.text}
+            {turn.text || (turn.signing && <span className="text-muted-foreground italic">{t("interpreter.signCamera.signing")}</span>)}
           </p>
+          {/* Still being signed: translated once the doctor takes their turn back. */}
+          {!turn.signing && (
           <div
             className={cn(
               "flex items-start gap-1.5 border-t px-3 py-1.5",
@@ -97,6 +99,7 @@ function TurnBubble({ turn, speaking, onReplay, onRetry }: { turn: Turn; speakin
               </>
             )}
           </div>
+          )}
         </div>
         <div className={cn("flex flex-wrap items-center gap-1 px-1.5 text-[10px] text-muted-foreground", doctor && "flex-row-reverse")}>
           <span>
@@ -104,6 +107,11 @@ function TurnBubble({ turn, speaking, onReplay, onRetry }: { turn: Turn; speakin
             {turn.status === "silent" && ` · ${t("interpreter.notPlayed")}`}
             {turn.status === "shown" && !turn.forDeaf && ` · ${t("interpreter.textOnly")}`}
           </span>
+          {turn.fromSigns && (
+            <Badge variant="outline" className={CHECK_BADGE} title={t("interpreter.signCamera.fromSignsHint")}>
+              {t("interpreter.signCamera.fromSigns")}
+            </Badge>
+          )}
           {turn.engine === "sarvam" && (
             <Badge variant="outline" className={CHECK_BADGE} title={t("interpreter.basicHint")}>
               {t("interpreter.basic")}

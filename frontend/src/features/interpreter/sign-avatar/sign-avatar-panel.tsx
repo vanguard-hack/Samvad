@@ -48,7 +48,7 @@ export function SignAvatarPanel({ turns, className }: { turns: Turn[]; className
   }, [attempt])
 
   // The newest sentence for the patient, once it is in English (what the signs are made from).
-  const latest = turns.findLast((turn) => turn.forDeaf)
+  const latest = turns.findLast((turn) => turn.forDeaf && turn.speaker === "doctor")
   const text = latest && latest.status !== "translating" && latest.status !== "failed" ? latest.translation : null
   const key = latest && text ? `${latest.id}:${text}` : null
 

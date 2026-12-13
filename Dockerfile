@@ -17,6 +17,11 @@ ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_PUBLISHABLE_KEY
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
 ENV VITE_SUPABASE_PUBLISHABLE_KEY=$VITE_SUPABASE_PUBLISHABLE_KEY
+# The deaf patient's sign camera (optional): the ISL recognition service's wss:// address and token.
+ARG VITE_SIGN_SERVICE_URL
+ARG VITE_SIGN_SERVICE_TOKEN
+ENV VITE_SIGN_SERVICE_URL=$VITE_SIGN_SERVICE_URL
+ENV VITE_SIGN_SERVICE_TOKEN=$VITE_SIGN_SERVICE_TOKEN
 
 COPY frontend/ ./
 # Without them the app still builds and starts, and shows a "Supabase settings missing" screen

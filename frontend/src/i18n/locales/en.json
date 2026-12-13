@@ -395,6 +395,32 @@
       "save": "Save and leave",
       "stay": "Keep interpreting",
       "discard": "Leave without saving"
+    },
+    "signCamera": {
+      "turn": "Who is talking",
+      "signing": "Signing…",
+      "fromSigns": "From signs",
+      "fromSignsHint": "Read from the patient's signs by the camera. Check it with the patient.",
+      "recording": "Reading a sign…",
+      "noHand": "Show your hands to the camera",
+      "mode": "What the patient signs",
+      "modes": {
+        "words": "Words",
+        "letters": "Letters",
+        "digits": "Numbers"
+      },
+      "undo": "Undo",
+      "space": "Space",
+      "clear": "Clear",
+      "status": {
+        "off": "Press Patient to turn the camera on",
+        "notConfigured": "Sign reading isn't set up for this clinic yet",
+        "offline": "Sign reading needs the internet",
+        "camera": "Allow the camera to read signs",
+        "cameraDenied": "The camera is blocked. Allow it in the browser and press Patient again.",
+        "connecting": "Connecting to sign reading…",
+        "unreachable": "Sign reading can't be reached right now. Try again shortly."
+      }
     }
   },
   "auth": {
