@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISL live to text</title>
+<style>
+ body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+ main{max-width:760px;margin:0 auto;padding:16px}
+ video{width:100%;border-radius:12px;background:#000;transform:scaleX(-1)}
+ .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+ button{padding:10px 14px;border:0;border-radius:8px;background:#334155;color:#fff;font-size:15px;cursor:pointer}
+ button.on{background:#2563eb}
+ #text{font-size:34px;min-height:48px;background:#1e293b;border-radius:10px;padding:10px 14px;word-break:break-all}
+ #guess{font-size:20px;min-height:30px;color:#93c5fd;margin:8px 0}
+ #status{font-size:13px;color:#94a3b8}
+</style></head><body><main>
+<h2>Indian Sign Language to text</h2>
+<video id="v" autoplay playsinline muted></video>
+<div class="row" id="modes"></div>
+<div id="guess"></div>
+<div id="text"></div>
+<div class="row"><button id="clear">Clear</button><button id="back">Backspace</button><button id="space">Space</button></div>
+<div id="status">connecting...</div>
+<canvas id="c" width="640" height="480" style="display:none"></canvas>
+<script>
+const v=document.getElementById('v'), c=document.getElementById('c'), ctx=c.getContext('2d');
+const $=id=>document.getElementById(id);
+const token=new URLSearchParams(location.search).get('token')||'';
+let ws, waiting=false, open=false, frames=0, t0=performance.now();
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws'+(token?('?token='+encodeURIComponent(token)):''));
+  ws.onopen=()=>{open=true;$('status').textContent='connected';pump();};
+  ws.onclose=e=>{open=false;waiting=false;$('status').textContent='disconnected (code '+e.code+'), retrying...';setTimeout(connect,2000);};
+  ws.onmessage=ev=>{
+    const m=JSON.parse(ev.data);
+    if(m.type==='state'){ renderModes(m); $('text').textContent=m.text; return; }
+    if(m.type==='result'){
+      waiting=false; frames++;
+      $('text').textContent=m.text;
+      if(m.mode==='words'){
+        $('guess').textContent=m.recording?'recording sign...':(m.words.length?m.words.map(w=>w[0]+' '+Math.round(w[1]*100)+'%').join('   '):(m.hand?'':'ready'));
+      } else {
+        $('guess').textContent=m.guess?('seeing: '+m.guess[0]+' '+Math.round(m.guess[1]*100)+'%'):(m.hand?'':'show your hand');
+      }
+      const s=(performance.now()-t0)/1000; if(s>2){$('status').textContent='~'+(frames/s).toFixed(1)+' frames/s'; frames=0; t0=performance.now();}
+    }
+    if(m.type==='error'){waiting=false;}
+    pump();
+  };
+}
+function renderModes(m){
+  const box=$('modes'); box.innerHTML='';
+  m.modes.forEach(x=>{const b=document.createElement('button');b.textContent=x;if(x===m.mode)b.className='on';
+    b.onclick=()=>ws.send(JSON.stringify({cmd:'mode',value:x}));box.appendChild(b);});
+}
+function pump(){
+  if(!open||waiting||v.readyState<2) return;
+  waiting=true;
+  ctx.drawImage(v,0,0,640,480);                 // NOT mirrored: the models were trained on unmirrored frames
+  c.toBlob(b=>{ if(b&&open) ws.send(b); else waiting=false; },'image/jpeg',0.7);
+}
+function cmd(x){ if(open) ws.send(JSON.stringify({cmd:x})); }
+$('clear').onclick=()=>cmd('clear'); $('back').onclick=()=>cmd('backspace'); $('space').onclick=()=>cmd('space');
+navigator.mediaDevices.getUserMedia({video:{width:640,height:480},audio:false}).then(s=>{v.srcObject=s;v.onloadeddata=pump;connect();})
+ .catch(e=>{$('status').textContent='camera error: '+e.message+' (the page must be opened over HTTPS)';});
+</script></main></body></html>
