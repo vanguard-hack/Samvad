@@ -55,6 +55,10 @@ export type Turn = {
   at: number
   /** Said for a deaf patient: the translation is shown to them in large text, never spoken. */
   forDeaf?: boolean
+  /** A deaf patient's turn read from their signs by the camera (unverified), never spoken. */
+  fromSigns?: boolean
+  /** That turn while the patient is still signing: its text grows as signs are read. */
+  signing?: boolean
 }
 
 export type InterpreterPhase = "idle" | "connecting" | "listening" | "speaking" | "error"
@@ -98,6 +102,9 @@ function waitUntil(ready: () => boolean, maxMs: number) {
  *
  * With `deafPatient`, the patient can't hear and doesn't speak: everything heard is the doctor,
  * and each translation is shown to the patient (in large text, on the page) instead of spoken.
+ * The patient answers in signs: while the doctor has the patient's side on (beginSigning), the
+ * microphone sends silence and the camera's reading fills one patient turn (setSignedText); back on
+ * the doctor's side (endSigning) that turn is translated for the doctor and shown, never spoken.
  */
 export function useInterpreter(
   pair: LanguagePair,
@@ -170,6 +177,10 @@ export function useInterpreter(
   /** Turns whose speaker the doctor set by hand: Claude never re-attributes them. */
   const manual = useRef(new Set<number>())
   const idleTimer = useRef(0)
+  /** Deaf patient, patient's side on: the microphone sends silence, signs are read instead. */
+  const listenPaused = useRef(false)
+  /** The patient's turn being signed now. */
+  const signTurn = useRef<Turn | null>(null)
 
   const { play, stop: stopPlayback, unlock } = playback
 
@@ -181,7 +192,7 @@ export function useInterpreter(
     setTurns((ts) => ts.map((t) => (t.id === id && from.includes(t.status) ? { ...t, status: to } : t)))
   }, [])
 
-  const muted = useCallback(() => voiceOwner.current !== null || Date.now() < mutedUntil.current, [])
+  const muted = useCallback(() => listenPaused.current || voiceOwner.current !== null || Date.now() < mutedUntil.current, [])
 
   /** Plays one turn's translation with the microphone muted. */
   const playTurn = useCallback(
@@ -420,6 +431,70 @@ export function useInterpreter(
   })
   const { start: startTranscription, stop: stopTranscription, state: transcriptionState } = transcription
 
+  /** Deaf patient: the patient's side. Opens their turn; the microphone sends silence meanwhile. False when no session runs. */
+  const beginSigning = useCallback(() => {
+    if (!activeRef.current) return false
+    if (signTurn.current) return true
+    listenPaused.current = true
+    openTurn.current = null // the doctor's next words are a new turn
+    floorBusy.current = false
+    const langs = pairRef.current
+    const turn: Turn = {
+      id: nextId.current++,
+      speaker: "patient",
+      sure: true,
+      text: "",
+      detected: null,
+      language: langs.patient, // the sign service writes English
+      langs,
+      target: langs.doctor,
+      translation: null,
+      spoken: null,
+      engine: null,
+      status: "shown",
+      at: Date.now(),
+      forDeaf: true,
+      fromSigns: true,
+      signing: true,
+    }
+    signTurn.current = turn
+    lastSpeaker.current = "patient"
+    setTurns((ts) => [...ts, turn])
+    resetIdle()
+    return true
+  }, [resetIdle])
+
+  /** The patient's sentence so far, as the camera reads it. */
+  const setSignedText = useCallback(
+    (text: string) => {
+      const turn = signTurn.current
+      if (!turn || text === turn.text) return
+      signTurn.current = { ...turn, text }
+      update(turn.id, { text })
+      if (activeRef.current) resetIdle()
+    },
+    [resetIdle, update],
+  )
+
+  /** Back to the doctor: the patient's turn is finished, translated for the doctor and shown. */
+  const endSigning = useCallback(() => {
+    listenPaused.current = false
+    const turn = signTurn.current
+    signTurn.current = null
+    if (!turn) return
+    if (!turn.text.trim()) {
+      setTurns((ts) => ts.filter((t) => t.id !== turn.id)) // nothing was read: no empty bubble
+      return
+    }
+    update(turn.id, { signing: false })
+    translateTurn({ ...turn, signing: false }, false, false)
+  }, [translateTurn, update])
+
+  /** Signs are being read: the session isn't idle. */
+  const keepAlive = useCallback(() => {
+    if (activeRef.current) resetIdle()
+  }, [resetIdle])
+
   const start = useCallback(async () => {
     unlock() // inside the click, so the translations are allowed to play
     setVoiceError(false)
@@ -440,6 +515,7 @@ export function useInterpreter(
 
   const end = useCallback(
     (reason?: "idle" | "failed") => {
+      endSigning() // a patient's turn being signed is kept
       activeRef.current = false
       setActive(false)
       setStartedAt(null)
@@ -451,7 +527,7 @@ export function useInterpreter(
       openTurn.current = null
       if (reason === "idle") setPausedIdle(true)
     },
-    [dropVoices, mic, stopTranscription],
+    [dropVoices, endSigning, mic, stopTranscription],
   )
   useEffect(() => {
     endRef.current = end
@@ -526,6 +602,8 @@ export function useInterpreter(
     manual.current.clear()
     lastSpeaker.current = null
     openTurn.current = null
+    signTurn.current = null
+    listenPaused.current = false
     setPausedIdle(false)
   }, [dropVoices])
 
@@ -577,5 +655,9 @@ export function useInterpreter(
     swap,
     retry,
     clear,
+    beginSigning,
+    setSignedText,
+    endSigning,
+    keepAlive,
   }
 }

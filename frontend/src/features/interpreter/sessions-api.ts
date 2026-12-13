@@ -71,6 +71,8 @@ export interface SavedTurn {
   engine: Engine | null
   sure: boolean
   at: number
+  /** Read from a deaf patient's signs by the camera: unverified. */
+  fromSigns?: boolean
 }
 
 export interface SessionSetup {
@@ -127,6 +129,7 @@ const toSaved = (t: Turn): SavedTurn => ({
   engine: t.engine,
   sure: t.sure,
   at: t.at,
+  ...(t.fromSigns && { fromSigns: true }),
 })
 
 const EXTENSION: Record<string, string> = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/mpeg": "mp3", "audio/wav": "wav" }

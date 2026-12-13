@@ -8,6 +8,7 @@ import { useTheme } from "@/components/theme-provider"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs"
 import { InterpreterChat } from "@/features/interpreter/interpreter-chat"
 import { registerInterpreterControl } from "@/features/interpreter/interpreter-control"
 import { LiveBars, LiveOrb, VoiceSessionChips, type VoiceOrbState } from "@/features/interpreter/live-orb"
@@ -15,6 +16,8 @@ import { OfflineStatus } from "@/features/interpreter/offline-status"
 import { OfflineDrafts } from "@/features/interpreter/offline-drafts"
 import { SessionRecorder } from "@/features/interpreter/session-recorder"
 import { SessionSetupDialog } from "@/features/interpreter/session-setup-dialog"
+import { SignCameraPanel } from "@/features/interpreter/sign-camera/sign-camera-panel"
+import { useSignRecognition } from "@/features/interpreter/sign-camera/use-sign-recognition"
 import { requestSummary, saveSession, type FinishedSession, type SessionSetup } from "@/features/interpreter/sessions-api"
 import { draftSessionSummary } from "@/features/speech/box/inference"
 import { backendOnline, boxAllowed, internetOnline } from "@/features/speech/box/connectivity"
@@ -36,8 +39,8 @@ const SignAvatarPanel = lazy(() =>
 
 /** The avatar signs from English, so a deaf patient's sentences are translated into it. */
 const SIGN_SOURCE = "en"
-/** Right of the conversation on wide screens; above it on smaller ones. */
-const AVATAR_PANEL = "mx-4 mt-4 h-[42%] shrink-0 rounded-xl md:mx-6 md:mt-6 lg:order-last lg:my-6 lg:ms-0 lg:h-auto lg:w-[40%] lg:max-w-xl"
+/** The avatar and the patient's camera: columns beside the conversation on wide screens; the active side's one above it on smaller ones. */
+const SIDE_PANEL = "mx-4 mt-4 h-[42%] shrink-0 rounded-xl md:mx-6 md:mt-6 lg:my-6 lg:ms-0 lg:h-auto"
 /** Translations still on their way when the session ends are waited for this long before saving. */
 const SETTLE_MS = 10_000
 
@@ -312,6 +315,28 @@ export function InterpreterPage() {
     await start()
   }, [clear, start])
 
+  // A deaf patient answers in signs: on the patient's side the microphone rests and the camera reads them.
+  const { beginSigning, setSignedText, endSigning, keepAlive } = interp
+  const sign = useSignRecognition({ onText: setSignedText, onActivity: keepAlive })
+  const { start: startCamera, stop: stopCamera } = sign
+  const [side, setSide] = useState<"doctor" | "patient">("doctor")
+  if (!active && side === "patient") setSide("doctor") // the session ended (its sign turn is kept by end())
+  useEffect(() => {
+    if (!active) stopCamera()
+  }, [active, stopCamera])
+  useEffect(() => stopCamera, [stopCamera])
+  const toPatient = async () => {
+    if (!active) await begin()
+    if (!beginSigning()) return // the session couldn't start
+    setSide("patient")
+    await startCamera()
+  }
+  const toDoctor = () => {
+    stopCamera()
+    endSigning()
+    setSide("doctor")
+  }
+
   // Samvad couldn't speak a translation: say so once each time it happens.
   const { voiceError } = interp
   useEffect(() => {
@@ -425,14 +450,33 @@ export function InterpreterPage() {
     </div>
   )
 
-  // A deaf patient: the signing avatar splits the screen, on the right (above the conversation on
-  // smaller screens, where there is no room beside it).
+  // A deaf patient: who has the turn on top, then the conversation, the signing avatar (the doctor's
+  // words) and the patient's camera (their signs). Smaller screens show only the active side's panel,
+  // above the conversation.
+  const patientSide = side === "patient"
   const page = deaf ? (
-    <div className="flex h-full flex-col lg:flex-row">
-      <Suspense fallback={<Skeleton className={AVATAR_PANEL} />}>
-        <SignAvatarPanel turns={turns} className={AVATAR_PANEL} />
-      </Suspense>
-      {conversation}
+    <div className="flex h-full flex-col">
+      <Tabs
+        value={side}
+        onValueChange={(value) => void (value === "patient" ? toPatient() : toDoctor())}
+        className="mx-4 mt-4 self-center md:mx-6 md:mt-6"
+      >
+        <TabsList aria-label={t("interpreter.signCamera.turn")}>
+          <TabsTab value="doctor" className="px-6">
+            {t("interpreter.doctor")}
+          </TabsTab>
+          <TabsTab value="patient" className="px-6" disabled={saving || (!active && !canStart)}>
+            {t("interpreter.patient")}
+          </TabsTab>
+        </TabsList>
+      </Tabs>
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-3">
+        <Suspense fallback={<Skeleton className={cn(SIDE_PANEL, patientSide && "max-lg:hidden")} />}>
+          <SignAvatarPanel turns={turns} className={cn(SIDE_PANEL, "lg:order-2", patientSide && "max-lg:hidden")} />
+        </Suspense>
+        <SignCameraPanel sign={sign} className={cn(SIDE_PANEL, "lg:order-3", !patientSide && "max-lg:hidden")} />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:order-1">{conversation}</div>
+      </div>
     </div>
   ) : (
     conversation

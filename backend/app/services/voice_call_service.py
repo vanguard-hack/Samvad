@@ -25,7 +25,7 @@ from typing import Any
 from app.core.config import Settings, get_settings
 from app.core.vyora import VyoraClient, VyoraError, shared_client, variables_problem
 from app.repositories.voice_repository import VoiceServiceStore
-from app.services import voice_guards
+from app.services import booking_sms, voice_guards
 from app.services.voice_guards import COUNTS_AS_CALLED, OPEN_STATUSES, GuardInput
 from app.services.voice_wording import CREDITS_PER_MINUTE, VYORA_LOCALES, expected_credits
 
@@ -413,6 +413,9 @@ async def read_answers(store: VoiceServiceStore, *, now: dt.datetime | None = No
             # A clear choice becomes a proposed booking for staff to confirm; anything else, a call by hand.
             chosen = answer.chosen_option if answer.outcome == "chose_slot" else None
             await store.offer_answer(call["id"], {"chosen_index": chosen, "state": "proposed" if chosen else "manual"})
+            if chosen:
+                # "We received your choice; the clinic will confirm" (never raises; off unless SMS_ENABLED).
+                await booking_sms.send_received(call, offer, chosen, store)
         if answer.opt_out and call.get("patient_id"):
             await store.opt_out(call["patient_id"], "patient_on_call")
             log.info("Patient on call %s asked not to be called again (read from the transcript): opted out", call["id"])

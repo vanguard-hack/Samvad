@@ -91,7 +91,7 @@ function VoiceModeSpecimen() {
               </span>
             </motion.div>
           ) : (
-            <motion.p key="hint" exit={{ opacity: 0 }} className="text-muted-foreground">
+            <motion.p key="hint" exit={{ opacity: 0 }} className="self-center text-muted-foreground">
               Tap the mic, then send. A sample line pops up; your microphone stays off.
             </motion.p>
           )}

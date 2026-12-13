@@ -81,7 +81,7 @@ export function BookingRequests({ patientId, refreshKey }: { patientId: string; 
                   )}
                   <span className={cn("text-xs", now === "proposed" ? "text-caution" : "text-muted-foreground")}>
                     {now === "proposed" && chosen
-                      ? t("voice.bookingRequests.picked", { slot: slotLabel(chosen, i18n.language), percent: Math.round((o.call.outcomeConfidence ?? 0) * 100) })
+                      ? t("voice.bookingRequests.picked", { slot: slotLabel(chosen, i18n.language) })
                       : now === "manual"
                         ? o.call.outcome
                           ? t(`voice.outcome.${o.call.outcome}`) + " · " + t("voice.bookingRequests.callByHand")

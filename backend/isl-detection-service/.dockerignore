@@ -1,0 +1,5 @@
+__pycache__
+*.pyc
+smoke_check.py
+deploy
+*.md

@@ -255,7 +255,7 @@ class VoiceServiceStore:
         await self._request("POST", "voice_slot_offers", params={}, json=row, prefer="return=minimal")
 
     async def offer_for(self, call_id: str) -> dict[str, Any] | None:
-        rows = await self._request("GET", "voice_slot_offers", params={"call_id": f"eq.{call_id}", "select": "call_id,slots,state"})
+        rows = await self._request("GET", "voice_slot_offers", params={"call_id": f"eq.{call_id}", "select": "call_id,slots,state,doctor_name"})
         return rows[0] if rows else None
 
     async def offer_answer(self, call_id: str, values: dict[str, Any]) -> None:

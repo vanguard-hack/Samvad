@@ -8,6 +8,14 @@ export const PRIORITY_STYLE: Record<Priority | "none", string> = {
   none: "border-dashed text-muted-foreground",
 }
 
+/** Full colour fill for the severity dropdown on the patient's page ("" keeps the plain trigger). */
+export const PRIORITY_FILL: Record<Priority | "none", string> = {
+  high: "border-transparent bg-red-600 text-white dark:bg-red-600 dark:hover:bg-red-600",
+  medium: "border-transparent bg-amber-500 text-white dark:bg-amber-500 dark:hover:bg-amber-500",
+  low: "border-transparent bg-emerald-500 text-white dark:bg-emerald-600 dark:hover:bg-emerald-600",
+  none: "",
+}
+
 export const STATUS_STYLE: Record<QueueStatus, string> = {
   needs_action: "border-transparent bg-danger-soft text-danger",
   in_progress: "border-transparent bg-primary/10 text-primary",

@@ -1,9 +1,12 @@
-import { ChevronLeft, ChevronRight, History, RefreshCw, X } from "lucide-react"
+import { format, parseISO } from "date-fns"
+import { ChevronDownIcon, ChevronLeft, ChevronRight, History, RefreshCw, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 
 import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { AppointmentDetails } from "@/features/consultations/appointment-details"
@@ -144,17 +147,33 @@ export function PatientReports({ patientId }: { patientId: string }) {
               }}
               className="w-44"
             />
-            <FloatingLabelInput
-              id="history-date"
-              label={t("patientHistory.filterDate")}
-              type="date"
-              value={date}
-              onChange={(e) => {
-                setDate(e.target.value)
-                setPage(0)
-              }}
-              className="w-auto"
-            />
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    data-empty={!date}
+                    aria-label={t("patientHistory.filterDate")}
+                    className="w-[212px] justify-between text-start font-normal data-[empty=true]:text-muted-foreground"
+                  >
+                    {date ? format(parseISO(date), "PPP") : <span>{t("patientHistory.filterDate")}</span>}
+                    <ChevronDownIcon data-icon="inline-end" aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={date ? parseISO(date) : undefined}
+                  defaultMonth={date ? parseISO(date) : undefined}
+                  onSelect={(d) => {
+                    // Visits are stored as local yyyy-MM-dd, so compare in that form.
+                    setDate(d ? format(d, "yyyy-MM-dd") : "")
+                    setPage(0)
+                  }}
+                />
+              </PopoverContent>
+            </Popover>
             {filtering && (
               <Button
                 variant="ghost"

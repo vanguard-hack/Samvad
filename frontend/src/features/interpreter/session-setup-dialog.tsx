@@ -151,26 +151,26 @@ export function SessionSetupDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="gap-3 sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("interpreter.setup.title")}</DialogTitle>
           <DialogDescription>{t("interpreter.setup.description")}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           <Field id="setup-doctor-language" label={t("interpreter.setup.doctorLanguage")}>
-            <LanguageSelect id="setup-doctor-language" value={doctorLanguage} onChange={setDoctorLanguage} className="w-full" />
+            <LanguageSelect id="setup-doctor-language" value={doctorLanguage} onChange={setDoctorLanguage} className={cn("w-full", CONTROL)} />
           </Field>
 
           {/* A deaf patient's language is Indian Sign Language: the avatar, not a picker. */}
           {!deaf && (
             <Field id="setup-patient-language" label={t("interpreter.setup.patientLanguage")}>
-              <LanguageSelect id="setup-patient-language" value={patientLanguage} onChange={setPatientLanguage} className="w-full" />
+              <LanguageSelect id="setup-patient-language" value={patientLanguage} onChange={setPatientLanguage} className={cn("w-full", CONTROL)} />
               {same && <p className="text-xs text-caution">{t("interpreter.sameLanguage")}</p>}
             </Field>
           )}
 
-          <div className="flex items-center justify-between gap-4 rounded-md border px-3 py-2.5">
+          <div className="flex items-center justify-between gap-4 rounded-[4px] border px-3 py-2">
             <div className="flex min-w-0 flex-col">
               <Label htmlFor="setup-deaf" className="text-sm font-medium">
                 {t("interpreter.deafPatient")}
@@ -184,7 +184,7 @@ export function SessionSetupDialog({
 
           <Field id="setup-doctor" label={t("interpreter.setup.doctor")}>
             <Select value={doctors ? doctorId : null} onValueChange={(v) => setDoctorId(v as string)} items={doctorItems} disabled={!doctors}>
-              <SelectTrigger id="setup-doctor" className="w-full">
+              <SelectTrigger id="setup-doctor" className={cn("w-full", CONTROL)}>
                 <SelectValue placeholder={doctors ? t("interpreter.setup.chooseDoctor") : t("interpreter.setup.loading")} />
               </SelectTrigger>
               <SelectContent className="max-h-72">
@@ -213,7 +213,7 @@ export function SessionSetupDialog({
                     role="combobox"
                     aria-expanded={patientOpen}
                     disabled={!patients}
-                    className="w-full justify-between font-normal"
+                    className={cn("w-full justify-between font-normal", CONTROL)}
                   />
                 }
               >
@@ -277,9 +277,12 @@ export function SessionSetupDialog({
   )
 }
 
+/** Taller, squarer inputs and dropdowns for this dialog. */
+const CONTROL = "h-10 rounded-[4px] data-[size=default]:h-10 data-[size=sm]:h-10 data-[size=sm]:rounded-[4px]"
+
 function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
       <Label htmlFor={id} className="text-xs font-normal text-muted-foreground">
         {label}
       </Label>

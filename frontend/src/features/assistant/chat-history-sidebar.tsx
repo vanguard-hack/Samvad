@@ -184,7 +184,6 @@ export function ChatHistorySidebar({ activeId, version, onOpen, onDeleted, onNew
               <span className="sidebar-logo flex size-5 shrink-0 items-center justify-center text-foreground">
                 <DoctorIcon className="size-[18px]" />
               </span>
-              <span className="sidebar-copy ms-1.5 min-w-0 flex-1 truncate text-[14px] font-medium text-foreground/80">{t("assistant.title")}</span>
             </div>
           )}
           {onClose ? (

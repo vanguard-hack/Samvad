@@ -257,7 +257,7 @@ export function ChatComposer({ onSend, onStop, pending, autoFocus, autoSend = fa
           }}
           aria-label={t("assistant.composer.label")}
           placeholder={t(isMobile ? "assistant.composer.placeholderShort" : "assistant.composer.placeholder")}
-          className="block max-h-32 min-h-10 w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-sm outline-none placeholder:text-muted-foreground max-md:text-base md:placeholder:text-xs focus-visible:outline-none"
+          className="block max-h-32 min-h-10 w-full resize-none bg-transparent px-3.5 pt-2.5 pb-1 text-sm outline-none placeholder:text-muted-foreground max-md:text-base focus-visible:outline-none"
         />
         <div className="flex items-center justify-between gap-2 px-2.5 pb-1.5">
           {/* Says the microphone is open; the words themselves are already in the bar. */}

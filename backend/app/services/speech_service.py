@@ -6,7 +6,7 @@ import logging
 from fastapi import HTTPException, status
 from sarvamai.core.api_error import ApiError
 
-from app.core import connectivity, languages, local_speech, metrics
+from app.core import connectivity, languages, local_speech, metrics, noise_suppression
 from app.core.local_speech import LocalOptions
 from app.core.sarvam import sarvam, settings, upstream_error
 
@@ -41,9 +41,13 @@ async def transcribe(
     metrics.annotate(only_missing=True, source_language=language, request_bytes=len(data), mode=mode, audio_type=content_type)
     if local is not None and await local_speech.use_local(local):
         return await _transcribe_local(local, filename=filename, data=data, content_type=content_type, language=language)
+    # Online: noise suppression first (never raises; on any problem the recording as it came).
+    # Outside the try below, so its failures can't count as Sarvam being unreachable, and the
+    # local fallback there still gets the original recording.
+    heard = await noise_suppression.clean_file(filename, data, content_type)
     try:
         r = await sarvam().speech_to_text.transcribe(
-            file=(filename, data, content_type),
+            file=heard,
             model=settings.stt_model,
             mode=mode,
             language_code=languages.stt_rest_code(language),

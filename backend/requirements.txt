@@ -3,6 +3,7 @@ fastapi==0.165.0
 # FastAPI 0.165's built-in telemetry on every request. Keep it at the tested version.
 opentelemetry-api==1.45.2
 uvicorn[standard]==0.54.0
+websockets==17.4  # noise-suppression client (core/noise_suppression.py); uvicorn installs it too
 httpx==0.29.0
 sarvamai==0.1.50
 python-multipart==0.0.34

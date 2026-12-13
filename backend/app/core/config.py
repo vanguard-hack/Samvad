@@ -91,6 +91,17 @@ class Settings:
     # A browser may only point the server at local-network addresses (private, loopback, link-local)
     # unless this is on: otherwise Settings could make the server fetch any URL.
     local_speech_allow_public: bool = False
+    # Noise suppression (DeepFilterNet3 service, see core/noise_suppression.py) in front of Sarvam's
+    # speech to text, online only: the offline speech path never uses it. Empty URL: off. Any
+    # failure of the service sends the raw audio to Sarvam, as without it.
+    noise_suppression_url: str = ""
+    noise_atten_lim_db: float = 100.0  # how far noise may be turned down; 100 = as far as possible
+    noise_connect_timeout_s: float = 2.0  # a live session waits this long for it, then goes raw
+    noise_file_timeout_s: float = 15.0
+    # SMS to patients after booking calls (services/booking_sms.py) through Fast2SMS's Quick SMS
+    # route. Off unless SMS_ENABLED=true; while VYORA_TEST_NUMBERS is set, only those numbers get one.
+    fast2sms_api_key: str = ""
+    sms_enabled: bool = False
     # Supabase secret key (sb_secret_... or the legacy service_role JWT). Used ONLY by the voice
     # repository, for the scheduler tick and the Vyora webhook, which have no signed-in user.
     supabase_secret_key: str = ""
@@ -172,6 +183,12 @@ def get_settings() -> Settings:
         local_speech_timeout_s=float(env("LOCAL_SPEECH_TIMEOUT_S", "30")),
         cloud_probe_url=env("CLOUD_PROBE_URL", "https://api.sarvam.ai").strip().rstrip("/"),
         local_speech_allow_public=env("LOCAL_SPEECH_ALLOW_PUBLIC", "false").lower() == "true",
+        noise_suppression_url=env("NOISE_SUPPRESSION_URL", "").strip().rstrip("/"),
+        noise_atten_lim_db=_float(env("NOISE_ATTEN_LIM_DB", ""), 100.0, 0.0, 100.0),
+        noise_connect_timeout_s=_float(env("NOISE_CONNECT_TIMEOUT_S", ""), 2.0, 0.1, 30.0),
+        noise_file_timeout_s=_float(env("NOISE_FILE_TIMEOUT_S", ""), 15.0, 1.0, 120.0),
+        fast2sms_api_key=env("FAST2SMS_API_KEY", "").strip(),
+        sms_enabled=env("SMS_ENABLED", "false").strip().lower() == "true",
         supabase_secret_key=env("SUPABASE_SECRET_KEY", "").strip(),
         vyora_api_key=env("VYORA_API_KEY", "").strip(),
         vyora_base_url=env("VYORA_BASE_URL", "https://api.vyora.ai").strip().rstrip("/"),
@@ -214,6 +231,15 @@ def _int(value: str, default: int) -> int:
         return max(0, int(value))
     except ValueError:
         return default
+
+
+def _float(value: str, default: float, low: float, high: float) -> float:
+    """A number setting in [low, high]; blank, invalid or out of range falls back to the default."""
+    try:
+        n = float(value)
+    except ValueError:
+        return default
+    return n if low <= n <= high else default
 
 
 def _one_of(value: str, allowed: tuple[str, ...], default: str) -> str:

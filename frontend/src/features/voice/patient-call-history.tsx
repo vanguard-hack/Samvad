@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronRight, Pause, Play, TriangleAlert } from "lucide-react"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { ChevronRight, Pause, Play, TriangleAlert } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Badge } from "@/components/ui/badge"
@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { getLanguage } from "@/i18n/languages"
 import { cn } from "@/lib/utils"
 import { BookingRequests } from "./booking-requests"
-import { callLength } from "./call-meta"
+import { callLength, CHAT_LEFT, CHAT_RIGHT } from "./call-meta"
 import { getCall, listCalls, type VoiceCall, type VoiceCallDetail } from "./voice-api"
 
 const SHOWN = 5
@@ -31,7 +31,7 @@ function resultTone(c: VoiceCall) {
 /**
  * Every automated call to this patient, newest first: what it was, when, and what came of it,
  * with a play button for the recording. A row opens the call: recording, outcome and transcript,
- * with the technical record folded away under "More details".
+ * with the transcript as a chat.
  */
 export function PatientCallHistory({ patientId, refreshKey = 0 }: { patientId: string; refreshKey?: number }) {
   const { t, i18n } = useTranslation()
@@ -224,7 +224,6 @@ function CallDetail({ callId, when }: { callId: string; when: (iso: string) => s
   }
 
   const lang = getLanguage(call.language)
-  const unverifiedOutcome = call.outcomeSource !== "staff" && !call.reviewedAt
   const problem = call.blockedReason ?? call.error
 
   return (
@@ -272,8 +271,6 @@ function CallDetail({ callId, when }: { callId: string; when: (iso: string) => s
                   <Badge variant="outline" className="border-caution/40 bg-caution-soft text-caution">
                     {t("voice.calls.needsReview")}
                   </Badge>
-                ) : unverifiedOutcome ? (
-                  <span className="text-xs text-caution">{t("voice.history.unverified")}</span>
                 ) : null}
               </div>
             )}
@@ -285,23 +282,17 @@ function CallDetail({ callId, when }: { callId: string; when: (iso: string) => s
         {/* Transcript, word for word */}
         {call.transcript.length > 0 ? (
           <section className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold">{t("voice.history.transcript")}</h3>
-              <Badge variant="outline" className="font-normal text-muted-foreground">
-                {t("voice.history.notChecked")}
-              </Badge>
-              <span className="sr-only">{t("voice.calls.unverified")}</span>
-            </div>
+            <h3 className="text-sm font-semibold">{t("voice.history.transcript")}</h3>
             <ol className="flex flex-col gap-2">
               {call.transcript.map((line, i) => {
                 const isPatient = line.who === "patient"
                 return (
-                  <li key={i} className={cn("max-w-[85%]", isPatient && "self-end")}>
+                  <li key={i} className={cn("max-w-[85%]", isPatient ? "self-end" : "self-start")}>
                     <span className="sr-only">{isPatient ? t("patientDetail.patient") : t("voice.history.agentShort")}: </span>
                     <p
                       lang={call.language}
                       dir={lang.dir}
-                      className={cn("rounded-2xl px-3 py-2 text-sm break-words", isPatient ? "rounded-ee-sm bg-primary/10" : "rounded-es-sm bg-muted")}
+                      className={cn("rounded-2xl px-3 py-2 text-sm break-words", isPatient ? CHAT_RIGHT : CHAT_LEFT)}
                     >
                       {line.text}
                     </p>
@@ -310,74 +301,10 @@ function CallDetail({ callId, when }: { callId: string; when: (iso: string) => s
               })}
             </ol>
           </section>
-        ) : (
-          call.message && (
-            <section className="flex flex-col gap-1">
-              <h3 className="text-sm font-semibold">{t("voice.calls.whatItSaid")}</h3>
-              <p lang={call.language} dir={lang.dir} className="text-sm break-words">
-                {call.message}
-              </p>
-            </section>
-          )
-        )}
+        ) : null}
 
-        {/* The technical record, folded away: for when something needs looking into. */}
-        <details className="group rounded-lg border">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-sm text-muted-foreground select-none hover:text-foreground [&::-webkit-details-marker]:hidden">
-            {t("voice.history.moreDetails")}
-            <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t p-3 sm:grid-cols-2">
-            {call.summary && <Item label={t("voice.history.summary")} wide>{call.summary}</Item>}
-            {call.outcomeEvidence && (
-              <Item label={t("voice.history.evidence")} wide>
-                <q lang={call.language} dir={lang.dir}>{call.outcomeEvidence}</q>
-              </Item>
-            )}
-            <Item label={t("voice.history.numberCalled")}>
-              <span className="tabular-nums">{call.toPhoneLast4 ? `••••• •${call.toPhoneLast4}` : "—"}</span>
-            </Item>
-            <Item label={t("voice.history.language")}>{lang.englishName}</Item>
-            <Item label={t("voice.history.startedBy")}>{t(`voice.history.by.${call.startedBy}`)}</Item>
-            {call.outcomeSource && (
-              <Item label={t("voice.history.readBy")}>
-                {t(`voice.history.source.${call.outcomeSource}`)}
-                {call.outcomeConfidence != null && <span className="text-muted-foreground"> · {Math.round(call.outcomeConfidence * 100)}%</span>}
-              </Item>
-            )}
-            {(call.followUpDate || call.appointmentId) && (
-              <Item label={t("voice.history.visit")}>
-                {[call.followUpDate, call.followUpTime, call.doctorName, call.appointmentId].filter(Boolean).join(" · ")}
-              </Item>
-            )}
-            {call.completedAt && <Item label={t("voice.history.ended")}>{when(call.completedAt)}</Item>}
-            {call.billedCreditsEstimate != null && <Item label={t("voice.history.credits")}>~{call.billedCreditsEstimate}</Item>}
-            {call.classification && <Item label={t("voice.history.classification")}>{call.classification}</Item>}
-            {call.analysisFields.map((f) => (
-              <Item key={f.name} label={f.name.replace(/_/g, " ")}>
-                {f.value}
-              </Item>
-            ))}
-            {call.transcript.length > 0 && call.message && (
-              <Item label={t("voice.calls.whatItSaid")} wide>
-                <span lang={call.language} dir={lang.dir}>{call.message}</span>
-              </Item>
-            )}
-            <Item label={t("voice.history.vyoraCallId")} wide>
-              <span className="font-mono text-xs break-all">{call.vyoraCallId ?? "—"}</span>
-            </Item>
-          </dl>
-        </details>
       </div>
     </>
   )
 }
 
-function Item({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
-  return (
-    <div className={cn("flex min-w-0 flex-col gap-0.5", wide && "sm:col-span-2")}>
-      <dt className="text-xs text-muted-foreground first-letter:uppercase">{label}</dt>
-      <dd className="min-w-0 text-sm break-words">{children}</dd>
-    </div>
-  )
-}

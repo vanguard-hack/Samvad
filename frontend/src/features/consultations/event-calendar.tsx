@@ -168,7 +168,7 @@ export function EventCalendar({ appointments, onOpen, focus = null, onMonthShown
             </SelectContent>
           </Select>
           {onBook && (
-            <Button size="sm" className="ms-auto" onClick={() => onBook(...nextHalfHour(anchor))}>
+            <Button size="sm" onClick={() => onBook(...nextHalfHour(anchor))}>
               <CalendarPlus />
               {t("consultations.booking.button")}
             </Button>
