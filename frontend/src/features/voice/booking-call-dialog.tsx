@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import type { DoctorsOut } from "@/features/consultations/booking-api"
-import { getLanguage } from "@/i18n/languages"
 import { api } from "@/lib/api"
 import { toast } from "@/lib/toast"
 
@@ -133,13 +132,6 @@ export function BookingCallForm({ target, onDone, onPlaced }: { target: BookingT
                 ))}
               </ol>
             </div>
-          )}
-          {plan.message && (
-            <details className="text-muted-foreground">
-              <summary className="cursor-pointer text-xs">{t("voice.booking.whatItSays", { language: getLanguage(plan.language).englishName })}</summary>
-              <p lang={plan.language} className="mt-1">{plan.message}</p>
-              <p lang={plan.language} className="mt-1">{plan.question}</p>
-            </details>
           )}
           {plan.problem && <p className="rounded-md border border-caution/40 bg-caution-soft px-3 py-2 text-caution">{plan.problem}</p>}
         </div>

@@ -88,17 +88,7 @@ export function ReadbackCallForm({ target, onDone, onPlaced }: { target: Readbac
               {t("voice.readback.which", { doctor: plan.doctorName ?? "—", date: approved, version: plan.prescriptionVersion, count: plan.medicineCount })}
             </p>
           )}
-          {plan.message && (
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-xs text-muted-foreground">{t("voice.readback.whatItSays")}</h3>
-              <p lang={plan.language} className="rounded-md border bg-muted/40 px-3 py-2">
-                <span className="block text-muted-foreground">{plan.identityQuestion}</span>
-                <span className="mt-1 block">{plan.message}</span>
-                <span className="mt-1 block text-muted-foreground">{plan.question}</span>
-              </p>
-              <p className="text-xs text-muted-foreground">{t("voice.readback.questionsGo")}</p>
-            </div>
-          )}
+          {plan.message && <p className="text-xs text-muted-foreground">{t("voice.readback.questionsGo")}</p>}
           {plan.problem && <p className="rounded-md border border-caution/40 bg-caution-soft px-3 py-2 text-caution">{plan.problem}</p>}
         </div>
       )}

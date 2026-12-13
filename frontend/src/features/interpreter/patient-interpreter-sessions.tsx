@@ -6,7 +6,7 @@ import { useAuth } from "@/auth/auth-provider"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
-import { callLength } from "@/features/voice/call-meta"
+import { callLength, CHAT_LEFT, CHAT_RIGHT } from "@/features/voice/call-meta"
 import { getLanguage } from "@/i18n/languages"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
@@ -309,24 +309,21 @@ function SessionDetail({
                 const heard = getLanguage(turn.language)
                 const into = getLanguage(turn.target)
                 return (
-                  <li key={i} className={cn("flex max-w-[85%] flex-col gap-1", isPatient && "items-end self-end")}>
+                  <li key={i} className={cn("flex max-w-[85%] flex-col gap-1", isPatient ? "items-end self-end" : "items-start self-start")}>
                     <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       <span className="font-medium text-foreground">{isPatient ? t("interpreter.patient") : t("interpreter.doctor")}</span>
                       <span>{heard.englishName}</span>
                     </span>
                     <div
-                      className={cn(
-                        "rounded-2xl px-3 py-2 text-sm break-words",
-                        isPatient ? "rounded-ee-sm bg-primary/10" : "rounded-es-sm bg-muted",
-                      )}
+                      className={cn("rounded-2xl px-3 py-2 text-sm break-words", isPatient ? CHAT_RIGHT : CHAT_LEFT)}
                     >
                       <p lang={turn.language} dir={heard.dir}>
                         {turn.text}
                       </p>
                       {turn.translation && (
-                        <p lang={turn.target} dir={into.dir} className="mt-1 border-t border-foreground/10 pt-1 text-muted-foreground">
+                        <p lang={turn.target} dir={into.dir} className="mt-1 border-t border-current/20 pt-1 opacity-80">
                           {turn.translation}
-                          {turn.engine === "sarvam" && <span className="ms-1.5 text-xs text-caution">({t("interpreter.basic")})</span>}
+                          {turn.engine === "sarvam" && <span className="ms-1.5 text-xs">({t("interpreter.basic")})</span>}
                         </p>
                       )}
                     </div>

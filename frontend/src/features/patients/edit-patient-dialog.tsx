@@ -31,9 +31,8 @@ export function EditPatientButton({ patient, onSaved }: { patient: PatientRow; o
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        <Pencil />
-        {t("editPatient.button")}
+      <Button size="icon" variant="outline" onClick={() => setOpen(true)} aria-label={t("editPatient.button")} title={t("editPatient.button")}>
+        <Pencil aria-hidden="true" />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto pb-0 sm:max-w-lg">

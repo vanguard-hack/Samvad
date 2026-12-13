@@ -255,3 +255,9 @@ def test_claude_unavailable_keeps_the_offline_summary(repo, monkeypatch):
     out = run(svc.write_summary(SESSION_ID, "token"))
     assert out == {"summary": "Reason for visit\nFever", "summaryStatus": "ready", "findings": box}
     assert repo["repo"].saved is None  # the box's summary is not overwritten
+
+
+def test_summary_list_sent_as_a_string_is_not_split_into_letters():
+    out = svc.format_summary({**FORM, "patient_said": "Fever for 3 days\n- Headache"})
+    assert "- Fever for 3 days\n- Headache" in out
+    assert "\n- F\n" not in out

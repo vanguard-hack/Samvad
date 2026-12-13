@@ -1448,7 +1448,7 @@
       "empty": "No booking requests waiting.",
       "offered": "Offered",
       "moving": "Moving {{id}}",
-      "picked": "Patient picked {{slot}} (unverified: read by the assistant, {{percent}}% sure)",
+      "picked": "Patient picked {{slot}}",
       "callByHand": "call the patient by hand",
       "dryRun": "Dry run: nothing was dialled",
       "waiting": "Waiting for the call to finish",

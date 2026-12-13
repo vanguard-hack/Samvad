@@ -1,4 +1,4 @@
-import { CalendarClock, ChevronRight, FileText, Phone, PhoneOff } from "lucide-react"
+import { CalendarClock, ChevronRight, FileText, Phone } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -20,7 +20,6 @@ import {
   getCallPreferences,
   OPT_IN_TEXT_VERSION,
   saveOptIn,
-  stopCalls,
   type CallPreferencesView,
   type CallPurpose,
 } from "./voice-api"
@@ -39,9 +38,8 @@ export function CallPatientButton({ patientId, onPlaced, defaultOpen = false }: 
   const [open, setOpen] = useState(defaultOpen)
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <Phone />
-        {t("patientDetail.call")}
+      <Button size="icon" variant="outline" onClick={() => setOpen(true)} aria-label={t("patientDetail.call")} title={t("patientDetail.call")}>
+        <Phone aria-hidden="true" />
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[calc(100dvh-2rem)] gap-4 overflow-y-auto sm:max-w-lg">
@@ -57,7 +55,6 @@ function CallPatientFlow({ patientId, onDone, onPlaced }: { patientId: string; o
   const [view, setView] = useState<CallPreferencesView | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [step, setStep] = useState<Step>({ at: "choose" })
-  const [stopping, setStopping] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -94,19 +91,6 @@ function CallPatientFlow({ patientId, onDone, onPlaced }: { patientId: string; o
 
   const pick = (kind: Kind) => setStep(agreedTo(kind) ? { at: "call", kind } : { at: "agree", kind })
 
-  const stop = async () => {
-    setStopping(true)
-    try {
-      const saved = await stopCalls(patientId)
-      setView((v) => v && { ...v, preferences: saved })
-      toast.success(t("voice.callPatient.stopped"))
-    } catch (err) {
-      toast.error(t("voice.prefs.saveError", { message: (err as Error).message }))
-    } finally {
-      setStopping(false)
-    }
-  }
-
   const options: { kind: Kind; icon: typeof Phone; title: string; hint: string }[] = [
     { kind: "booking", icon: CalendarClock, title: t("voice.callPatient.booking"), hint: t("voice.callPatient.bookingHint") },
     { kind: "prescription_readback", icon: FileText, title: t("voice.callPatient.readback"), hint: t("voice.callPatient.readbackHint") },
@@ -142,15 +126,7 @@ function CallPatientFlow({ patientId, onDone, onPlaced }: { patientId: string; o
           ))}
         </ul>
       )}
-      <DialogFooter className="sm:justify-between">
-        {prefs ? (
-          <Button variant="ghost" size="sm" className="text-muted-foreground" disabled={stopping} onClick={() => void stop()}>
-            {stopping ? <Spinner size={null} className="text-current" /> : <PhoneOff />}
-            {t("voice.callPatient.stop")}
-          </Button>
-        ) : (
-          <span />
-        )}
+      <DialogFooter>
         <Button variant="outline" size="sm" onClick={onDone}>
           {t("voice.booking.cancel")}
         </Button>

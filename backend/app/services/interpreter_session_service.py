@@ -112,7 +112,10 @@ def format_summary(data: dict[str, Any]) -> str:
             if text:
                 blocks.append(f"{heading}\n{text}")
             continue
-        points = [str(p).strip() for p in (value or []) if str(p).strip()]
+        # Claude sometimes sends a list field as one string: iterating it gave one bullet per letter.
+        if isinstance(value, str):
+            value = value.splitlines()
+        points = [str(p).strip().removeprefix("- ").strip() for p in (value or []) if str(p).strip()]
         if points:
             blocks.append(heading + "\n" + "\n".join(f"- {p}" for p in points))
     return "\n\n".join(blocks)[:MAX_SUMMARY]

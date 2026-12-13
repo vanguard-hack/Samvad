@@ -6,13 +6,16 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { LogoMark } from "@/components/brand/logo"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { eventWhen, PRIORITY_STYLE, STATUS_STYLE } from "@/features/patients/queue-meta"
+import { ButtonGroup } from "@/components/ui/button-group"
+import { eventWhen, PRIORITY_FILL, PRIORITY_OPTIONS, PRIORITY_STYLE, STATUS_STYLE } from "@/features/patients/queue-meta"
+import { DotSelect } from "@/features/reports/history-selects"
+import { toast } from "@/lib/toast"
 import { getPatient, intakeAudioUrls, maskPhone, patientCode, type PatientRow } from "@/features/patients/patients-api"
 import { DeletePatientButton } from "@/features/patients/delete-patient-dialog"
 import { EditPatientButton } from "@/features/patients/edit-patient-dialog"
 import { RECORDS_CHANGED } from "@/features/assistant/assistant-bus"
 import { getSessionPatient } from "@/features/patients/session-patients"
-import { applyOutbox, pendingPatient } from "@/features/patients/offline-patients"
+import { applyOutbox, pendingPatient, updateQueueOrQueue } from "@/features/patients/offline-patients"
 import { SYNCED_EVENT } from "@/lib/offline/sync"
 import { INTAKE_FIELDS } from "@/features/patients/use-voice-intake"
 import { PatientInterpreterSessions } from "@/features/interpreter/patient-interpreter-sessions"
@@ -160,10 +163,31 @@ export function PatientDetailPage() {
         <Badge variant="outline" className={STATUS_STYLE[patient.queue_status]}>
           {t(`queue.status.${patient.queue_status}`)}
         </Badge>
-        <Badge variant="outline" className={PRIORITY_STYLE[patient.priority ?? "none"]}>
-          {t(`queue.priority.${patient.priority ?? "none"}`)}
-        </Badge>
-        <div className="ms-auto flex flex-wrap items-center gap-2">
+        {unsaved ? (
+          <Badge variant="outline" className={PRIORITY_STYLE[patient.priority ?? "none"]}>
+            {t(`queue.priority.${patient.priority ?? "none"}`)}
+          </Badge>
+        ) : (
+          // Severity, changed in place: shown at once, put back if saving fails.
+          <DotSelect
+            label={t("queue.severityFor", { name: patient.full_name })}
+            value={patient.priority ?? "none"}
+            options={PRIORITY_OPTIONS.map((o) => ({ value: o, label: t(`queue.priority.${o}`) }))}
+            dot={() => ""}
+            fill={(o) => PRIORITY_FILL[o]}
+            onChange={(o) => {
+              const before = patient
+              setPatient({ ...patient, priority: o === "none" ? null : o })
+              updateQueueOrQueue(before, { priority: o === "none" ? null : o })
+                .then(setPatient)
+                .catch(() => {
+                  setPatient(before)
+                  toast.error(t("queue.updateError"))
+                })
+            }}
+          />
+        )}
+        <ButtonGroup className="ms-auto">
           {/* Every detail staff entered. Saved patients only (an unsaved one lives in this session). */}
           {!unsaved && <EditPatientButton patient={patient} onSaved={setPatient} />}
           {/* Samvad's Vyora phone agent calls the patient (booking or prescription read-back). Saved patients only. */}
@@ -173,7 +197,7 @@ export function PatientDetailPage() {
           )}
           {/* Deletes the patient and everything about them, after a confirmation. Any clinic staff member. */}
           <DeletePatientButton patientId={patient.id} patientName={patient.full_name} onDeleted={() => navigate("/")} />
-        </div>
+        </ButtonGroup>
       </div>
       {unsaved && <p className="text-xs text-caution">{t("newPatient.unsavedNote")}</p>}
 

@@ -331,7 +331,7 @@ export function PatientsPage() {
               </button>
             ))}
           </div>
-          <Button size="xs" onClick={() => setAdding(true)}>
+          <Button size="sm" onClick={() => setAdding(true)}>
             <Plus />
             {t("patients.add")}
           </Button>

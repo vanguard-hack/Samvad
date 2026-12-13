@@ -55,9 +55,15 @@ export function DeletePatientButton({ patientId, patientName, onDeleted, classNa
 
   return (
     <>
-      <Button size="sm" variant="outline" className={cn("text-destructive", className)} onClick={() => setOpen(true)}>
-        <Trash2 />
-        {t("deletePatient.button")}
+      <Button
+        size="icon"
+        variant="outline"
+        className={cn("text-destructive", className)}
+        onClick={() => setOpen(true)}
+        aria-label={t("deletePatient.button")}
+        title={t("deletePatient.button")}
+      >
+        <Trash2 aria-hidden="true" />
       </Button>
       <Dialog open={open} onOpenChange={(next) => !deleting && setOpen(next)}>
         <DialogContent className="gap-4 sm:max-w-md">
