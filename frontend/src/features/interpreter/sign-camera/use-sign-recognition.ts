@@ -198,8 +198,10 @@ export function useSignRecognition({ onText, onActivity }: { onText: (text: stri
         pump()
       }
     }
-    socket.onclose = () => {
+    socket.onclose = (ev) => {
       if (ws.current !== socket) return
+      // A refusal (e.g. 403: this site isn't allowed) closes before opening, with code 1006.
+      console.warn("[sign-camera] service closed:", { code: ev.code, reason: ev.reason, opened: opened.current, url: SERVICE_URL })
       ws.current = null
       window.clearTimeout(answerTimer.current)
       waiting.current = false
@@ -256,8 +258,14 @@ export function useSignRecognition({ onText, onActivity }: { onText: (text: stri
     let media: MediaStream
     try {
       media = await navigator.mediaDevices.getUserMedia({ video: { width: WIDTH, height: HEIGHT }, audio: false })
-    } catch {
+    } catch (err) {
       running.current = false
+      // Why the camera didn't open: NotAllowedError (site blocked, or "by system" = macOS privacy setting),
+      // NotReadableError (another app has it), NotFoundError (no camera).
+      const e = err as DOMException
+      const permission = await navigator.permissions?.query({ name: "camera" as PermissionName }).then((p) => p.state).catch(() => "unknown")
+      const cameras = await navigator.mediaDevices?.enumerateDevices().then((d) => d.filter((x) => x.kind === "videoinput").length).catch(() => "unknown")
+      console.error("[sign-camera] camera failed:", e?.name, e?.message, { permission, cameras, secure: window.isSecureContext }, err)
       setStatus("cameraDenied")
       return
     }
